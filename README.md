@@ -26,8 +26,7 @@ Look at how you change the volume on the controller:
 | A smooth strip that you slide a finger along | **2017** | USB cable or Bluetooth |
 | Buttons that you press | **2015** | USB cable only |
 
-On the 2015 controller, the touchpad and the volume buttons do nothing while this program is
-running. Support for it is new and has never been tried with a real controller.
+On the 2015 controller, the touchpad and the volume buttons do not work in games. Support for it is new and has never been tried with a real controller.
 
 ## Download and install
 
@@ -54,7 +53,8 @@ testing or features.
    **More info**, then **Run anyway**.
 4. Click **Yes** when Windows asks for permission, then follow the steps in the Setup window. It also
    installs two drivers that this program needs, ViGEmBus and HidHide.
-5. Restart your computer if Setup asks you to.
+5. When Setup asks to restart your computer, choose **Yes**. Without the restart, games may see two
+   controllers.
 6. [Connect your controller](#connect-your-controller).
 
 ### Mac
@@ -67,8 +67,10 @@ support controllers, not in games installed on your Mac.
    working if you delete it.
 2. Open Chrome, type `chrome://extensions` in the address bar and press Return.
 3. Turn on **Developer mode** in the top right corner.
-4. Click **Load unpacked** and choose the folder. It is the one with `manifest.json` in it.
-5. [Connect your controller](#connect-your-controller), open your game and press any button.
+4. Click **Load unpacked** and choose the folder. If Chrome says "Manifest file is missing", you picked
+   the wrong folder: choose the one that has `manifest.json` directly inside.
+5. [Connect your controller](#connect-your-controller), open your game and press any button. If the
+   game was already open, reload its page.
 6. If a small **Use exact mapping** prompt appears, click it and choose *NVIDIA Controller v01.04*.
 
 This also works in Edge, Brave and Arc, but has not been tried there. Safari is not supported.
@@ -79,6 +81,11 @@ This also works in Edge, Brave and Arc, but has not been tried there. Safari is 
 > 🔴 There is also a [Mac app](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.3/NvidiaShieldControllerRemap-1.0.3-macOS-Universal.dmg), but it
 > **does not remap the controller**, because Apple blocks it. It is only useful for testing.
 > [Why, and how to install it](docs/installation.md#macos).
+
+### Chromebook, or web games on Windows and Linux
+
+Try the controller in Chrome first, without installing anything. Chrome already has a button layout
+for it on Windows and Linux. A Chromebook may work the same way, but nobody has checked.
 
 ### Steam Deck
 
@@ -96,7 +103,8 @@ This also works in Edge, Brave and Arc, but has not been tried there. Safari is 
    ```
 5. [Connect your controller](#connect-your-controller) and go back to Gaming Mode.
 
-The same file and steps work on other Linux systems that use systemd.
+Keep the folder, because you need it to remove the program. If a SteamOS update makes the program
+disappear, run the last two lines again. The same file works on other Linux systems with systemd.
 
 ### Linux
 
@@ -137,6 +145,7 @@ The Windows and Linux program starts by itself every time you turn on your compu
 
 * **Windows:** hold the Windows key and press **R**, type `joy.cpl` and press Enter. The list should
   show **Xbox 360 Controller for Windows**. Click it, click **Properties** and press some buttons.
+  The Start menu entry **Test my controller** opens the same list.
 * **Browser extension:** click the puzzle piece in Chrome, then **NvidiaShieldControllerRemap** →
   **Open controller tester**, and press some buttons.
 * **Linux:** run `sudo nvidiashieldcontrollerremap summary` in a terminal. It should say "working as

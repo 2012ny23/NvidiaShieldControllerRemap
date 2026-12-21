@@ -22,8 +22,8 @@ Installed-Size: ${SIZE}
 Maintainer: NvidiaShieldControllerRemap contributors <noreply@example.invalid>
 Homepage: https://github.com/2012ny23/NvidiaShieldControllerRemap
 Description: NVIDIA SHIELD controller as an Xbox-compatible controller
- Runs as a background service that reads the NVIDIA SHIELD controller (2017, P2920)
- over USB or Bluetooth, presents an Xbox 360-compatible virtual controller (uinput,
+ Runs as a background service that reads the NVIDIA SHIELD controller (2017 over USB
+ or Bluetooth, 2015 over USB), presents an Xbox 360-compatible virtual controller (uinput,
  xpad-compatible) to games, Steam and Proton, and hides the physical controller so
  games see exactly one controller.
 CTRL

@@ -65,8 +65,8 @@ identical everywhere and are covered by `tests/integration`.
   Windows, where it keeps the controller hidden from the first moment after the next boot.
 * **Crash containment.** Worker panics are caught. The device is cleaned up and retried with
   back-off (1 s, 2 s, 5 s, 10 s, 30 s).
-* **Layout validation.** A device whose state reports are all shorter than 18 bytes (for example
-  the 2015 controller) is released and not retried until it reconnects.
+* **Layout validation.** A device whose state reports are all shorter than its model's layout (18
+  bytes for 2017, 16 for 2015) is released and not retried until it reconnects.
 * **Event-driven.** Hot-plug notifications (netlink uevents, `CM_Register_Notification`,
   IOHIDManager callbacks) trigger debounced rescans. A 30 s rescan is only a safety net. Reads
   block in the kernel, so there is no busy polling.

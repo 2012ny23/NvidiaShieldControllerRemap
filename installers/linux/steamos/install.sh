@@ -2,7 +2,7 @@
 # NvidiaShieldControllerRemap installer for SteamOS and any other systemd-based Linux without a package.
 #
 # SteamOS keeps /usr read-only and replaces it on every OS update, so this installer puts
-# everything in locations that persist across updates:
+# everything in /var and /etc (an update may still reset /etc; run this again if so):
 #   binary  -> /var/lib/nvidiashieldcontrollerremap/bin/nvidiashieldcontrollerremap
 #   unit    -> /etc/systemd/system/nvidiashieldcontrollerremap.service
 #   rules   -> /etc/udev/rules.d, /etc/modprobe.d, /etc/modules-load.d, /etc/sysusers.d
@@ -76,5 +76,5 @@ systemctl enable --now nvidiashieldcontrollerremap.service
 echo
 "$BIN" version
 echo "NvidiaShieldControllerRemap is installed and running. Connect your SHIELD controller."
-echo "Check with:  $BIN status"
+echo "Check with:  sudo $BIN summary"
 echo "If a SteamOS update ever removes it, run this installer again."

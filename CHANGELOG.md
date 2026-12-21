@@ -7,7 +7,12 @@ All versions so far are **beta**; see [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 First public release (beta).
 
 ### Added
+- **2015 SHIELD controller** (0955:7210, USB): buttons, sticks, triggers and rumble. Never tried with a
+  real one. Thanks to Syniurge's ShieldControllerWinDriver and to SDL, whose published facts about
+  this controller agree. No code was copied.
 - Install tests for every package in CI, and a download table with ratings in the README.
+- A front page written for beginners, with steps for each system.
+- Windows: Start menu entries **Test my controller** and **Controller status**.
 
 ### Changed
 - **Renamed** from ShieldAsXbox to **NvidiaShieldControllerRemap**, including the program, service,
@@ -15,6 +20,9 @@ First public release (beta).
   it first. The original specification and the 1.0.2 test log keep the old name.
 
 ### Fixed
+- Switching rumble off in the settings while the controller was rumbling left the motors on.
+- Chrome extension: the tester said "Not a SHIELD controller" on systems where Chrome supports the
+  controller by itself.
 - macOS disk image: hiding the uninstaller app's extension broke its code signature.
 - Windows Setup hung on new Windows accounts, where HidHide's updater needs a registry key that does
   not exist yet. Setup now creates it.

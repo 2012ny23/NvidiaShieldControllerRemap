@@ -155,6 +155,8 @@ impl DaemonStatus {
         let _ = writeln!(s);
         if self.controllers.is_empty() {
             let _ = writeln!(s, "No SHIELD controller is connected.");
+            let _ =
+                writeln!(s, "Plug it in with a USB cable that carries data, or pair the 2017 model over Bluetooth.");
         }
         for c in &self.controllers {
             let state = match c.phase.as_str() {

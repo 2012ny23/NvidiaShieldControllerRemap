@@ -45,11 +45,15 @@ function frame() {
     $('ids').textContent = '';
   } else {
     const mode = g.nvidiaShieldControllerRemap;
-    $('badge').className = 'badge ' + (mode === 'exact' ? 'exact' : mode ? 'chrome' : '');
-    $('badge').textContent = mode === 'exact' ? 'Exact mapping' : mode ? 'Chrome layout' : 'Not a SHIELD controller';
+    // Chrome on Windows and Linux has its own layout for this controller, so page.js leaves it alone.
+    const builtIn = !mode && g.mapping === 'standard' && core.isShieldGamepadId(g.id);
+    $('badge').className = 'badge ' + (mode === 'exact' ? 'exact' : mode || builtIn ? 'chrome' : '');
+    $('badge').textContent = mode === 'exact' ? 'Exact mapping' : mode ? 'Chrome layout'
+      : builtIn ? 'Works without this extension' : 'Not a SHIELD controller';
     $('status').textContent = mode === 'exact'
-      ? 'Your verified v4 mapping, read directly from the controller.'
-      : mode ? 'Remapped from Chrome\'s own numbering. Use exact mapping for your verified v4 layout.'
+      ? 'Read directly from the controller.'
+      : mode ? 'Remapped from Chrome\'s own numbering. If a button is wrong, try exact mapping below.'
+        : builtIn ? 'Chrome already supports your SHIELD controller on this computer, so you can play right away.'
         : 'This controller is passed through unchanged.';
     $('ids').textContent = `Games see: ${g.id}` + (raw ? ` · Chrome reports: ${raw.id}` : '');
     g.buttons.forEach((b, i) => { const el = $('b' + i); if (el) el.classList.toggle('on', b.pressed); });

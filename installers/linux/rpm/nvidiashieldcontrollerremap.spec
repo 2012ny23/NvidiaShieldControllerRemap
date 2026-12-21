@@ -15,8 +15,8 @@ Requires:       systemd
 Requires:       systemd-udev
 
 %description
-Background service that reads the NVIDIA SHIELD controller (2017, P2920) over USB or
-Bluetooth, presents an Xbox 360-compatible virtual controller (uinput, xpad-compatible) to
+Background service that reads the NVIDIA SHIELD controller (2017 over USB or
+Bluetooth, 2015 over USB), presents an Xbox 360-compatible virtual controller (uinput, xpad-compatible) to
 games, Steam and Proton, and hides the physical controller so games see one controller.
 
 %install

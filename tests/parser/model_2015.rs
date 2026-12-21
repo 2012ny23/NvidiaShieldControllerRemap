@@ -112,3 +112,13 @@ fn rumble_uses_the_7_byte_report() {
     assert_eq!(s.pending_output(t + Duration::from_millis(20), true), vec![vec![1, 0, 0, 0, 0, 0, 0]]);
     assert!(s.pending_output(t + Duration::from_secs(5), true).is_empty(), "stopped only once");
 }
+
+#[test]
+fn length_limits() {
+    let mut long = NEUTRAL.to_vec();
+    long[1] = 0x02;
+    long.resize(64, 0xFF);
+    assert_eq!(session().on_report(&long).unwrap().buttons, xi::B, "padding is tolerated");
+    long.resize(1025, 0);
+    assert_eq!(parse_report_for(Model::Shield2015, &long), Err(ReportError::Oversized { len: 1025 }));
+}

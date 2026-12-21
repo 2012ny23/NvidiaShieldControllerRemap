@@ -35,7 +35,7 @@ For a detailed log, set `general.diagnostic = true` in the configuration and run
 | `phase: detected - left untouched` / `paused - left untouched` | The controller is connected but deliberately not used: no virtual controller backend, or NvidiaShieldControllerRemap is paused. |
 | `controllers: none connected` | The controller is not detected. Check the cable (it must be a data cable, not a charge-only one) or re-pair the 2017 controller over Bluetooth. Connect the 2015 controller by USB. Only PIDs 0x7214 (2017) and 0x7210 (2015) are claimed by default. |
 | `phase: waiting to retry (…)` | Temporary error; it is retried automatically. The message says why. |
-| `note: … released: … not the v01.04 report layout` | The controller's data doesn't match the expected layout, or its reports are too short. See [controller-protocol.md](controller-protocol.md). |
+| `note: … released: … not the 2017 (v01.04) report layout` | The controller's data doesn't match the expected layout, or its reports are too short. See [controller-protocol.md](controller-protocol.md). |
 
 ## I see two controllers (duplicate input)
 

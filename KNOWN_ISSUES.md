@@ -52,7 +52,8 @@ Syniurge's ShieldControllerWinDriver. It has only been tested with simulated dat
 - **Linux:** `pause` keeps the controller reserved. Stop the service to hand it back.
 - **Rumble and battery** are experimental and off by default. Rumble is not supported on macOS.
 - **Unsigned builds:** Windows and macOS will show security warnings.
-- **2015 controller:** USB only. The touchpad and the volume buttons do nothing while it is remapped.
+- **2015 controller:** USB only. The touchpad and the volume buttons are not mapped. On Linux they do
+  nothing while the program runs; on Windows the touchpad may still move the mouse pointer.
 - **Chrome extension:** for the 2017 controller only. Chrome has a built-in layout for the 2015 one.
 - **Other NVIDIA controllers** are not supported. Only 0955:7214 (2017) and 0955:7210 (2015) are.
 

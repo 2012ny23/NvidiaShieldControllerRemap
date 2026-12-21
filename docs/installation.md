@@ -76,7 +76,7 @@ service restores the distribution's default device permissions straight away.
 ## SteamOS (Steam Deck) and generic Linux
 
 SteamOS replaces its read-only `/usr` on every OS update, so the installer puts everything under
-`/var/lib/nvidiashieldcontrollerremap` and `/etc`, which persist across updates. It never disables the read-only
+`/var/lib/nvidiashieldcontrollerremap` and `/etc`, which normally survive updates. If an update removes it, run the installer again. It never disables the read-only
 root.
 
 1. Switch to **Desktop Mode** and open **Konsole**.

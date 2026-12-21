@@ -13,7 +13,8 @@ use std::time::Duration;
 #[derive(Clone)]
 struct Group {
     gamepad: HidInterface,
-    /// Instance IDs of every collection of the same physical controller.
+    /// Instance IDs of the collections to hide: all of the same physical controller except a
+    /// mouse. The 2015 controller's touchpad is one, and games do not read it as a controller.
     members: Vec<String>,
 }
 
@@ -49,7 +50,7 @@ fn group_interfaces(all: Vec<HidInterface>) -> Vec<Group> {
         .into_values()
         .filter_map(|mut v| {
             v.sort_by(|a, b| a.instance_id.cmp(&b.instance_id));
-            let members = v.iter().map(|i| i.instance_id.clone()).collect();
+            let members = v.iter().filter(|i| !i.is_mouse()).map(|i| i.instance_id.clone()).collect();
             let gamepad = v.into_iter().find(|i| i.is_gamepad())?;
             Some(Group { gamepad, members })
         })

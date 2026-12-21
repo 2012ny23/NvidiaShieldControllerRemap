@@ -215,6 +215,9 @@ impl Session {
             if let Some(r) = self.rumble.poll(now) {
                 out.push(r);
             }
+        } else if self.rumble.is_running() {
+            // Rumble was switched off in the configuration while the motors were running.
+            out.extend(self.rumble.stop_request());
         }
         // The 2015 controller has no host commands.
         if self.battery_query

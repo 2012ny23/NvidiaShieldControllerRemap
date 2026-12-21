@@ -31,6 +31,10 @@ impl HidInterface {
     pub fn is_gamepad(&self) -> bool {
         self.usage_page == 0x01 && (self.usage == 0x05 || self.usage == 0x04)
     }
+
+    pub fn is_mouse(&self) -> bool {
+        self.usage_page == 0x01 && self.usage == 0x02
+    }
 }
 
 /// Paths of all present HID interfaces.

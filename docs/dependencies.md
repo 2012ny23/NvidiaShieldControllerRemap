@@ -77,6 +77,8 @@ These were read, not copied:
 
 * SDL, `src/joystick/hidapi/SDL_hidapi_shield.c` (zlib)
 * Linux, `drivers/hid/hid-nvidia-shield.c` (GPL-2.0)
+* Syniurge's [ShieldControllerWinDriver](https://github.com/Syniurge/ShieldControllerWinDriver),
+  `sys/hid.c` (no licence; only facts about the 2015 controller are used)
 * HidHide, `Shared/HidHideIoctlContract.h`, `HidHideCLI/src/FilterDriverProxy.cpp` (MIT)
 * Linux `xpad` conventions, via `linux/input-event-codes.h`
 * USB HID Usage Tables (the macOS virtual pad descriptor was written for this project)

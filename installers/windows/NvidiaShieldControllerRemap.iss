@@ -74,6 +74,10 @@ Source: "..\..\docs\*.md"; DestDir: "{app}\docs"; Flags: ignoreversion
 ; Must stay last: registers and starts the service once the files are in place.
 Source: "{#BinDir}\nvidiashieldcontrollerremap.exe"; DestDir: "{app}"; Flags: ignoreversion; AfterInstall: RegisterService
 
+[Icons]
+Name: "{group}\Test my controller"; Filename: "{sys}\control.exe"; Parameters: "joy.cpl"; Comment: "Shows the controllers that games see"
+Name: "{group}\Controller status"; Filename: "{cmd}"; Parameters: "/K """"{app}\nvidiashieldcontrollerremap.exe"" summary"""; Comment: "Shows whether your SHIELD controller is working"
+
 [UninstallRun]
 Filename: "{app}\nvidiashieldcontrollerremap.exe"; Parameters: "uninstall-service"; Flags: runhidden waituntilterminated; RunOnceId: "RemoveNvidiaShieldControllerRemapService"
 
@@ -112,7 +116,7 @@ begin
     RebootNeeded := True;
   Result := (Code = 0) or (Code = 3010) or (Code = 1641);
   if not Result then
-    Msg := Format('%s failed with exit code %d. Nothing was installed.', [FileName, Code]);
+    Msg := Format('%s failed (code %d). NvidiaShieldControllerRemap was not installed. Restart Windows and run Setup again.', [FileName, Code]);
 end;
 
 procedure StopOldService();

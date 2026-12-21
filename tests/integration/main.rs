@@ -176,7 +176,7 @@ fn pause_returns_controller_and_resume_takes_it_back() {
     assert!(wait_until(T, || h.active("c1")));
     h.tx.send(Event::Pause).unwrap();
     assert!(wait_until(T, || !h.world.pad("c1").alive && !h.world.hidden("c1")));
-    assert!(h.shared.status_snapshot().paused);
+    assert!(wait_until(T, || h.shared.status_snapshot().paused));
     assert!(wait_until(T, || h.phase("c1").is_some_and(|p| p.starts_with("paused"))));
     // Paused: rescans must not grab it again.
     h.tx.send(Event::Rescan).unwrap();
@@ -293,6 +293,26 @@ fn controller_2015_is_mapped_and_rumbles_through_the_engine() {
 }
 
 #[test]
+fn switching_rumble_off_by_reload_stops_the_motors() {
+    for key in ["2015", "c1"] {
+        let mut cfg = Config::default();
+        cfg.rumble.enabled = true;
+        let h = Harness::start(cfg, |w| w.plug(key));
+        assert!(wait_until(T, || h.active(key)));
+        h.world.rumble_requests.lock().unwrap().insert(key.into(), (0xFFFF, 0xFFFF));
+        assert!(wait_until(T, || !h.world.written(key).is_empty()));
+        h.tx.send(Event::Reload(Box::default())).unwrap();
+        let motors_off = |r: &Vec<u8>| if key == "2015" { r[1..5] == [0; 4] } else { r[4..6] == [0; 2] };
+        assert!(wait_until(T, || h.world.written(key).last().is_some_and(motors_off)), "{key}");
+        // The game keeps asking, but rumble stays off.
+        let n = h.world.written(key).len();
+        h.world.rumble_requests.lock().unwrap().insert(key.into(), (0x8000, 0x8000));
+        std::thread::sleep(Duration::from_millis(100));
+        assert_eq!(h.world.written(key).len(), n, "{key}");
+    }
+}
+
+#[test]
 fn hide_physical_false_never_suppresses() {
     let mut cfg = Config::default();
     cfg.general.hide_physical = false;
@@ -326,4 +346,26 @@ fn start_paused_leaves_controller_alone() {
     assert!(h.phase("c1").is_some_and(|p| p.starts_with("paused")));
     h.tx.send(Event::Resume).unwrap();
     assert!(wait_until(T, || h.active("c1")));
+}
+
+#[test]
+fn crash_while_rumbling_stops_the_motors_of_both_models() {
+    for (key, stop) in [
+        ("2015", vec![1u8, 0, 0, 0, 0, 0, 0]),
+        ("c1", {
+            let mut r = vec![0u8; 33];
+            (r[0], r[1], r[3]) = (0x04, 0x39, 0x01);
+            r
+        }),
+    ] {
+        let mut cfg = Config::default();
+        cfg.rumble.enabled = true;
+        let h = Harness::start(cfg, |w| w.plug(key));
+        assert!(wait_until(T, || h.active(key)));
+        h.world.rumble_requests.lock().unwrap().insert(key.into(), (0xFFFF, 0xFFFF));
+        assert!(wait_until(T, || !h.world.written(key).is_empty()));
+        h.world.rumble_requests.lock().unwrap().remove(key);
+        h.world.devices.lock().unwrap().get_mut(key).unwrap().panic_on_next_read = true;
+        assert!(wait_until(T, || h.world.written(key).contains(&stop)), "{key}: {:?}", h.world.written(key));
+    }
 }

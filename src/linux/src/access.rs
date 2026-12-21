@@ -55,7 +55,8 @@ pub fn shield_syspaths(sys_root: &Path) -> Vec<PathBuf> {
                 if let Ok(children) = std::fs::read_dir(i.path()) {
                     for c in children.flatten() {
                         let n = c.file_name().to_string_lossy().to_string();
-                        if n.starts_with("event") || n.starts_with("js") {
+                        // The 2015 controller's touchpad also gets a mouse* node.
+                        if n.starts_with("event") || n.starts_with("js") || n.starts_with("mouse") {
                             out.push(c.path());
                         }
                     }
@@ -74,7 +75,7 @@ fn devnodes(sys_root: &Path) -> Vec<PathBuf> {
             let n = p.file_name()?.to_string_lossy().to_string();
             if n.starts_with("hidraw") {
                 Some(PathBuf::from("/dev").join(n))
-            } else if n.starts_with("event") || n.starts_with("js") {
+            } else if n.starts_with("event") || n.starts_with("js") || n.starts_with("mouse") {
                 Some(PathBuf::from("/dev/input").join(n))
             } else {
                 None
@@ -166,6 +167,7 @@ mod tests {
                     .find(|l| l.starts_with(&format!("SUBSYSTEM==\"{subsystem}\"")))
                     .expect("rule for the subsystem");
                 assert!(line.contains(r#"KERNELS=="????:0955:721[04].*""#), "{line}");
+                assert!(line.contains("_device\"") || line.contains("setfacl -b"), "{line}");
             }
         }
         for pid in 0..=u16::MAX {

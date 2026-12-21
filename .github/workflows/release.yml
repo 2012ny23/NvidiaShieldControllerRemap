@@ -105,8 +105,6 @@ jobs:
         run: |
           $v = "${{ needs.version.outputs.v }}"
           ./scripts/build-windows-setup.ps1 -Version $v
-          New-Item -ItemType Directory -Force dist | Out-Null
-          Compress-Archive -Path target\x86_64-pc-windows-msvc\release\nvidiashieldcontrollerremap.exe -DestinationPath "dist\nvidiashieldcontrollerremap-$v-windows-x64-portable.zip"
       - uses: actions/upload-artifact@v4
         with:
           name: windows
@@ -171,6 +169,7 @@ jobs:
           scripts/build-macos-dmg.sh --universal
           mv dist/macos/*.dmg dist/
           rmdir dist/macos
+          rm -f dist/*.pkg   # the disk image contains it
       - uses: actions/upload-artifact@v4
         with:
           name: macos
@@ -205,7 +204,14 @@ jobs:
         with:
           draft: false
           body: |
-            **Beta.** Which file do I need, and how well tested is it? See the [download table](https://github.com/2012ny23/NvidiaShieldControllerRemap#download-and-install).
+            **Beta.** Which file do I need?
+
+            - **Windows:** the file ending in `-x64.exe`
+            - **Mac:** the file with `Chrome` in its name (web games only)
+            - **Steam Deck:** the file ending in `linux-x86_64.tar.gz`
+            - **Ubuntu, Debian, Mint:** the file ending in `amd64.deb`
+
+            Everything else, with step-by-step instructions: [download and install](https://github.com/2012ny23/NvidiaShieldControllerRemap#download-and-install).
 
             No version has been confirmed with a real controller yet. The macOS app cannot remap the controller; use the Chrome extension there.
           prerelease: true

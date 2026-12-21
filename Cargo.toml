@@ -15,7 +15,7 @@ edition = "2021"
 license = "MIT"
 rust-version = "1.82"
 authors = ["NvidiaShieldControllerRemap contributors"]
-description = "NVIDIA SHIELD (2017, P2920) controller to Xbox-compatible virtual controller driver"
+description = "NVIDIA SHIELD (2017 and 2015) controller to Xbox-compatible virtual controller driver"
 repository = "https://github.com/2012ny23/NvidiaShieldControllerRemap"
 
 [workspace.dependencies]

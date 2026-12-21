@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Packs browser/chrome into dist/browser/NvidiaShieldControllerRemap-Chrome-<version>.zip. It unzips to a
-# folder that Chrome, Edge, Brave or Arc load with "Load unpacked" (developer mode).
+# Packs browser/chrome into dist/browser/NvidiaShieldControllerRemap-Chrome-<version>.zip. The files are at
+# the top of the zip, because Windows and macOS put them in a folder named after the zip, which Chrome, Edge, Brave or Arc load with "Load unpacked" (developer mode).
 # Fails if the extension's version does not match Cargo.toml.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -16,10 +16,10 @@ OUT="$ROOT/dist/browser"
 NAME="NvidiaShieldControllerRemap-Chrome-$VERSION"
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
-mkdir -p "$STAGE/$NAME" "$OUT"
-cp browser/chrome/manifest.json browser/chrome/*.js browser/chrome/*.html browser/chrome/*.css "$STAGE/$NAME/"
-cp -R browser/chrome/icons "$STAGE/$NAME/"
-cp browser/chrome/README.md LICENSE "$STAGE/$NAME/"
+mkdir -p "$OUT"
+cp browser/chrome/manifest.json browser/chrome/*.js browser/chrome/*.html browser/chrome/*.css "$STAGE/"
+cp -R browser/chrome/icons "$STAGE/"
+cp browser/chrome/README.md LICENSE "$STAGE/"
 rm -f "$OUT/$NAME.zip"
-(cd "$STAGE" && zip -q -r -X "$OUT/$NAME.zip" "$NAME")
+(cd "$STAGE" && zip -q -r -X "$OUT/$NAME.zip" .)
 echo "built $OUT/$NAME.zip"

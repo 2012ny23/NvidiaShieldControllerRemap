@@ -68,6 +68,11 @@ impl RumbleState {
         None
     }
 
+    /// Whether the last report sent left a motor running.
+    pub fn is_running(&self) -> bool {
+        self.sent.is_some_and(|s| s != (0, 0))
+    }
+
     /// Request that stops the motors, if they may be running (used on shutdown/disconnect).
     pub fn stop_request(&mut self) -> Option<Vec<u8>> {
         if self.sent.is_some_and(|s| s != (0, 0)) || self.wanted != (0, 0) {

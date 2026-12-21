@@ -287,6 +287,8 @@ pub(crate) mod tests {
         let unbound = find_unbound(&sys);
         assert_eq!(unbound.len(), 1);
         assert_eq!(unbound[0].driver.as_deref(), Some("nvidia-shield"));
+        fs::remove_file(c.hid_dir.join("report_descriptor")).unwrap();
+        assert_eq!(find_controllers(&sys, &dev, &[]).len(), 2, "an unreadable descriptor does not reject");
         let _ = fs::remove_dir_all(&root);
     }
 
@@ -294,6 +296,13 @@ pub(crate) mod tests {
     fn descriptor_detection() {
         assert!(descriptor_has_gamepad(&[0x05, 0x01, 0x09, 0x05]));
         assert!(!descriptor_has_gamepad(&[0x05, 0x01, 0x09, 0x06]));
+        assert!(descriptor_has_gamepad(&[0x05, 0x01, 0x09, 0x04]), "joystick");
+        assert!(!descriptor_has_gamepad(&[0x0B, 0x05, 0x00, 0x09, 0x00]), "4-byte usage: button page");
+        assert!(descriptor_has_gamepad(&[0x17, 0, 0, 0, 0x06, 0x05, 0x01, 0x09, 0x05]), "4-byte item is skipped whole");
+        assert!(
+            descriptor_has_gamepad(&[0xFE, 0x01, 0x10, 0x06, 0x05, 0x01, 0x09, 0x05]),
+            "long item is skipped whole"
+        );
         assert!(!descriptor_has_gamepad(&[]));
         assert!(descriptor_has_gamepad(&[0x05, 0x01, 0x15, 0x00, 0x09, 0x05]), "items in between");
         assert!(descriptor_has_gamepad(&[0x0B, 0x05, 0x00, 0x01, 0x00]), "usage with its own page");

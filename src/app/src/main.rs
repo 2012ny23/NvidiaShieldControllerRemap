@@ -128,7 +128,11 @@ fn control(cmd: &str) -> i32 {
         }
         Err(e) => {
             eprintln!("{e}");
-            eprintln!("Is the NvidiaShieldControllerRemap service running?");
+            if cfg!(target_os = "linux") && e.contains("Permission denied") {
+                eprintln!("Run the command again with sudo in front.");
+            } else {
+                eprintln!("Is the NvidiaShieldControllerRemap service running?");
+            }
             1
         }
     }
@@ -177,16 +181,23 @@ fn replay(path: &str) -> i32 {
     0
 }
 
-/// The 2015 controller's state reports are exactly 16 bytes long; the 2017 layout needs 18.
+/// Guesses the controller from the capture: state reports of the 2015 controller are 16 bytes long,
+/// those of the 2017 controller at least 18. Shorter ones are cut off and say nothing.
 fn capture_model(lines: &[CaptureLine]) -> Model {
-    let mut lengths = lines.iter().filter_map(|l| match l {
-        CaptureLine::Report { bytes, .. } if bytes.first() == Some(&REPORT_ID_STATE) => Some(bytes.len()),
-        CaptureLine::Debug { .. } => Some(0),
-        _ => None,
-    });
-    match lengths.next() {
-        Some(MIN_STATE_REPORT_LEN_2015) if lengths.all(|n| n == MIN_STATE_REPORT_LEN_2015) => Model::Shield2015,
-        _ => Model::Shield2017,
+    let mut longest = 0;
+    for l in lines {
+        match l {
+            CaptureLine::Report { bytes, .. } if bytes.first() == Some(&REPORT_ID_STATE) => {
+                longest = longest.max(bytes.len())
+            }
+            CaptureLine::Debug { .. } => return Model::Shield2017,
+            _ => {}
+        }
+    }
+    if longest == MIN_STATE_REPORT_LEN_2015 {
+        Model::Shield2015
+    } else {
+        Model::Shield2017
     }
 }
 
@@ -203,7 +214,7 @@ fn diagnose_with<P: Platform>(platform: &P, secs: u64) -> i32 {
     let devices = platform.enumerate(&cfg);
     if devices.is_empty() {
         println!("no supported SHIELD controller found (vendor 0x0955, product 0x7210 or 0x7214).");
-        println!("Check the cable / Bluetooth pairing; see docs/troubleshooting.md.");
+        println!("Check the USB cable, or pair the 2017 controller over Bluetooth; see docs/troubleshooting.md.");
         return 1;
     }
     for (i, d) in devices.iter().enumerate() {
@@ -413,4 +424,22 @@ fn unknown(cmd: &str) -> i32 {
     eprintln!("unknown command '{cmd}'\n");
     eprint!("{HELP}");
     2
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn capture_model_detection() {
+        let m = |lens: &[usize]| {
+            let l: Vec<_> = lens.iter().map(|n| CaptureLine::Report { line: 1, bytes: vec![1; *n] }).collect();
+            capture_model(&l)
+        };
+        assert_eq!(m(&[16, 16]), Model::Shield2015);
+        assert_eq!(m(&[18, 18]), Model::Shield2017);
+        assert_eq!(m(&[16, 18]), Model::Shield2017);
+        assert_eq!(m(&[4, 16, 16]), Model::Shield2015, "a cut-off line does not matter");
+        assert_eq!(m(&[]), Model::Shield2017);
+    }
 }

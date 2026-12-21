@@ -40,7 +40,7 @@ jobs:
   linux-kernel:
     # Real-kernel tests that cannot run in an unprivileged container:
     #  * uinput_live: virtual pad creation, evdev read-back, force-feedback upload/play.
-    #  * uhid_e2e: a software SHIELD controller (uhid, 0955:7214) driven through hid-generic and
+    #  * uhid_e2e: a software SHIELD controller (uhid, 0955:7214 and 0955:7210) driven through hid-generic and
     #    hidraw into the real daemon: input mapping, rumble output report, unplug cleanup.
     name: Linux kernel integration (uinput + uhid)
     runs-on: ubuntu-latest

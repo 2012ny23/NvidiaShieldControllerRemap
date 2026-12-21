@@ -3,6 +3,7 @@
 The NVIDIA SHIELD controller, second generation (2017, model P2920, FCC ID VOB-P2920). It
 reports itself to Windows as "NVIDIA Controller v01.04" and to the Linux kernel as
 "Thunderstrike". Vendor ID `0x0955`, product ID `0x7214`, over USB (micro-USB) and Bluetooth.
+The first generation is described under [The 2015 controller](#the-2015-controller).
 
 ## Sources and confidence
 
@@ -57,14 +58,46 @@ opt-in setting so it can be checked on real hardware:
 2. **Guide button.** SDL maps the **NVIDIA logo** button (byte 17, bit 0) to Guide; your mapping
    uses **Home** (bit 2). Set `buttons.nvidia_button_as_guide = true` to make the logo button act
    as Guide as well.
-3. **Product ID 0x7210 is a different controller.** It is the 2015 SHIELD controller ("v01.03"),
-   whose reports are 16 bytes long with buttons in byte 1 and axes from byte 4. The v01.04
-   mapping would be wrong for it, so 0x7210, 0x7212 and 0x7213 are **never claimed by default**.
-   If you add one through `general.extra_product_ids`, the engine checks the report layout and
-   releases the device (unhidden) when its state reports are shorter than 18 bytes.
+3. **Product IDs 0x7212 and 0x7213** are never claimed by default. If you add one through
+   `general.extra_product_ids`, the engine treats it as a 2017 controller, checks the report layout
+   and releases the device (unhidden) when its state reports are shorter than 18 bytes.
 
 USB and Bluetooth layouts could not be compared on hardware here. `nvidiashieldcontrollerremap diagnose`
 prints a histogram of (report ID, length) so each transport can be verified quickly.
+
+## The 2015 controller
+
+The first generation (2015) reports itself as "NVIDIA Controller v01.03", vendor ID `0x0955`,
+product ID `0x7210`, over USB. It uses a different layout. **No real 2015 controller has been tried.**
+The facts come from two independent sources that agree with each other:
+
+* SDL's driver (`SDL_hidapi_shield.c`, the V103 functions), and
+* [ShieldControllerWinDriver](https://github.com/Syniurge/ShieldControllerWinDriver) by Syniurge, a
+  Windows driver for this controller, which documents its HID report descriptor and rumble report.
+  It has no licence, so none of its code is used here, only the facts below.
+
+Input report `0x01`, 16 bytes:
+
+| Offset | Field | Encoding |
+|---|---|---|
+| 0 | Report ID `0x01` | |
+| 1 | A 0x01, B 0x02, X 0x04, Y 0x08, LB 0x10, RB 0x20, L3 0x40, R3 0x80 | bits |
+| 2 | Start 0x02, Volume+ 0x08, Volume− 0x10, NVIDIA 0x20, Back 0x40, Home 0x80 → Guide | bits |
+| 3 | D-pad hat | 0–7 as above, anything else is neutral |
+| 4–5, 6–7 | Left stick X, Y | unsigned 16-bit LE, centre 32768 |
+| 8–9, 10–11 | Right stick X, Y | unsigned 16-bit LE |
+| 12–13, 14–15 | Left, right trigger | unsigned 16-bit LE |
+
+The state is translated to the 2017 bit positions and then follows the same mapping. Two things
+have no Xbox equivalent and are not mapped: the volume buttons, and the touchpad (report `0x02`).
+On Linux they do nothing while the controller is hidden. On Windows the touchpad is not hidden, so
+it may still move the mouse pointer.
+
+**Rumble** is output report `0x01`, 7 bytes: left motor and right motor as unsigned 16-bit LE, then two
+zero bytes. The 2017 host commands (`0x04`), including battery queries, are never sent to it.
+
+**Finding it on Linux.** Its descriptor has another item between the "Generic Desktop" usage page
+and the "Game Pad" usage, so the descriptor is walked item by item instead of matching fixed bytes.
 
 ## Output mapping
 
