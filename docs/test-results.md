@@ -26,10 +26,10 @@ Python implementation of the specification's tables. It also contains the captur
 mechanically compares the tables in `docs/original-specification.txt` with the Rust mapping, the
 generator and the test tables: **all 26 entries match**.
 
-### 2. Real-kernel tests (written; they run in CI, but could not run here)
+### 2. Real-kernel tests (pass in GitHub Actions)
 
-This environment's kernel has neither uinput nor uhid, so these two tests skipped themselves.
-CI loads both modules and runs them as root, failing if they would skip.
+First passed on 21 Dec 2026 on a GitHub Ubuntu runner, as root. They skip themselves where the
+kernel has no uinput or uhid. The controller is simulated, so this is not a real-hardware test.
 
 * `src/linux/tests/uinput_live.rs` creates the virtual pad, checks the evdev identity (045E:028E),
   reads back BTN_A, ABS_X, ABS_Y (xpad sign), ABS_Z and HAT0Y, uploads and plays an FF_RUMBLE

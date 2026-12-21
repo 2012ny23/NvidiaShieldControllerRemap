@@ -140,12 +140,11 @@ Honest status, see [docs/test-results.md](docs/test-results.md):
   failure, pause, sleep/wake, several controllers, rumble and configuration reload. A script also
   checks the spec's mapping tables against the code: 26/26 entries match.
 * **Real-kernel Linux tests** (uinput round-trip; a software SHIELD controller via uhid driven
-  through the real daemon) are written and run in CI. They skip themselves here because this
-  environment's kernel has neither interface.
+  through the real daemon, including rumble) pass in GitHub Actions.
 * **Windows (x64, ARM64) and macOS (arm64, x86_64):** all code type-checks and lints cleanly
   against the real platform bindings. The Windows executable also links, built with MinGW.
-  **Not run** on those systems here; the CI workflows build, test and package natively on each
-  OS.
+  The automated tests pass on Windows in
+  GitHub Actions, but the Windows service, drivers and installer have not been run.
 * **Linux packaging:** the `.deb` was installed and purged with real dependencies; the udev rules
   pass `udevadm verify` and the unit passes `systemd-analyze verify`.
 * **Input from a physical SHIELD controller is unconfirmed.** On one Mac (Apple M4), version 1.0.0
