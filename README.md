@@ -1,6 +1,6 @@
 # NvidiaShieldControllerRemap (beta)
 
-[![CI](https://github.com/yekkarneil-coder/NvidiaShieldControllerRemap/actions/workflows/ci.yml/badge.svg)](https://github.com/yekkarneil-coder/NvidiaShieldControllerRemap/actions/workflows/ci.yml)
+[![CI](https://github.com/2012ny23/NvidiaShieldControllerRemap/actions/workflows/ci.yml/badge.svg)](https://github.com/2012ny23/NvidiaShieldControllerRemap/actions/workflows/ci.yml)
 ![Status: beta](https://img.shields.io/badge/status-beta-orange)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
@@ -33,7 +33,7 @@ connections.
 ## Quick start
 
 Ready-made files, once published, are on the
-[Releases page](https://github.com/yekkarneil-coder/NvidiaShieldControllerRemap/releases). Until then, build from
+[Releases page](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases). Until then, build from
 source (below). The Chrome extension needs no build: download this repository and load the
 `browser/chrome` folder.
 

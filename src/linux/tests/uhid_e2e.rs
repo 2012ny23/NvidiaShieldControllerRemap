@@ -29,7 +29,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 const UHID_DESTROY: u32 = 1;
-const UHID_OUTPUT: u32 = 7;
+const UHID_OUTPUT: u32 = 6; // 7 is the legacy OUTPUT_EV
 const UHID_CREATE2: u32 = 11;
 const UHID_INPUT2: u32 = 12;
 const UHID_EVENT_SIZE: usize = 4 + 128 + 64 + 64 + 2 + 2 + 4 + 4 + 4 + 4 + 4096; // packed uhid_event

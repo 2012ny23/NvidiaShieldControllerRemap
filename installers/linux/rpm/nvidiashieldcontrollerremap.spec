@@ -9,7 +9,7 @@ Version:        %{pkg_version}
 Release:        1
 Summary:        NVIDIA SHIELD controller as an Xbox-compatible controller
 License:        MIT
-URL:            https://github.com/yekkarneil-coder/NvidiaShieldControllerRemap
+URL:            https://github.com/2012ny23/NvidiaShieldControllerRemap
 Requires:       acl
 Requires:       systemd
 Requires:       systemd-udev

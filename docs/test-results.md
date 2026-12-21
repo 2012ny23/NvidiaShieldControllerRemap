@@ -148,5 +148,5 @@ input decoding on macOS is still unconfirmed.
 5. Optional: `rumble.enabled = true`, `reload`, test rumble in a game.
 6. Uninstall → the SHIELD controller is visible again in the tester.
 
-Please [open an issue](https://github.com/yekkarneil-coder/NvidiaShieldControllerRemap/issues/new/choose) with `nvidiashieldcontrollerremap diagnose` output from a USB and a Bluetooth session. With that, the
+Please [open an issue](https://github.com/2012ny23/NvidiaShieldControllerRemap/issues/new/choose) with `nvidiashieldcontrollerremap diagnose` output from a USB and a Bluetooth session. With that, the
 remaining "not tested" items can be closed.

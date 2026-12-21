@@ -11,6 +11,7 @@ All versions so far are **beta**; see [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
 ### Fixed
 - CI: find the kernel test programs with newer Cargo versions.
+- Kernel test: wait for the correct uhid event when checking rumble.
 
 ## 1.0.2 – 2026-11-25
 

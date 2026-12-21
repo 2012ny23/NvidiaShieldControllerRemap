@@ -20,7 +20,7 @@ Architecture: ${ARCH}
 Depends: acl, systemd, udev | systemd-udev
 Installed-Size: ${SIZE}
 Maintainer: NvidiaShieldControllerRemap contributors <noreply@example.invalid>
-Homepage: https://github.com/yekkarneil-coder/NvidiaShieldControllerRemap
+Homepage: https://github.com/2012ny23/NvidiaShieldControllerRemap
 Description: NVIDIA SHIELD controller as an Xbox-compatible controller
  Runs as a background service that reads the NVIDIA SHIELD controller (2017, P2920)
  over USB or Bluetooth, presents an Xbox 360-compatible virtual controller (uinput,

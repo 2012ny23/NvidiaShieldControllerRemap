@@ -51,4 +51,4 @@ Only the `.deb` has been installed and removed.
 ## Help fix these
 
 The most useful thing you can send is the output of `nvidiashieldcontrollerremap diagnose 30` while pressing every
-button. Use the [hardware report form](https://github.com/yekkarneil-coder/NvidiaShieldControllerRemap/issues/new/choose).
+button. Use the [hardware report form](https://github.com/2012ny23/NvidiaShieldControllerRemap/issues/new/choose).
