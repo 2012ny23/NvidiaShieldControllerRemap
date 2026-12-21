@@ -47,6 +47,8 @@ if [ "${1:-}" = "--uninstall" ]; then
   exit 0
 fi
 
+[ -d /run/systemd/system ] || { echo "This system does not run systemd, which this program needs." >&2; exit 1; }
+
 SRC_BIN="$HERE/nvidiashieldcontrollerremap"
 [ -x "$SRC_BIN" ] || { echo "nvidiashieldcontrollerremap binary not found next to install.sh" >&2; exit 1; }
 COMMON="$HERE/common"

@@ -12,6 +12,7 @@ import argparse
 import functools
 import hashlib
 import http.server
+import json
 import os
 import shutil
 import sys
@@ -21,8 +22,7 @@ import threading
 from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-# Another copy of the extension, such as an unzipped download, can be given as an argument.
-EXT = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.dirname(HERE)
+EXT = os.path.dirname(HERE)
 FAKES = os.path.join(HERE, "fakes.js")
 
 PAGE = """<!DOCTYPE html><html><head><meta charset=utf-8><title>game</title></head><body>
@@ -70,6 +70,8 @@ def main():
     ap.add_argument("--ext", default=EXT, help="extension folder to load (default: browser/chrome)")
     args = ap.parse_args()
     ext = os.path.realpath(args.ext)
+    with open(os.path.join(ext, "manifest.json")) as f:
+        version = json.load(f)["version"]
     site = tempfile.mkdtemp()
     with open(os.path.join(site, "index.html"), "w") as f:
         f.write(PAGE)
@@ -94,7 +96,7 @@ def main():
             page.goto(url + "/index.html")
             page.wait_for_function("() => !!window.__nvidiaShieldControllerRemapPage")
 
-            check("content script runs in the page (MAIN world)", page.evaluate("() => window.__nvidiaShieldControllerRemapPage.version") == "1.0.3")
+            check("content script runs in the page (MAIN world)", page.evaluate("() => window.__nvidiaShieldControllerRemapPage.version") == version)
             frame = page.frames[1]
             frame.wait_for_load_state()
             check("content script runs in iframes", frame.evaluate("() => !!window.__nvidiaShieldControllerRemapPage"))
@@ -224,7 +226,7 @@ def main():
             popup.set_viewport_size({"width": 352, "height": 420})
             popup.on("pageerror", lambda e: errors.append("popup: " + str(e)))
             popup.goto(f"chrome-extension://{ext_id}/popup.html")
-            check("popup shows the version", popup.inner_text("#v") == "1.0.3")
+            check("popup shows the version", popup.inner_text("#v") == version)
             if args.shots:
                 popup.screenshot(path=os.path.join(args.shots, "popup.png"))
             check("no JavaScript errors in pages, tester or popup", not errors, errors)

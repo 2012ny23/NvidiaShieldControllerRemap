@@ -30,6 +30,9 @@ jobs:
           if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$V" ]; then
             echo "::error::tag $GITHUB_REF_NAME does not match version $V in Cargo.toml"; exit 1
           fi
+          if [ "$GITHUB_REF_TYPE" != tag ] && git ls-remote --exit-code --tags origin "refs/tags/v$V" > /dev/null; then
+            echo "::error::v$V is already released; raise the version in Cargo.toml first"; exit 1
+          fi
           echo "v=$V" >> "$GITHUB_OUTPUT"
 
   linux:
@@ -205,4 +208,5 @@ jobs:
           prerelease: true
           name: NvidiaShieldControllerRemap ${{ needs.version.outputs.v }} (beta)
           tag_name: v${{ needs.version.outputs.v }}
+          target_commitish: ${{ github.sha }}
           files: artifacts/*

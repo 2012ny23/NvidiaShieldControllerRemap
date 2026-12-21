@@ -106,9 +106,8 @@ def check(model):
     fd = wait("access to the virtual controller", lambda: os.open(pad, os.O_RDONLY | os.O_NONBLOCK))
     size = struct.calcsize("llHHi")
 
-    def expect(label, want, **kw):
-        """Presses, waits for the event, releases."""
-        push(**kw)
+    def events_until(label, done):
+        """Collects button and axis events until done(events); returns them."""
         seen = []
 
         def got():
@@ -116,52 +115,43 @@ def check(model):
                 data = os.read(fd, size * 64)
             except BlockingIOError:
                 return False
-            seen.extend(struct.unpack_from("llHHi", data, i)[2:] for i in range(0, len(data), size))
-            return want in seen
+            seen.extend(e[2:] for e in struct.iter_unpack("llHHi", data) if e[2] in (EV_KEY, EV_ABS))
+            return done(seen)
         try:
             wait(label, got, 3)
         except SystemExit:
-            raise SystemExit(f"FAILED: {model['name']}: {label}: wanted {want}, got {seen}")
-        others = [e for e in seen if e[0] == EV_KEY and e != want and e[2] == 1]
-        if others:
-            raise SystemExit(f"FAILED: {model['name']}: {label}: also pressed {others}")
-        push()
-        time.sleep(0.03)
-        try:
-            os.read(fd, size * 64)
-        except BlockingIOError:
-            pass
+            raise SystemExit(f"FAILED: {model['name']}: {label}: got {seen}")
+        return seen
+
+    def expect(label, kind, code, ok, **kw):
+        """Moves one control and lets go; nothing else may move, and it must return to rest."""
+        for step, good, args in [(label, ok, kw), (label + " released", lambda v: abs(v) < 300, {})]:
+            push(**args)
+            seen = events_until(step, lambda s: any(e[:2] == (kind, code) and good(e[2]) for e in s))
+            others = [e for e in seen if e[:2] != (kind, code)]
+            if others:
+                raise SystemExit(f"FAILED: {model['name']}: {step}: something else moved too: {others}")
 
     push()
     time.sleep(0.2)
-    n = 0
-    for name, code in KEYS.items():
-        kw = model["extra"].get(name) or dict(main=FACE[name])
-        expect(name, (EV_KEY, code, 1), **kw)
-        n += 1
-    for name, (hat, code, value) in DPAD.items():
-        expect("D-pad " + name, (EV_ABS, code, value), hat=hat)
-        n += 1
-    # Up is negative on Linux, as with the kernel's xpad driver.
-    for label, code, value, kw in [
-        ("LT", 2, 255, dict(lt=0xFFFF)), ("RT", 5, 255, dict(rt=0xFFFF)),
-        ("left stick right", 0, 32767, dict(lx=0xFFFF)), ("left stick left", 0, -32768, dict(lx=0)),
-        ("right stick right", 3, 32767, dict(rx=0xFFFF)), ("right stick left", 3, -32768, dict(rx=0)),
-    ]:
-        expect(label, (EV_ABS, code, value), **kw)
-        n += 1
-    for label, code, up, kw in [("left stick up", 1, True, dict(ly=0)), ("left stick down", 1, False, dict(ly=0xFFFF)),
-                                ("right stick up", 4, True, dict(ry=0)), ("right stick down", 4, False, dict(ry=0xFFFF))]:
-        push(**kw)
-        time.sleep(0.05)
-        data = os.read(fd, size * 64)
-        vals = [e[4] for e in struct.iter_unpack("llHHi", data) if e[2:4] == (EV_ABS, code)]
-        if not vals or (vals[-1] < -32000) != up or abs(vals[-1]) < 32000:
-            raise SystemExit(f"FAILED: {model['name']}: {label}: got {vals}")
-        push()
-        time.sleep(0.03)
+    try:
         os.read(fd, size * 64)
-        n += 1
+    except BlockingIOError:
+        pass
+    tests = [(name, EV_KEY, code, lambda v: v == 1, model["extra"].get(name) or dict(main=FACE[name]))
+             for name, code in KEYS.items()]
+    tests += [("D-pad " + name, EV_ABS, code, lambda v, want=value: v == want, dict(hat=hat))
+              for name, (hat, code, value) in DPAD.items()]
+    high, low = (lambda v: v >= 32000), (lambda v: v <= -32000)
+    # Up is negative on Linux, as with the kernel's xpad driver.
+    tests += [("LT", EV_ABS, 2, lambda v: v == 255, dict(lt=0xFFFF)), ("RT", EV_ABS, 5, lambda v: v == 255, dict(rt=0xFFFF)),
+              ("left stick right", EV_ABS, 0, high, dict(lx=0xFFFF)), ("left stick left", EV_ABS, 0, low, dict(lx=0)),
+              ("right stick right", EV_ABS, 3, high, dict(rx=0xFFFF)), ("right stick left", EV_ABS, 3, low, dict(rx=0)),
+              ("left stick up", EV_ABS, 1, low, dict(ly=0)), ("left stick down", EV_ABS, 1, high, dict(ly=0xFFFF)),
+              ("right stick up", EV_ABS, 4, low, dict(ry=0)), ("right stick down", EV_ABS, 4, high, dict(ry=0xFFFF))]
+    for label, kind, code, ok, kw in tests:
+        expect(label, kind, code, ok, **kw)
+    n = len(tests)
 
     text = subprocess.run([PROGRAM, "summary"], capture_output=True, text=True, check=True).stdout
     if "working as Xbox controller 1" not in text:

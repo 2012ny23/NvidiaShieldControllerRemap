@@ -4,6 +4,8 @@
 const core = globalThis.__nvidiaShieldControllerRemapCore;
 const page = globalThis.__nvidiaShieldControllerRemapPage;
 const $ = (id) => document.getElementById(id);
+// Both models. (core.isShieldGamepadId covers only the one that needs remapping.)
+const SHIELD_ID = /Vendor:\s*0955\s+Product:\s*721[04]/i;
 const NAMES = [...core.STANDARD_NAMES, 'NVIDIA'];
 
 $('buttons').innerHTML = NAMES.map((n, i) => `<div class="btnc" id="b${i}">${n}</div>`).join('');
@@ -38,7 +40,7 @@ const fmt = (v) => (v >= 0 ? ' ' : '') + v.toFixed(2);
 function frame() {
   const list = navigator.getGamepads();
   const g = Array.from(list).find((x) => x && x.connected);
-  const raw = Array.from(page.rawGamepads()).find((x) => x && core.isShieldGamepadId(x.id));
+  const raw = Array.from(page.rawGamepads()).find((x) => x && (core.isShieldGamepadId(x.id) || SHIELD_ID.test(x.id)));
   if (!g) {
     $('badge').className = 'badge'; $('badge').textContent = 'Waiting';
     $('status').textContent = 'Connect your SHIELD controller and press any button.';
@@ -47,7 +49,10 @@ function frame() {
     const mode = g.nvidiaShieldControllerRemap;
     // Chrome on Windows and Linux has its own layout for this controller, so page.js leaves it alone.
     // The 2015 controller (7210) has one on every system.
-    const builtIn = !mode && g.mapping === 'standard' && /Vendor:\s*0955\s+Product:\s*721[04]/i.test(g.id);
+    const builtIn = !mode && g.mapping === 'standard' && SHIELD_ID.test(g.id);
+    // Exact mapping does not replace a layout that Chrome already applies.
+    $('exact').disabled = !navigator.hid || builtIn;
+    $('exact').textContent = builtIn ? 'Exact mapping is not used here' : 'Use exact mapping here';
     $('badge').className = 'badge ' + (mode === 'exact' ? 'exact' : mode || builtIn ? 'chrome' : '');
     $('badge').textContent = mode === 'exact' ? 'Exact mapping' : mode ? 'Chrome layout'
       : builtIn ? 'Chrome\'s own layout' : 'Not a SHIELD controller';

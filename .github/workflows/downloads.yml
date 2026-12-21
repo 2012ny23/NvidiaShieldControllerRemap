@@ -6,8 +6,9 @@ name: Published downloads
 on:
   push:
     paths: [README.md, .github/workflows/downloads.yml, scripts/dev/check_installed_linux.py, browser/chrome/test/e2e_chromium.py]
-  release:
-    types: [published]
+  workflow_run:  # a release made by a workflow does not start `on: release`
+    workflows: [Release]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -15,7 +16,7 @@ permissions:
 
 jobs:
   links:
-    name: Every link works, checksums match
+    name: Every download link works, checksums match
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -50,6 +51,7 @@ jobs:
           sudo python3 "$GITHUB_WORKSPACE/scripts/dev/check_installed_linux.py"
           sudo apt remove -y nvidiashieldcontrollerremap
           test ! -e /usr/bin/nvidiashieldcontrollerremap
+          sudo apt-get purge -y nvidiashieldcontrollerremap  # so the next steps start from a clean system
       - name: Steam Deck steps
         run: |
           sed -n '/^### Steam Deck/,/^### Linux/p' README.md | sed -n '/```sh/,/```/p' | grep -v '```' | sed 's/^ *//' > "$RUNNER_TEMP/deck.sh"
@@ -91,7 +93,9 @@ jobs:
           # Run exactly what the "Controller status" entry runs, but let the window close.
           $l = (New-Object -ComObject WScript.Shell).CreateShortcut("$menu\Controller status.lnk")
           "$($l.TargetPath) $($l.Arguments)"
-          $out = cmd /S /C ($l.Arguments -replace '^/K ', '') | Out-String
+          $f = "$env:RUNNER_TEMP\status.txt"
+          Start-Process $l.TargetPath -ArgumentList ($l.Arguments -replace '^/K', '/C') -NoNewWindow -Wait -RedirectStandardOutput $f
+          $out = Get-Content $f -Raw
           $out
           if ($out -notmatch 'is running') { throw 'the status entry did not answer' }
           if ($out -match 'not available') { throw 'the virtual controller driver is not available' }
@@ -119,7 +123,7 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/v" && . "$RUNNER_TEMP/v/bin/activate"
           pip install --quiet playwright==1.63.0 && python -m playwright install chromium
-          python browser/chrome/test/e2e_chromium.py ~/Downloads/ext
+          python browser/chrome/test/e2e_chromium.py --ext ~/Downloads/ext
       - name: Disk image, install, check, uninstall
         run: |
           hdiutil attach -nobrowse -readonly -mountpoint /tmp/dmg ~/Downloads/mac.dmg
