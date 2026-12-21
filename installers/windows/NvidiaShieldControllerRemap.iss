@@ -131,6 +131,21 @@ begin
   end;
 end;
 
+// HidHide's installer runs its updater, which stops on an error window if the user's "Run" key
+// does not exist (new Windows accounts). In a silent install nobody sees it, so Setup would hang.
+// Writing and removing a value leaves the (empty) key in place.
+procedure EnsureRunKeyExists();
+var
+  RunKey: String;
+begin
+  RunKey := 'Software\Microsoft\Windows\CurrentVersion\Run';
+  if RegKeyExists(HKCU, RunKey) then
+    exit;
+  RegWriteStringValue(HKCU, RunKey, 'NvidiaShieldControllerRemapSetup', '');
+  RegDeleteValue(HKCU, RunKey, 'NvidiaShieldControllerRemapSetup');
+  Log('Created the missing per-user Run key.');
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   Msg: String;
@@ -150,6 +165,7 @@ begin
   if not ServiceInstalled('{#HidHideService}') then
   begin
     WizardForm.PreparingLabel.Caption := 'Installing HidHide {#HidHideVersion}...';
+    EnsureRunKeyExists();
     if not RunDependency('{#HidHideFile}', '{#HidHideArgs}', {#HidHideIsMsi} = 1, Msg) then
     begin
       Result := Msg;

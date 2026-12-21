@@ -16,6 +16,8 @@ First public release (beta).
 
 ### Fixed
 - macOS disk image: hiding the uninstaller app's extension broke its code signature.
+- Windows Setup hung on new Windows accounts, where HidHide's updater needs a registry key that does
+  not exist yet. Setup now creates it.
 - CI: find the kernel test programs with newer Cargo versions.
 - Kernel test: wait for the correct uhid event when checking rumble.
 
