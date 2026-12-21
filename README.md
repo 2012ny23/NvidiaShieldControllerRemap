@@ -35,12 +35,12 @@ Find your computer in this table and download that one file.
 
 | Your computer | Download this | How good is it? | How tested is it? |
 |---|---|---|---|
-| **Windows 10 or 11** | [**Setup.exe**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.3/NvidiaShieldControllerRemap-Setup-1.0.3-x64.exe) | 🟡 Should work | Installs and runs; never tried with any controller |
-| **Mac** (games in a browser only) | [**Chrome extension (.zip)**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.3/NvidiaShieldControllerRemap-Chrome-1.0.3.zip) | 🟡 Web games only | Tried with a simulated controller, not on a Mac |
-| **Steam Deck** | [**.tar.gz**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.3/nvidiashieldcontrollerremap-1.0.3-linux-x86_64.tar.gz) | 🟡 Should work | Installed and removed on Ubuntu; never on a Steam Deck |
-| **Linux: Ubuntu, Debian, Mint** | [**.deb**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.3/nvidiashieldcontrollerremap_1.0.3_amd64.deb) | 🟢 Should work | Installed, run and removed; the program works with a simulated controller |
-| **Linux: Fedora, openSUSE** | [**.rpm**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.3/nvidiashieldcontrollerremap-1.0.3-1.x86_64.rpm) | 🟡 Should work | Installed and removed on Fedora only; never started there |
-| **Linux: Arch, Manjaro** | [**.pkg.tar.zst**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.3/nvidiashieldcontrollerremap-1.0.3-1-x86_64.pkg.tar.zst) | 🟡 Should work | Installed and removed on Arch; never started there |
+| **Windows 10 or 11** | [**Setup.exe**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.0/NvidiaShieldControllerRemap-Setup-1.0.0-x64.exe) | 🟡 Should work | Installs and runs; never tried with any controller |
+| **Mac** (games in a browser only) | [**Chrome extension (.zip)**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.0/NvidiaShieldControllerRemap-Chrome-1.0.3.zip) | 🟡 Web games only | Tried with a simulated controller, not on a Mac |
+| **Steam Deck** | [**.tar.gz**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.0/nvidiashieldcontrollerremap-1.0.0-linux-x86_64.tar.gz) | 🟡 Should work | Installed and removed on Ubuntu; never on a Steam Deck |
+| **Linux: Ubuntu, Debian, Mint** | [**.deb**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.0/nvidiashieldcontrollerremap_1.0.0_amd64.deb) | 🟢 Should work | Installed, run and removed; the program works with a simulated controller |
+| **Linux: Fedora, openSUSE** | [**.rpm**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.0/nvidiashieldcontrollerremap-1.0.0-1.x86_64.rpm) | 🟡 Should work | Installed and removed on Fedora only; never started there |
+| **Linux: Arch, Manjaro** | [**.pkg.tar.zst**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.0/nvidiashieldcontrollerremap-1.0.0-1-x86_64.pkg.tar.zst) | 🟡 Should work | Installed and removed on Arch; never started there |
 | **Chromebook** | Nothing: [try it in Chrome](#chromebook-or-web-games-on-windows-and-linux) | ⚪ Unknown | Never tried |
 
 🟢 Best tested. 🟡 More gaps in testing or features. None has been confirmed with a real controller.
@@ -50,7 +50,7 @@ Find your computer in this table and download that one file.
 1. Recommended: click Start, type **Create a restore point**, open it and click **Create**. This lets
    you undo the installation if something goes wrong. If that button is grey, click **Configure**, choose
    **Turn on system protection**, click **OK** and try again.
-2. Download [**Setup.exe**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.3/NvidiaShieldControllerRemap-Setup-1.0.3-x64.exe) and double-click it. If your
+2. Download [**Setup.exe**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.0/NvidiaShieldControllerRemap-Setup-1.0.0-x64.exe) and double-click it. If your
    browser warns about the file, choose **Keep**.
 3. Windows may show a blue "Windows protected your PC" window, because the file is not signed. Click
    **More info**, then **Run anyway**.
@@ -65,7 +65,7 @@ Find your computer in this table and download that one file.
 **2017 controller:** use the browser extension. It works in web games and in cloud gaming sites that
 support controllers, not in games installed on your Mac.
 
-1. Download the [**Chrome extension**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.3/NvidiaShieldControllerRemap-Chrome-1.0.3.zip). If you see a
+1. Download the [**Chrome extension**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.0/NvidiaShieldControllerRemap-Chrome-1.0.3.zip). If you see a
    .zip file in Downloads, double-click it to get a folder. Keep that folder: the extension stops
    working if you delete it.
 2. Open Chrome, type `chrome://extensions` in the address bar and press Return.
@@ -95,15 +95,15 @@ work the same way. Nobody has checked any of this with a real controller.
 ### Steam Deck
 
 1. Hold the power button and choose **Switch to Desktop**.
-2. Download the [**.tar.gz file**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.3/nvidiashieldcontrollerremap-1.0.3-linux-x86_64.tar.gz).
+2. Download the [**.tar.gz file**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.0/nvidiashieldcontrollerremap-1.0.0-linux-x86_64.tar.gz).
 3. Open **Konsole** from the application menu. If you never set a password on your Deck, type
    `passwd`, press Enter and choose one. Nothing appears on the screen while you type a password.
 4. Copy these lines, right-click in Konsole, choose **Paste** and press Enter:
 
    ```sh
    cd ~/Downloads
-   tar -xzf nvidiashieldcontrollerremap-1.0.3-linux-x86_64.tar.gz
-   cd nvidiashieldcontrollerremap-1.0.3-linux-x86_64
+   tar -xzf nvidiashieldcontrollerremap-1.0.0-linux-x86_64.tar.gz
+   cd nvidiashieldcontrollerremap-1.0.0-linux-x86_64
    sudo ./install.sh
    ```
 5. [Connect your controller](#connect-your-controller) and go back to Gaming Mode.
@@ -120,24 +120,24 @@ disappear, run the lines above again.
 
    Ubuntu, Debian, Mint:
    ```sh
-   sudo apt install ./nvidiashieldcontrollerremap_1.0.3_amd64.deb
+   sudo apt install ./nvidiashieldcontrollerremap_1.0.0_amd64.deb
    ```
    Fedora:
    ```sh
-   sudo dnf install ./nvidiashieldcontrollerremap-1.0.3-1.x86_64.rpm
+   sudo dnf install ./nvidiashieldcontrollerremap-1.0.0-1.x86_64.rpm
    ```
    openSUSE:
    ```sh
-   sudo zypper install --allow-unsigned-rpm ./nvidiashieldcontrollerremap-1.0.3-1.x86_64.rpm
+   sudo zypper install --allow-unsigned-rpm ./nvidiashieldcontrollerremap-1.0.0-1.x86_64.rpm
    ```
    Arch, Manjaro:
    ```sh
-   sudo pacman -U ./nvidiashieldcontrollerremap-1.0.3-1-x86_64.pkg.tar.zst
+   sudo pacman -U ./nvidiashieldcontrollerremap-1.0.0-1-x86_64.pkg.tar.zst
    ```
 4. [Connect your controller](#connect-your-controller).
 
-For a computer with an ARM processor, download the ARM [.deb](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.3/nvidiashieldcontrollerremap_1.0.3_arm64.deb)
-or [.rpm](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.3/nvidiashieldcontrollerremap-1.0.3-1.aarch64.rpm) and use its name in the command. These
+For a computer with an ARM processor, download the ARM [.deb](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.0/nvidiashieldcontrollerremap_1.0.0_arm64.deb)
+or [.rpm](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.0/nvidiashieldcontrollerremap-1.0.0-1.aarch64.rpm) and use its name in the command. These
 are built but have never been installed.
 
 ### Connect your controller

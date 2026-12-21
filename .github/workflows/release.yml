@@ -8,10 +8,6 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
-    inputs:
-      version:
-        description: "Version (without v), e.g. 1.0.0"
-        required: true
 
 permissions:
   contents: write
@@ -25,10 +21,16 @@ jobs:
     outputs:
       v: ${{ steps.v.outputs.v }}
     steps:
+      - uses: actions/checkout@v4
       - id: v
+        # The version always comes from Cargo.toml, so nobody has to type it.
         run: |
-          if [ -n "${{ github.event.inputs.version }}" ]; then echo "v=${{ github.event.inputs.version }}" >> "$GITHUB_OUTPUT";
-          else echo "v=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"; fi
+          V=$(sed -n 's/^version *= *"\([^"]*\)".*/\1/p' Cargo.toml | head -n 1)
+          test -n "$V"
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$V" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match version $V in Cargo.toml"; exit 1
+          fi
+          echo "v=$V" >> "$GITHUB_OUTPUT"
 
   linux:
     needs: version

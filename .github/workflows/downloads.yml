@@ -1,0 +1,132 @@
+name: Published downloads
+
+# Takes the way a new user takes: reads the links and commands from README.md, downloads the
+# published files, installs them by those steps, checks that they work, and removes them again.
+
+on:
+  push:
+    paths: [README.md, .github/workflows/downloads.yml, scripts/dev/check_installed_linux.py]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    name: Every link works, checksums match
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p "$RUNNER_TEMP/d" && grep -oE 'https://github.com/[^)]*/releases/download/[^)]*' README.md | sort -u > "$RUNNER_TEMP/links"
+          test "$(wc -l < "$RUNNER_TEMP/links")" -ge 8
+          BASE=$(head -n 1 "$RUNNER_TEMP/links"); BASE=${BASE%/*}
+          cd "$RUNNER_TEMP/d"
+          while read -r u; do echo "$u"; curl -sSfLO --retry 3 "$u"; done < "$RUNNER_TEMP/links"
+          curl -sSfLO "$BASE/SHA256SUMS"
+          sha256sum --ignore-missing --strict -c SHA256SUMS | tee ../sums
+          test "$(grep -c ': OK' ../sums)" -eq "$(wc -l < "$RUNNER_TEMP/links")"
+
+  linux:
+    name: Ubuntu and Steam Deck steps, with a simulated controller
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download
+        run: |
+          mkdir -p ~/Downloads && cd ~/Downloads
+          for f in _amd64.deb linux-x86_64.tar.gz .x86_64.rpm x86_64.pkg.tar.zst; do
+            curl -sSfLO "$(grep -oE 'https://[^)]*/releases/download/[^)]*' "$GITHUB_WORKSPACE/README.md" | grep -F -- "$f" | head -n 1)"
+          done
+          ls -l
+          sudo modprobe uhid && sudo modprobe uinput
+          sudo apt-get update
+      - name: Ubuntu steps
+        run: |
+          CMD=$(sed -n 's/^ *\(sudo apt install .*\)$/\1 -y/p' README.md | head -n 1)
+          echo "$CMD"; cd ~/Downloads; bash -ec "$CMD"
+          sudo python3 "$GITHUB_WORKSPACE/scripts/dev/check_installed_linux.py"
+          sudo apt remove -y nvidiashieldcontrollerremap
+          test ! -e /usr/bin/nvidiashieldcontrollerremap
+      - name: Steam Deck steps
+        run: |
+          sed -n '/^### Steam Deck/,/^### Linux/p' README.md | sed -n '/```sh/,/```/p' | grep -v '```' | sed 's/^ *//' > "$RUNNER_TEMP/deck.sh"
+          cat "$RUNNER_TEMP/deck.sh"; bash -e "$RUNNER_TEMP/deck.sh"
+          sudo python3 scripts/dev/check_installed_linux.py /var/lib/nvidiashieldcontrollerremap/bin/nvidiashieldcontrollerremap
+          cd ~/Downloads/nvidiashieldcontrollerremap-*/ && sudo ./install.sh --uninstall
+          test ! -e /var/lib/nvidiashieldcontrollerremap
+      - name: Service log
+        if: failure()
+        run: sudo journalctl -u nvidiashieldcontrollerremap --no-pager | tail -n 80
+      - name: Fedora and Arch packages (containers, no service)
+        run: |
+          docker run --rm -v "$HOME/Downloads:/d:ro" fedora:latest sh -ec 'dnf install -y /d/*.rpm; nvidiashieldcontrollerremap version; dnf remove -y nvidiashieldcontrollerremap'
+          docker run --rm -v "$HOME/Downloads:/d:ro" archlinux:latest sh -ec 'pacman -Syu --noconfirm; pacman -U --noconfirm /d/*.pkg.tar.zst; nvidiashieldcontrollerremap version; pacman -R --noconfirm nvidiashieldcontrollerremap'
+
+  windows:
+    name: Windows Setup
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and install
+        run: |
+          $u = [regex]::Match((Get-Content README.md -Raw), 'https://[^)]*Setup[^)]*\.exe').Value
+          $u; Invoke-WebRequest $u -OutFile "$env:RUNNER_TEMP\setup.exe"
+          $p = Start-Process "$env:RUNNER_TEMP\setup.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/LOG=$env:RUNNER_TEMP\setup.log" -PassThru
+          if (-not $p.WaitForExit(300000)) { Get-Content "$env:RUNNER_TEMP\setup.log" -Tail 60; throw 'Setup did not finish in 5 minutes' }
+          if ($p.ExitCode -ne 0) { Get-Content "$env:RUNNER_TEMP\setup.log" -Tail 60; throw "Setup exit code $($p.ExitCode)" }
+      - name: Check
+        run: |
+          Start-Sleep 5
+          Get-Service NvidiaShieldControllerRemap, ViGEmBus, HidHide | Format-Table Name, Status, StartType
+          if ((Get-Service NvidiaShieldControllerRemap).Status -ne 'Running') { throw 'service is not running' }
+          $menu = "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\NvidiaShieldControllerRemap"
+          Get-ChildItem $menu
+          foreach ($n in 'Test my controller', 'Controller status') { if (-not (Test-Path "$menu\$n.lnk")) { throw "Start menu entry '$n' is missing" } }
+          # Run exactly what the "Controller status" entry runs, but let the window close.
+          $l = (New-Object -ComObject WScript.Shell).CreateShortcut("$menu\Controller status.lnk")
+          "$($l.TargetPath) $($l.Arguments)"
+          $out = cmd /S /C ($l.Arguments -replace '^/K ', '') | Out-String
+          $out
+          if ($out -notmatch 'is running') { throw 'the status entry did not answer' }
+          if ($out -match 'not available') { throw 'the virtual controller driver is not available' }
+      - name: Uninstall
+        run: |
+          Start-Process "$env:ProgramFiles\NvidiaShieldControllerRemap\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait
+          Start-Sleep 5
+          if (Get-Service NvidiaShieldControllerRemap -ErrorAction SilentlyContinue) { throw 'service still registered' }
+
+  mac:
+    name: Mac, Chrome extension and disk image
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download
+        run: |
+          mkdir -p ~/Downloads && cd ~/Downloads
+          U=$(grep -oE 'https://[^)]*Chrome[^)]*\.zip' "$GITHUB_WORKSPACE/README.md" | head -n 1)
+          curl -sSfLO "$U"
+          ditto -x -k ./*Chrome*.zip ext    # what a double-click does
+          test -f ext/manifest.json
+          curl -sSfL "${U%/*}/SHA256SUMS" | grep -oE '[^ ]*\.dmg$' > dmg
+          curl -sSfL -o mac.dmg "${U%/*}/$(cat dmg)"
+      - name: Extension in Chromium with a simulated controller
+        run: |
+          python3 -m venv "$RUNNER_TEMP/v" && . "$RUNNER_TEMP/v/bin/activate"
+          pip install --quiet playwright==1.63.0 && python -m playwright install chromium
+          python browser/chrome/test/e2e_chromium.py ~/Downloads/ext
+      - name: Disk image, install, check, uninstall
+        run: |
+          hdiutil attach -nobrowse -readonly -mountpoint /tmp/dmg ~/Downloads/mac.dmg
+          sudo installer -pkg "/tmp/dmg/Install NvidiaShieldControllerRemap.pkg" -target /
+          CLI="/Library/Application Support/NvidiaShieldControllerRemap/NvidiaShieldControllerRemap.app/Contents/MacOS/nvidiashieldcontrollerremap"
+          for i in $(seq 1 20); do "$CLI" summary > /tmp/summary 2>&1 && break; sleep 1; done
+          cat /tmp/summary; grep -q "is running" /tmp/summary
+          sudo sh "/Library/Application Support/NvidiaShieldControllerRemap/uninstall.sh"
+          test ! -e /Applications/NvidiaShieldControllerRemap.app
+          hdiutil detach /tmp/dmg
