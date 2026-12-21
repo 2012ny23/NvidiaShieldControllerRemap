@@ -6,8 +6,11 @@
 
 use nvidiashieldcontrollerremap_core::config::{Config, DEFAULT_CONFIG_TOML};
 use nvidiashieldcontrollerremap_core::engine::{PhysicalDevice, Platform, ReadOutcome};
+use nvidiashieldcontrollerremap_core::ids::Model;
 use nvidiashieldcontrollerremap_core::replay::{parse_capture, CaptureLine};
-use nvidiashieldcontrollerremap_core::report::{parse_report, ParsedReport};
+use nvidiashieldcontrollerremap_core::report::{
+    parse_report_for, ParsedReport, MIN_STATE_REPORT_LEN_2015, REPORT_ID_STATE,
+};
 use nvidiashieldcontrollerremap_core::session::{diagnostic_line, Session};
 use std::time::{Duration, Instant};
 
@@ -140,9 +143,12 @@ fn replay(path: &str) -> i32 {
         }
     };
     let cfg = Config::load_or_default(&os::config_path()).0;
-    let mut session = Session::new(&cfg);
+    let lines = parse_capture(&text);
+    let model = capture_model(&lines);
+    eprintln!("report layout: {model}");
+    let mut session = Session::for_model(&cfg, model);
     let (mut reports, mut skipped) = (0, 0);
-    for line in parse_capture(&text) {
+    for line in lines {
         let (no, bytes) = match line {
             CaptureLine::Report { line, bytes } => (line, bytes),
             CaptureLine::Debug { line, sample } => (line, sample.to_report().to_vec()),
@@ -152,7 +158,7 @@ fn replay(path: &str) -> i32 {
             }
         };
         reports += 1;
-        match parse_report(&bytes) {
+        match parse_report_for(model, &bytes) {
             Ok(ParsedReport::State(raw)) => {
                 session.on_report(&bytes);
                 let out = session.mapper().map(&raw);
@@ -171,6 +177,19 @@ fn replay(path: &str) -> i32 {
     0
 }
 
+/// The 2015 controller's state reports are exactly 16 bytes long; the 2017 layout needs 18.
+fn capture_model(lines: &[CaptureLine]) -> Model {
+    let mut lengths = lines.iter().filter_map(|l| match l {
+        CaptureLine::Report { bytes, .. } if bytes.first() == Some(&REPORT_ID_STATE) => Some(bytes.len()),
+        CaptureLine::Debug { .. } => Some(0),
+        _ => None,
+    });
+    match lengths.next() {
+        Some(MIN_STATE_REPORT_LEN_2015) if lengths.all(|n| n == MIN_STATE_REPORT_LEN_2015) => Model::Shield2015,
+        _ => Model::Shield2017,
+    }
+}
+
 /// Generic live diagnostic: opens the first controller without hiding it or creating a
 /// virtual controller and prints every state change.
 #[allow(dead_code)]
@@ -183,7 +202,7 @@ fn diagnose_with<P: Platform>(platform: &P, secs: u64) -> i32 {
     }
     let devices = platform.enumerate(&cfg);
     if devices.is_empty() {
-        println!("no supported SHIELD controller found (vendor 0x0955, product 0x7214).");
+        println!("no supported SHIELD controller found (vendor 0x0955, product 0x7210 or 0x7214).");
         println!("Check the cable / Bluetooth pairing; see docs/troubleshooting.md.");
         return 1;
     }
@@ -199,6 +218,10 @@ fn diagnose_with<P: Platform>(platform: &P, secs: u64) -> i32 {
         );
     }
     let info = &devices[0];
+    println!("report layout: {}", info.model());
+    if info.model() == Model::Shield2015 {
+        println!("the values below use the 2017 names: b3 = byte 1, b4 and b17 = byte 2 rearranged");
+    }
     let mut dev = match platform.open(info, &cfg) {
         Ok(d) => d,
         Err(e) => {
@@ -208,7 +231,7 @@ fn diagnose_with<P: Platform>(platform: &P, secs: u64) -> i32 {
         }
     };
     println!("reading {} for {secs} s – press buttons, move sticks and triggers...", info.name);
-    let mut session = Session::new(&cfg);
+    let mut session = Session::for_model(&cfg, info.model());
     let mut buf = [0u8; 256];
     let end = Instant::now() + Duration::from_secs(secs);
     let mut lengths = std::collections::BTreeMap::new();

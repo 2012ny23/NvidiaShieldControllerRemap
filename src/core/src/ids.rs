@@ -1,17 +1,17 @@
 //! Device identification.
 //!
-//! Only the 2017 SHIELD controller (P2920, "NVIDIA Controller v01.04", PID 0x7214) has a
-//! verified report layout. Other NVIDIA product IDs are **never** claimed by default:
+//! Two controllers are claimed by default, each with its own report layout ([`Model`]):
 //!
-//! * `0x7210` is the 2015 SHIELD controller ("v01.03"). SDL's open-source driver shows it uses a
-//!   *different* 16-byte report layout (buttons in byte 1, axes from byte 4), so the v01.04
-//!   mapping would be wrong for it.
-//! * `0x7212` / `0x7213` were fallback IDs in the earlier Python implementation but have never
-//!   been validated with this mapping.
+//! * `0x7214` is the 2017 SHIELD controller (P2920, "NVIDIA Controller v01.04"), with the layout
+//!   from the original specification.
+//! * `0x7210` is the 2015 SHIELD controller ("v01.03"). Its different, 16-byte layout is taken from
+//!   two independent sources that agree: SDL's driver and the HID report descriptor documented by
+//!   Syniurge's ShieldControllerWinDriver. It has not been tried with a real controller.
 //!
-//! Users can opt in to additional IDs through `general.extra_product_ids`; the engine then
-//! validates the incoming report layout at runtime and releases a device whose reports do not
-//! match the v01.04 layout (see [`crate::session::Health`]).
+//! `0x7212` / `0x7213` were fallback IDs in the earlier Python implementation but have never been
+//! validated. Users can opt in to them through `general.extra_product_ids`; the engine then treats
+//! them as 2017 controllers, validates the incoming report layout at runtime and releases a
+//! device whose reports do not match (see [`crate::session::Health`]).
 
 use std::fmt;
 
@@ -19,16 +19,47 @@ use std::fmt;
 pub const NVIDIA_VENDOR_ID: u16 = 0x0955;
 /// SHIELD controller, second generation (2017, P2920), "NVIDIA Controller v01.04". Verified.
 pub const SHIELD_2017_PRODUCT_ID: u16 = 0x7214;
-/// SHIELD controller, first generation (2015), "v01.03". Different report layout (see module docs).
+/// SHIELD controller, first generation (2015), "v01.03". Different report layout (see [`Model`]).
 pub const SHIELD_2015_PRODUCT_ID: u16 = 0x7210;
 /// Product IDs that the earlier implementation probed but that have not been validated.
-pub const UNVALIDATED_PRODUCT_IDS: [u16; 3] = [0x7210, 0x7212, 0x7213];
+pub const UNVALIDATED_PRODUCT_IDS: [u16; 2] = [0x7212, 0x7213];
+
+/// Controller generation, which decides the input report layout and the rumble format.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum Model {
+    /// 2015, "v01.03".
+    Shield2015,
+    /// 2017, "v01.04". Also used for product IDs the user opted in to.
+    #[default]
+    Shield2017,
+}
+
+impl Model {
+    pub fn from_product_id(product_id: u16) -> Model {
+        if product_id == SHIELD_2015_PRODUCT_ID {
+            Model::Shield2015
+        } else {
+            Model::Shield2017
+        }
+    }
+}
+
+impl fmt::Display for Model {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Model::Shield2015 => "2015 (v01.03)",
+            Model::Shield2017 => "2017 (v01.04)",
+        })
+    }
+}
 
 /// Returns true if `(vendor_id, product_id)` should be claimed by NvidiaShieldControllerRemap.
 ///
 /// `extra_product_ids` comes from the configuration and is empty by default.
 pub fn is_supported(vendor_id: u16, product_id: u16, extra_product_ids: &[u16]) -> bool {
-    vendor_id == NVIDIA_VENDOR_ID && (product_id == SHIELD_2017_PRODUCT_ID || extra_product_ids.contains(&product_id))
+    vendor_id == NVIDIA_VENDOR_ID
+        && (matches!(product_id, SHIELD_2015_PRODUCT_ID | SHIELD_2017_PRODUCT_ID)
+            || extra_product_ids.contains(&product_id))
 }
 
 /// Physical transport over which the controller is connected.
@@ -130,7 +161,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_verified_pid_is_supported_by_default() {
+    fn only_known_controllers_are_supported_by_default() {
+        assert!(is_supported(0x0955, 0x7210, &[]));
+        assert_eq!(Model::from_product_id(0x7210), Model::Shield2015);
+        assert_eq!(Model::from_product_id(0x7214), Model::Shield2017);
+        assert_eq!(Model::from_product_id(0x7213), Model::Shield2017);
         assert!(is_supported(0x0955, 0x7214, &[]));
         for pid in UNVALIDATED_PRODUCT_IDS {
             assert!(!is_supported(0x0955, pid, &[]), "pid {pid:#06x} must be opt-in");

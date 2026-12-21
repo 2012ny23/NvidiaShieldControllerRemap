@@ -1,6 +1,6 @@
 //! Rumble forwarding state machine.
 //!
-//! Turns "the game wants motors at (strong, weak)" into a minimal stream of haptics requests:
+//! Turns "the game wants motors at (strong, weak)" into a minimal stream of rumble reports:
 //!
 //! * a request is sent immediately when the amplitudes change;
 //! * while any motor is running the request is re-sent every [`REFRESH_INTERVAL`] because the
@@ -9,7 +9,8 @@
 //! * when the game stops rumble a single stop request (0, 0) is sent;
 //! * requests are rate limited to one per [`MIN_INTERVAL`] to protect the Bluetooth link.
 
-use crate::protocol::{haptics_request, COMMAND_REPORT_LEN};
+use crate::ids::Model;
+use crate::protocol::{motor_max, rumble_report};
 use std::time::{Duration, Instant};
 
 pub const REFRESH_INTERVAL: Duration = Duration::from_millis(400);
@@ -17,28 +18,30 @@ pub const MIN_INTERVAL: Duration = Duration::from_millis(8);
 
 #[derive(Debug, Clone)]
 pub struct RumbleState {
-    wanted: (u8, u8),
-    sent: Option<(u8, u8)>,
+    model: Model,
+    wanted: (u16, u16),
+    sent: Option<(u16, u16)>,
     last_send: Option<Instant>,
 }
 
 impl Default for RumbleState {
     fn default() -> Self {
-        Self::new()
+        Self::new(Model::default())
     }
 }
 
 impl RumbleState {
-    pub fn new() -> Self {
-        RumbleState { wanted: (0, 0), sent: None, last_send: None }
+    pub fn new(model: Model) -> Self {
+        RumbleState { model, wanted: (0, 0), sent: None, last_send: None }
     }
 
-    /// Records the desired amplitudes (0–32 each).
-    pub fn set(&mut self, left: u8, right: u8) {
-        self.wanted = (left.min(32), right.min(32));
+    /// Records the desired amplitudes (0–[`motor_max`] each).
+    pub fn set(&mut self, left: u16, right: u16) {
+        let max = motor_max(self.model);
+        self.wanted = (left.min(max), right.min(max));
     }
 
-    pub fn wanted(&self) -> (u8, u8) {
+    pub fn wanted(&self) -> (u16, u16) {
         self.wanted
     }
 
@@ -47,7 +50,7 @@ impl RumbleState {
     }
 
     /// Returns the next request to send, if any.
-    pub fn poll(&mut self, now: Instant) -> Option<[u8; COMMAND_REPORT_LEN]> {
+    pub fn poll(&mut self, now: Instant) -> Option<Vec<u8>> {
         if let Some(last) = self.last_send {
             if now.duration_since(last) < MIN_INTERVAL {
                 return None;
@@ -60,17 +63,17 @@ impl RumbleState {
         if (changed && !first_stop) || refresh {
             self.sent = Some(self.wanted);
             self.last_send = Some(now);
-            return Some(haptics_request(self.wanted.0, self.wanted.1));
+            return Some(rumble_report(self.model, self.wanted.0, self.wanted.1));
         }
         None
     }
 
     /// Request that stops the motors, if they may be running (used on shutdown/disconnect).
-    pub fn stop_request(&mut self) -> Option<[u8; COMMAND_REPORT_LEN]> {
+    pub fn stop_request(&mut self) -> Option<Vec<u8>> {
         if self.sent.is_some_and(|s| s != (0, 0)) || self.wanted != (0, 0) {
             self.wanted = (0, 0);
             self.sent = Some((0, 0));
-            Some(haptics_request(0, 0))
+            Some(rumble_report(self.model, 0, 0))
         } else {
             None
         }
@@ -84,7 +87,7 @@ mod tests {
     #[test]
     fn sends_on_change_refreshes_and_stops() {
         let t0 = Instant::now();
-        let mut r = RumbleState::new();
+        let mut r = RumbleState::default();
         assert!(r.poll(t0).is_none(), "nothing to do initially");
         r.set(10, 20);
         let p = r.poll(t0).unwrap();
@@ -101,7 +104,7 @@ mod tests {
     #[test]
     fn rate_limited() {
         let t0 = Instant::now();
-        let mut r = RumbleState::new();
+        let mut r = RumbleState::default();
         r.set(5, 5);
         assert!(r.poll(t0).is_some());
         r.set(6, 6);
@@ -111,7 +114,7 @@ mod tests {
 
     #[test]
     fn stop_request_only_when_needed() {
-        let mut r = RumbleState::new();
+        let mut r = RumbleState::default();
         assert!(r.stop_request().is_none());
         r.set(1, 0);
         let _ = r.poll(Instant::now());

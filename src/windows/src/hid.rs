@@ -2,7 +2,7 @@
 
 use crate::wstr::{from_wide, last_error, wide, OwnedHandle};
 use nvidiashieldcontrollerremap_core::engine::{DeviceError, ExitReason, PhysicalDevice, ReadOutcome};
-use nvidiashieldcontrollerremap_core::ids;
+use nvidiashieldcontrollerremap_core::{ids, protocol};
 use std::sync::Arc;
 use std::time::Duration;
 use windows_sys::Win32::Devices::DeviceAndDriverInstallation::*;
@@ -219,6 +219,8 @@ pub struct HidDevice {
     pending: bool,
     input_len: usize,
     output_len: usize,
+    /// Size of the output reports this controller model takes.
+    min_output_len: usize,
     suppressor: Option<Arc<dyn Suppressor>>,
     group: Vec<String>,
 }
@@ -246,6 +248,7 @@ impl HidDevice {
             pending: false,
             input_len: iface.input_len as usize,
             output_len: iface.output_len as usize,
+            min_output_len: protocol::output_report_len(ids::Model::from_product_id(iface.product_id)),
             suppressor,
             group,
         })
@@ -331,7 +334,7 @@ impl PhysicalDevice for HidDevice {
     }
 
     fn can_write_output(&self) -> bool {
-        self.output_len >= nvidiashieldcontrollerremap_core::protocol::COMMAND_REPORT_LEN
+        self.output_len >= self.min_output_len
     }
 
     fn suppress(&mut self) -> Result<bool, DeviceError> {

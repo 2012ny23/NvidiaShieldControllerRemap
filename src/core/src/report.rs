@@ -1,4 +1,6 @@
-//! Raw HID input report parsing for the SHIELD controller (v01.04 layout).
+//! Raw HID input report parsing for the SHIELD controllers.
+//!
+//! # 2017 controller (v01.04)
 //!
 //! Byte offsets are zero-indexed **including** the report ID byte, exactly as delivered by
 //! hidapi on Windows, by `read()` on a Linux hidraw node and by IOKit input-report callbacks.
@@ -21,19 +23,40 @@
 //!
 //! The triggers are decoded as unsigned values directly from the bytes, so the historical
 //! signed-integer wrap (65535 read as −1 ⇒ "released") cannot occur.
+//!
+//! # 2015 controller (v01.03)
+//!
+//! | Offset | Meaning                                                             |
+//! |--------|---------------------------------------------------------------------|
+//! | 0      | Report ID, `0x01`                                                   |
+//! | 1      | A B X Y LB RB L3 R3 (bits 0–7)                                      |
+//! | 2      | Start 0x02, Volume+ 0x08, Volume− 0x10, NVIDIA 0x20, Back 0x40, Home 0x80 |
+//! | 3      | D-pad hat (0–7, anything else = neutral)                            |
+//! | 4–11   | Left stick X, Y, right stick X, Y (unsigned 16-bit LE)              |
+//! | 12–15  | Left, right trigger (unsigned 16-bit LE)                            |
+//!
+//! Sources: SDL's driver and the report descriptor documented by Syniurge's
+//! ShieldControllerWinDriver, which agree. The state is translated into the 2017 bit positions
+//! of [`RawState`], so the mapping itself stays in one place ([`crate::mapping`]). The volume
+//! buttons and the touchpad (report `0x02`) have no Xbox equivalent and are not mapped.
 
+use crate::ids::Model;
+use crate::mapping::{BACK_MASK, HOME_MASK, NVIDIA_MASK, START_MASK};
 use crate::protocol::{CommandResponse, COMMAND_REPORT_LEN, REPORT_ID_COMMAND_RESPONSE};
 
 /// Report ID of the controller state input report.
 pub const REPORT_ID_STATE: u8 = 0x01;
-/// Minimum length (including report ID) required by the verified parser.
+/// Length (including report ID) of the 2015 controller's state report.
+pub const MIN_STATE_REPORT_LEN_2015: usize = 16;
+/// Minimum length (including report ID) required for the 2017 controller.
 pub const MIN_STATE_REPORT_LEN: usize = 18;
 /// Length from which the optional second trigger pair (bytes 19–22) is present.
 pub const ALT_TRIGGER_REPORT_LEN: usize = 23;
 /// Upper bound on report sizes we will look at (defensive; real reports are ≤ 64 bytes).
 pub const MAX_REPORT_LEN: usize = 1024;
 
-/// Decoded fields of a state report, still in raw device units.
+/// Decoded fields of a state report, still in raw device units. Byte numbers refer to the 2017
+/// layout; reports of the 2015 controller are translated to it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct RawState {
     /// Byte 1. Exposed for diagnostics only; never interpreted as input.
@@ -82,8 +105,8 @@ pub enum ParsedReport {
 pub enum ReportError {
     /// Zero-length read.
     Empty,
-    /// State report shorter than [`MIN_STATE_REPORT_LEN`].
-    TruncatedState { len: usize },
+    /// State report shorter than the controller's layout needs.
+    TruncatedState { len: usize, min: usize },
     /// Report longer than [`MAX_REPORT_LEN`].
     Oversized { len: usize },
 }
@@ -92,8 +115,8 @@ impl std::fmt::Display for ReportError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             ReportError::Empty => write!(f, "empty report"),
-            ReportError::TruncatedState { len } => {
-                write!(f, "state report truncated ({len} < {MIN_STATE_REPORT_LEN} bytes)")
+            ReportError::TruncatedState { len, min } => {
+                write!(f, "state report truncated ({len} < {min} bytes)")
             }
             ReportError::Oversized { len } => write!(f, "report oversized ({len} bytes)"),
         }
@@ -105,7 +128,55 @@ fn le16(buf: &[u8], offset: usize) -> u16 {
     u16::from_le_bytes([buf[offset], buf[offset + 1]])
 }
 
-/// Parses one raw HID input report. Never panics, whatever the input.
+/// Minimum state report length for a controller model.
+pub fn min_state_report_len(model: Model) -> usize {
+    match model {
+        Model::Shield2015 => MIN_STATE_REPORT_LEN_2015,
+        Model::Shield2017 => MIN_STATE_REPORT_LEN,
+    }
+}
+
+/// Parses one raw HID input report of the given controller. Never panics, whatever the input.
+pub fn parse_report_for(model: Model, buf: &[u8]) -> Result<ParsedReport, ReportError> {
+    match model {
+        Model::Shield2015 => parse_report_2015(buf),
+        Model::Shield2017 => parse_report(buf),
+    }
+}
+
+fn parse_report_2015(buf: &[u8]) -> Result<ParsedReport, ReportError> {
+    if buf.is_empty() {
+        return Err(ReportError::Empty);
+    }
+    if buf.len() > MAX_REPORT_LEN {
+        return Err(ReportError::Oversized { len: buf.len() });
+    }
+    if buf[0] != REPORT_ID_STATE {
+        return Ok(ParsedReport::Ignored { report_id: buf[0], len: buf.len() });
+    }
+    if buf.len() < MIN_STATE_REPORT_LEN_2015 {
+        return Err(ReportError::TruncatedState { len: buf.len(), min: MIN_STATE_REPORT_LEN_2015 });
+    }
+    let bit = |mask: u8, to: u8| if buf[2] & mask != 0 { to } else { 0 };
+    Ok(ParsedReport::State(RawState {
+        counter: 0,
+        hat: buf[3],
+        buttons_main: buf[1],
+        buttons_start: bit(0x02, START_MASK),
+        lt: le16(buf, 12),
+        rt: le16(buf, 14),
+        lx: le16(buf, 4),
+        ly: le16(buf, 6),
+        rx: le16(buf, 8),
+        ry: le16(buf, 10),
+        buttons_system: bit(0x20, NVIDIA_MASK) | bit(0x40, BACK_MASK) | bit(0x80, HOME_MASK),
+        alt_lt: None,
+        alt_rt: None,
+        len: buf.len(),
+    }))
+}
+
+/// Parses one raw HID input report of the 2017 controller. Never panics, whatever the input.
 pub fn parse_report(buf: &[u8]) -> Result<ParsedReport, ReportError> {
     if buf.is_empty() {
         return Err(ReportError::Empty);
@@ -116,7 +187,7 @@ pub fn parse_report(buf: &[u8]) -> Result<ParsedReport, ReportError> {
     match buf[0] {
         REPORT_ID_STATE => {
             if buf.len() < MIN_STATE_REPORT_LEN {
-                return Err(ReportError::TruncatedState { len: buf.len() });
+                return Err(ReportError::TruncatedState { len: buf.len(), min: MIN_STATE_REPORT_LEN });
             }
             let (alt_lt, alt_rt) = if buf.len() >= ALT_TRIGGER_REPORT_LEN {
                 (Some(le16(buf, 19)), Some(le16(buf, 21)))
@@ -238,7 +309,7 @@ mod tests {
         for len in 1..MIN_STATE_REPORT_LEN {
             let mut r = vec![0u8; len];
             r[0] = REPORT_ID_STATE;
-            assert_eq!(parse_report(&r), Err(ReportError::TruncatedState { len }));
+            assert_eq!(parse_report(&r), Err(ReportError::TruncatedState { len, min: MIN_STATE_REPORT_LEN }));
         }
         let big = vec![1u8; MAX_REPORT_LEN + 1];
         assert!(matches!(parse_report(&big), Err(ReportError::Oversized { .. })));

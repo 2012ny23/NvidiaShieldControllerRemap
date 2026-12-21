@@ -19,8 +19,14 @@
 //! the two disagree and neither was verified on hardware by this project, battery information
 //! is only shown as "experimental" in status output, with both interpretations.
 //!
+//! The 2015 controller (v01.03) has no host commands. Its only output report is ID `0x01`, 7 bytes:
+//! left and right motor as unsigned 16-bit LE, then two zero bytes. SDL and Syniurge's
+//! ShieldControllerWinDriver agree on this.
+//!
 //! macOS: SDL notes that sending output reports to this controller on macOS hangs for several
 //! seconds, so the macOS backend never sends commands.
+
+use crate::ids::Model;
 
 /// Report ID of host-command requests (output reports).
 pub const REPORT_ID_COMMAND_REQUEST: u8 = 0x04;
@@ -36,7 +42,45 @@ pub const CMD_BOARD_INFO: u8 = 0x10;
 pub const CMD_HAPTICS: u8 = 0x39;
 pub const CMD_CHARGER: u8 = 0x3A;
 
-/// Maximum motor amplitude accepted by the controller.
+/// Report ID and total size of the 2015 controller's rumble output report.
+pub const REPORT_ID_RUMBLE_2015: u8 = 0x01;
+pub const RUMBLE_2015_REPORT_LEN: usize = 7;
+
+/// Size of the largest output report sent to a controller model.
+pub fn output_report_len(model: Model) -> usize {
+    match model {
+        Model::Shield2015 => RUMBLE_2015_REPORT_LEN,
+        Model::Shield2017 => COMMAND_REPORT_LEN,
+    }
+}
+
+/// Builds the rumble report for a controller model. Amplitudes are in the model's own units
+/// (see [`motor_max`]).
+pub fn rumble_report(model: Model, left: u16, right: u16) -> Vec<u8> {
+    match model {
+        Model::Shield2015 => {
+            let mut r = vec![0u8; RUMBLE_2015_REPORT_LEN];
+            r[0] = REPORT_ID_RUMBLE_2015;
+            r[1..3].copy_from_slice(&left.to_le_bytes());
+            r[3..5].copy_from_slice(&right.to_le_bytes());
+            r
+        }
+        Model::Shield2017 => {
+            let clamp = |v: u16| v.min(MOTOR_MAX as u16) as u8;
+            haptics_request(clamp(left), clamp(right)).to_vec()
+        }
+    }
+}
+
+/// Largest motor amplitude of a controller model.
+pub fn motor_max(model: Model) -> u16 {
+    match model {
+        Model::Shield2015 => u16::MAX,
+        Model::Shield2017 => MOTOR_MAX as u16,
+    }
+}
+
+/// Maximum motor amplitude accepted by the 2017 controller.
 pub const MOTOR_MAX: u8 = 32;
 
 /// A parsed host-command response (report ID 0x03).
@@ -68,9 +112,14 @@ pub fn haptics_request(left: u8, right: u8) -> [u8; COMMAND_REPORT_LEN] {
 }
 
 /// Converts a 16-bit rumble magnitude (Linux force-feedback, SDL) to a motor amplitude.
-pub fn motor_from_u16(magnitude: u16, strength: f64) -> u8 {
+pub fn motor_amplitude(model: Model, magnitude: u16, strength: f64) -> u16 {
     let s = if strength.is_finite() { strength.clamp(0.0, 1.0) } else { 1.0 };
-    ((magnitude as f64 / 65535.0) * s * MOTOR_MAX as f64).round() as u8
+    ((magnitude as f64 / 65535.0) * s * motor_max(model) as f64).round() as u16
+}
+
+/// [`motor_amplitude`] for the 2017 controller.
+pub fn motor_from_u16(magnitude: u16, strength: f64) -> u8 {
+    motor_amplitude(Model::Shield2017, magnitude, strength) as u8
 }
 
 /// Converts an 8-bit XInput motor value (ViGEm notifications) to a motor amplitude.
@@ -128,6 +177,17 @@ mod tests {
         assert_eq!(r.len(), 33);
         assert_eq!(&r[..6], &[0x04, 0x39, 0x00, 0x01, 10, 32]);
         assert!(r[6..].iter().all(|b| *b == 0));
+    }
+
+    #[test]
+    fn rumble_2015_layout_matches_sdl() {
+        assert_eq!(rumble_report(Model::Shield2015, 0x1234, 0xABCD), [0x01, 0x34, 0x12, 0xCD, 0xAB, 0, 0]);
+        assert_eq!(rumble_report(Model::Shield2017, 10, 40), haptics_request(10, 32));
+        assert_eq!(motor_amplitude(Model::Shield2015, 65535, 1.0), 65535);
+        assert_eq!(motor_amplitude(Model::Shield2015, 65535, 0.5), 32768);
+        for m in [Model::Shield2015, Model::Shield2017] {
+            assert_eq!(rumble_report(m, 1, 1).len(), output_report_len(m));
+        }
     }
 
     #[test]

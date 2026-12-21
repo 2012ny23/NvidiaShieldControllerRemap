@@ -5,16 +5,17 @@
 //! forwards what it returns.
 
 use crate::config::Config;
+use crate::ids::Model;
 use crate::mapping::Mapper;
-use crate::protocol::{self, BatteryInfo, ChargerInfo, COMMAND_REPORT_LEN};
-use crate::report::{parse_report, ParsedReport, RawState, ReportError, MIN_STATE_REPORT_LEN};
+use crate::protocol::{self, BatteryInfo, ChargerInfo};
+use crate::report::{min_state_report_len, parse_report_for, ParsedReport, RawState, ReportError};
 use crate::rumble::RumbleState;
 use crate::stick::CenterCalibrator;
 use crate::xbox::XboxState;
 use std::time::{Duration, Instant};
 
-/// After this many state reports, all of them shorter than [`MIN_STATE_REPORT_LEN`], the device
-/// is considered to use an unsupported layout (e.g. the 2015 controller's 16-byte reports).
+/// After this many state reports, all of them shorter than the model's layout needs, the device
+/// is considered to use an unsupported layout.
 pub const LAYOUT_PROBE_REPORTS: u32 = 50;
 /// Consecutive malformed reports after which a device is released.
 pub const MAX_CONSECUTIVE_MALFORMED: u32 = 500;
@@ -40,6 +41,7 @@ pub struct Counters {
 
 #[derive(Debug, Clone)]
 pub struct Session {
+    model: Model,
     mapper: Mapper,
     auto_center: bool,
     calibrators: [CenterCalibrator; 4],
@@ -59,8 +61,14 @@ pub struct Session {
 }
 
 impl Session {
+    /// A session for the 2017 controller.
     pub fn new(cfg: &Config) -> Session {
+        Session::for_model(cfg, Model::Shield2017)
+    }
+
+    pub fn for_model(cfg: &Config, model: Model) -> Session {
         Session {
+            model,
             mapper: Mapper::from_config(cfg),
             auto_center: cfg.sticks.auto_center,
             calibrators: Default::default(),
@@ -70,7 +78,7 @@ impl Session {
             short_state_reports: 0,
             any_valid_state: false,
             counters: Counters::default(),
-            rumble: RumbleState::new(),
+            rumble: RumbleState::new(model),
             rumble_strength: cfg.rumble.strength,
             battery: None,
             charger: None,
@@ -114,7 +122,7 @@ impl Session {
 
     /// Feeds one raw input report. Returns `Some(state)` when the Xbox output changed.
     pub fn on_report(&mut self, buf: &[u8]) -> Option<XboxState> {
-        match parse_report(buf) {
+        match parse_report_for(self.model, buf) {
             Ok(ParsedReport::State(mut raw)) => {
                 self.consecutive_malformed = 0;
                 self.any_valid_state = true;
@@ -153,8 +161,10 @@ impl Session {
                     self.short_state_reports += 1;
                     if !self.any_valid_state && self.short_state_reports >= LAYOUT_PROBE_REPORTS {
                         self.health = Health::Unsupported(format!(
-                            "{} state reports shorter than {} bytes; this is not the v01.04 report layout",
-                            self.short_state_reports, MIN_STATE_REPORT_LEN
+                            "{} state reports shorter than {} bytes; this is not the {} report layout",
+                            self.short_state_reports,
+                            min_state_report_len(self.model),
+                            self.model
                         ));
                     }
                 }
@@ -193,24 +203,27 @@ impl Session {
         // Left motor = strong/low-frequency, right motor = weak/high-frequency (as SDL and
         // the kernel driver do).
         self.rumble.set(
-            protocol::motor_from_u16(strong, self.rumble_strength),
-            protocol::motor_from_u16(weak, self.rumble_strength),
+            protocol::motor_amplitude(self.model, strong, self.rumble_strength),
+            protocol::motor_amplitude(self.model, weak, self.rumble_strength),
         );
     }
 
     /// Output reports that should be written to the device now (rumble, battery queries).
-    pub fn pending_output(&mut self, now: Instant, rumble_enabled: bool) -> Vec<[u8; COMMAND_REPORT_LEN]> {
+    pub fn pending_output(&mut self, now: Instant, rumble_enabled: bool) -> Vec<Vec<u8>> {
         let mut out = Vec::new();
         if rumble_enabled {
             if let Some(r) = self.rumble.poll(now) {
                 out.push(r);
             }
         }
-        if self.battery_query && self.last_battery_query.is_none_or(|t| now.duration_since(t) >= BATTERY_QUERY_INTERVAL)
+        // The 2015 controller has no host commands.
+        if self.battery_query
+            && self.model == Model::Shield2017
+            && self.last_battery_query.is_none_or(|t| now.duration_since(t) >= BATTERY_QUERY_INTERVAL)
         {
             self.last_battery_query = Some(now);
-            out.push(protocol::simple_request(protocol::CMD_CHARGER));
-            out.push(protocol::simple_request(protocol::CMD_BATTERY));
+            out.push(protocol::simple_request(protocol::CMD_CHARGER).to_vec());
+            out.push(protocol::simple_request(protocol::CMD_BATTERY).to_vec());
         }
         out
     }

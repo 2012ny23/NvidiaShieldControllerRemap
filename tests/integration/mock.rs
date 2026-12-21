@@ -191,7 +191,7 @@ impl Platform for MockPlatform {
                 key: k.clone(),
                 path: k.clone(),
                 vendor_id: 0x0955,
-                product_id: 0x7214,
+                product_id: if k.starts_with("2015") { 0x7210 } else { 0x7214 },
                 transport: Transport::Usb,
                 serial: None,
                 name: k.clone(),

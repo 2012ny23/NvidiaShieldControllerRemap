@@ -50,10 +50,37 @@ fn uevent_get<'a>(kv: &'a [(String, String)], key: &str) -> Option<&'a str> {
     kv.iter().find(|(k, _)| k == key).map(|(_, v)| v.as_str())
 }
 
-/// True if a HID report descriptor contains `Usage Page (Generic Desktop)` followed by
-/// `Usage (Game Pad)` (or Joystick) – i.e. the gamepad collection.
+/// True if a HID report descriptor declares a Generic Desktop / Game Pad (or Joystick) usage.
+///
+/// Walks the descriptor's items, because other items may stand between the usage page and the
+/// usage: the 2015 controller has a `Logical Minimum` there.
 pub fn descriptor_has_gamepad(desc: &[u8]) -> bool {
-    desc.windows(4).any(|w| w[0] == 0x05 && w[1] == 0x01 && w[2] == 0x09 && (w[3] == 0x05 || w[3] == 0x04))
+    let mut page = 0u32;
+    let mut i = 0;
+    while i < desc.len() {
+        let prefix = desc[i];
+        if prefix == 0xFE {
+            // Long item: size byte, tag byte, data.
+            i += 3 + desc.get(i + 1).map_or(0, |n| *n as usize);
+            continue;
+        }
+        let size = [0, 1, 2, 4][(prefix & 0x03) as usize];
+        let Some(data) = desc.get(i + 1..i + 1 + size) else { return false };
+        let value = data.iter().rev().fold(0u32, |v, b| v << 8 | *b as u32);
+        match prefix & 0xFC {
+            0x04 => page = value,
+            0x08 => {
+                // A 4-byte usage carries its own page in the upper half.
+                let usage = if size == 4 { value } else { page << 16 | value };
+                if usage == 0x0001_0005 || usage == 0x0001_0004 {
+                    return true;
+                }
+            }
+            _ => {}
+        }
+        i += 1 + size;
+    }
+    false
 }
 
 fn input_nodes(hid_dir: &Path, dev_root: &Path) -> (Vec<PathBuf>, Vec<PathBuf>) {
@@ -216,6 +243,14 @@ pub(crate) mod tests {
             "hidraw1",
             "DRIVER=hid-generic\nHID_ID=0003:00000955:00007210\nHID_NAME=NVIDIA Controller v01.03\n",
             None,
+            // The 2015 controller has a Logical Minimum between the usage page and the usage.
+            &[0x05, 0x01, 0x15, 0x00, 0x09, 0x05, 0xA1, 0x01, 0xC0],
+        );
+        mk(
+            "0003:0955:7213.0003",
+            "hidraw2",
+            "DRIVER=hid-generic\nHID_ID=0003:00000955:00007213\nHID_NAME=Unvalidated\n",
+            None,
             &gamepad_desc,
         );
         // A 2017 controller claimed by hid-nvidia-shield: no hidraw directory.
@@ -234,10 +269,11 @@ pub(crate) mod tests {
         let root = std::env::temp_dir().join(format!("sax-sysfs-{}", std::process::id()));
         let (sys, dev) = fake_tree(&root);
         let all = scan_hidraw(&sys, &dev);
-        assert_eq!(all.len(), 3);
+        assert_eq!(all.len(), 4);
         let found = find_controllers(&sys, &dev, &[]);
-        assert_eq!(found.len(), 1, "only 0955:7214 by default");
-        let c = &found[0];
+        let pids: Vec<u16> = found.iter().map(|n| n.product_id).collect();
+        assert_eq!(pids, [0x7210, 0x7214], "only the 2015 and 2017 controllers by default");
+        let c = &found[1];
         assert_eq!(c.devnode, dev.join("hidraw3"));
         assert_eq!(c.transport(), Transport::Bluetooth);
         assert_eq!(c.uniq, "aa:bb:cc:dd:ee:ff");
@@ -246,8 +282,8 @@ pub(crate) mod tests {
         let info = c.to_device_info();
         assert!(info.name.contains("NVIDIA Controller v01.04"));
         assert_eq!(info.serial.as_deref(), Some("aa:bb:cc:dd:ee:ff"));
-        // Opt-in PID (2015 controller) becomes visible only when configured.
-        assert_eq!(find_controllers(&sys, &dev, &[0x7210]).len(), 2);
+        // An unvalidated PID becomes visible only when configured.
+        assert_eq!(find_controllers(&sys, &dev, &[0x7213]).len(), 3);
         let unbound = find_unbound(&sys);
         assert_eq!(unbound.len(), 1);
         assert_eq!(unbound[0].driver.as_deref(), Some("nvidia-shield"));
@@ -259,5 +295,12 @@ pub(crate) mod tests {
         assert!(descriptor_has_gamepad(&[0x05, 0x01, 0x09, 0x05]));
         assert!(!descriptor_has_gamepad(&[0x05, 0x01, 0x09, 0x06]));
         assert!(!descriptor_has_gamepad(&[]));
+        assert!(descriptor_has_gamepad(&[0x05, 0x01, 0x15, 0x00, 0x09, 0x05]), "items in between");
+        assert!(descriptor_has_gamepad(&[0x0B, 0x05, 0x00, 0x01, 0x00]), "usage with its own page");
+        assert!(!descriptor_has_gamepad(&[0x05, 0x09, 0x09, 0x05]), "button 5 is not a game pad");
+        assert!(!descriptor_has_gamepad(&[0x26, 0x05, 0x01, 0x05, 0x09, 0x09, 0x05]), "data bytes are not items");
+        for n in 0..4 {
+            assert!(!descriptor_has_gamepad(&[0x07, 0x01, 0x00, 0x00, 0x00][..n]), "truncated item");
+        }
     }
 }

@@ -2,7 +2,7 @@
 //!
 //! Platform-independent heart of NvidiaShieldControllerRemap:
 //!
-//! * [`report`]   – parsing of raw NVIDIA SHIELD (2017, P2920, "v01.04") HID input reports.
+//! * [`report`]   – parsing of raw NVIDIA SHIELD (2015 and 2017) HID input reports.
 //! * [`mapping`]  – the verified SHIELD → Xbox mapping (buttons, sticks, triggers, D-pad).
 //! * [`stick`], [`trigger`], [`dpad`] – the individual axis/hat transforms.
 //! * [`protocol`] – host-command reports (rumble, battery, charger) cross-checked against

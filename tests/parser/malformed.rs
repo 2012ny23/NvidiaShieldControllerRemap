@@ -70,8 +70,8 @@ fn malformed_report_does_not_change_last_state() {
 
 #[test]
 fn wrong_layout_device_is_detected() {
-    // The 2015 controller (0x7210) sends 16-byte state reports (per SDL). They must be
-    // rejected and the device declared unsupported instead of being mis-mapped.
+    // 16-byte state reports (the 2015 layout) from a device that is treated as a 2017 controller
+    // must be rejected and the device declared unsupported instead of being mis-mapped.
     let mut s = Session::new(&Config::default());
     let short = vec![0x01u8; 16];
     for _ in 0..LAYOUT_PROBE_REPORTS {

@@ -1,8 +1,8 @@
 # NvidiaShieldControllerRemap udev rules.
 #
 # While the NvidiaShieldControllerRemap service is active (/run/nvidiashieldcontrollerremap/active, created by
-# `nvidiashieldcontrollerremap linux-prepare`), the device nodes of the NVIDIA SHIELD controller (2017,
-# 0955:7214) are owned by the "nvidiashieldcontrollerremap" service user. With hiding enabled
+# `nvidiashieldcontrollerremap linux-prepare`), the device nodes of the NVIDIA SHIELD controllers (2015,
+# 0955:7210, and 2017, 0955:7214) are owned by the "nvidiashieldcontrollerremap" service user. With hiding enabled
 # (/run/nvidiashieldcontrollerremap/hide-physical) nobody else can open them and desktop/game input stacks
 # are told to ignore them, so games only see the virtual Xbox-compatible controller.
 #
@@ -20,8 +20,8 @@ ACTION=="remove", GOTO="nvidiashieldcontrollerremap_end"
 # Keep /dev/uinput usable by the service user if the module is (re)loaded while active.
 KERNEL=="uinput", SUBSYSTEM=="misc", TEST=="/run/nvidiashieldcontrollerremap/active", RUN+="/usr/bin/setfacl -m u:nvidiashieldcontrollerremap:rw /dev/uinput"
 
-SUBSYSTEM=="hidraw", KERNELS=="????:0955:7214.*", GOTO="nvidiashieldcontrollerremap_device"
-SUBSYSTEM=="input", KERNELS=="????:0955:7214.*", GOTO="nvidiashieldcontrollerremap_device"
+SUBSYSTEM=="hidraw", KERNELS=="????:0955:721[04].*", GOTO="nvidiashieldcontrollerremap_device"
+SUBSYSTEM=="input", KERNELS=="????:0955:721[04].*", GOTO="nvidiashieldcontrollerremap_device"
 GOTO="nvidiashieldcontrollerremap_end"
 
 LABEL="nvidiashieldcontrollerremap_device"

@@ -5,6 +5,7 @@
 mod buttons;
 mod dpad;
 mod malformed;
+mod model_2015;
 mod replay;
 mod sticks;
 mod triggers;

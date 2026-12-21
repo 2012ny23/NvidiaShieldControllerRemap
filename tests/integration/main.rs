@@ -272,6 +272,27 @@ fn rumble_is_forwarded_only_when_enabled() {
 }
 
 #[test]
+fn controller_2015_is_mapped_and_rumbles_through_the_engine() {
+    let mut cfg = Config::default();
+    cfg.rumble.enabled = true;
+    let mut h = Harness::start(cfg, |w| {
+        w.plug("2015");
+        w.plug("c1");
+    });
+    assert!(wait_until(T, || h.active("2015") && h.active("c1")), "both models at once");
+    // B on the 2015 layout, A on the 2017 layout.
+    h.world.push("2015", vec![1, 0x02, 0, 0x80, 0, 0x80, 0, 0x80, 0, 0x80, 0, 0x80, 0, 0, 0, 0]);
+    h.world.push("c1", R { b3: 0x01, ..R::default() }.bytes());
+    assert!(wait_until(T, || h.last_state("2015").is_some_and(|s| s.buttons == buttons::B)));
+    assert!(wait_until(T, || h.last_state("c1").is_some_and(|s| s.buttons == buttons::A)));
+
+    h.world.rumble_requests.lock().unwrap().insert("2015".into(), (0xFFFF, 0x8000));
+    assert!(wait_until(T, || h.world.written("2015").contains(&vec![1, 0xFF, 0xFF, 0x00, 0x80, 0, 0])));
+    h.stop(StopKind::ServiceStop);
+    assert_eq!(h.world.written("2015").last(), Some(&vec![1, 0, 0, 0, 0, 0, 0]), "motors stopped on exit");
+}
+
+#[test]
 fn hide_physical_false_never_suppresses() {
     let mut cfg = Config::default();
     cfg.general.hide_physical = false;

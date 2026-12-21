@@ -153,6 +153,26 @@ pub fn restore() -> Result<(), String> {
 mod tests {
     use super::*;
 
+    /// The udev rules cannot use the constants from `ids`, so check that they name the same PIDs.
+    #[test]
+    fn udev_rules_cover_the_supported_controllers() {
+        for rules in [
+            include_str!("../../../installers/linux/common/69-nvidiashieldcontrollerremap.rules"),
+            include_str!("../../../installers/linux/common/99-nvidiashieldcontrollerremap-late.rules"),
+        ] {
+            for subsystem in ["hidraw", "input"] {
+                let line = rules
+                    .lines()
+                    .find(|l| l.starts_with(&format!("SUBSYSTEM==\"{subsystem}\"")))
+                    .expect("rule for the subsystem");
+                assert!(line.contains(r#"KERNELS=="????:0955:721[04].*""#), "{line}");
+            }
+        }
+        for pid in 0..=u16::MAX {
+            assert_eq!(ids::is_supported(ids::NVIDIA_VENDOR_ID, pid, &[]), matches!(pid, 0x7210 | 0x7214));
+        }
+    }
+
     #[test]
     fn finds_shield_nodes_only() {
         let root = std::env::temp_dir().join(format!("sax-access-{}", std::process::id()));
@@ -163,7 +183,8 @@ mod tests {
         assert!(names.contains(&"event12".to_string()));
         assert!(names.contains(&"js0".to_string()));
         assert!(!names.contains(&"hidraw0".to_string()), "Logitech receiver must never be touched");
-        assert!(!names.contains(&"hidraw1".to_string()), "unvalidated PID must not be hidden by default");
+        assert!(names.contains(&"hidraw1".to_string()), "2015 controller");
+        assert!(!names.contains(&"hidraw2".to_string()), "unvalidated PID must not be hidden by default");
         let _ = std::fs::remove_dir_all(&root);
     }
 }

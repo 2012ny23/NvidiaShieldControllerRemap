@@ -18,7 +18,7 @@
 //! of individual workers.
 
 use crate::config::Config;
-use crate::ids::Transport;
+use crate::ids::{Model, Transport};
 use crate::session::{diagnostic_line, Health, Session};
 use crate::status::{ControllerStatus, DaemonStatus};
 use crate::xbox::XboxState;
@@ -43,6 +43,12 @@ pub struct DeviceInfo {
     /// USB serial number or Bluetooth address, when available.
     pub serial: Option<String>,
     pub name: String,
+}
+
+impl DeviceInfo {
+    pub fn model(&self) -> Model {
+        Model::from_product_id(self.product_id)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -250,7 +256,7 @@ impl WorkerControl {
 struct Cleanup<D: PhysicalDevice, V: VirtualPad> {
     dev: Option<D>,
     pad: Option<V>,
-    session_stop: Option<[u8; crate::protocol::COMMAND_REPORT_LEN]>,
+    session_stop: Option<Vec<u8>>,
     reason: Option<ExitReason>,
 }
 
@@ -349,7 +355,7 @@ pub fn run_worker<P: Platform>(
         if hidden { "hidden" } else { "visible" }
     );
 
-    let mut session = Session::new(&cfg);
+    let mut session = Session::for_model(&cfg, info.model());
     let mut buf = vec![0u8; 256];
     let timeout = platform.read_timeout();
     let mut io_errors = 0u32;
@@ -434,7 +440,7 @@ pub fn run_worker<P: Platform>(
                 }
             }
             if cfg.rumble.enabled && session.rumble.is_active() {
-                guard.session_stop = Some(crate::protocol::haptics_request(0, 0));
+                guard.session_stop = Some(crate::protocol::rumble_report(info.model(), 0, 0));
             }
         }
 
