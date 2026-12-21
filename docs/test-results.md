@@ -91,6 +91,19 @@ This confirms that the macOS build, package, install, LaunchAgent, control socke
 detection over Bluetooth work. The button and stick readout from `diagnose` was not captured, so
 input decoding on macOS is still unconfirmed.
 
+### 6. Install tests (GitHub Actions, first run 21 Dec 2026)
+
+These run on every change (`.github/workflows/ci.yml`). No controller is attached.
+
+| Package | System | Checked |
+|---|---|---|
+| `.deb` | Ubuntu with systemd | install, service active and answering, purge |
+| SteamOS / generic archive | Ubuntu with systemd | install, service active and answering, uninstall |
+| `.rpm` | Fedora container | install, program runs, service user created, remove |
+| Arch package | Arch container | build, install, program runs, remove |
+| Windows Setup | Windows Server runner | Setup with ViGEmBus and HidHide, service running, virtual controller backend reported "ok", uninstall |
+| macOS disk image | Intel Mac runner | build, signatures, install, agent answering, uninstall |
+
 ## Not tested here
 
 * **Input from a physical SHIELD controller** has not been checked, over USB or over Bluetooth.
@@ -99,16 +112,12 @@ input decoding on macOS is still unconfirmed.
   previous package). The real capture is replayed automatically once it is placed in
   `tests/fixtures/`. The `legacy-v4` trigger formula and the exact deadzone algorithm were
   reconstructed from the documented parameters, not compared against v4.
-* **Windows was not run.** ViGEmBus, HidHide, the service installation and Inno Setup's rollback
-  are exercised only by the CI and release workflows, which were written here but have not been
-  run yet.
-* **The macOS disk image has not been built yet.** Building it needs macOS (`osacompile`, `hdiutil`,
-  `codesign`, `pkgbuild`). So the AppleScript status app and uninstaller have not been compiled or
-  run, and `dmgbuild` has not run. The CI job `macos-dmg` builds the image on a macOS runner,
-  installs it, checks the agent, and uninstalls it.
+* **Windows with a controller.** The install test (section 6) attaches none, so hiding, remapping and
+  the restart after Setup are untested.
+* **The macOS disk image on Apple Silicon**, and its status and uninstall apps being opened by hand.
 * **No entitled macOS build exists**, so the virtual pad has never been created on macOS. Its
   identity and report format were checked against SDL's source and a decoding test only.
-* **SteamOS installer:** syntax-checked only.
+* **A real Steam Deck, openSUSE and ARM Linux.**
 
 ## Known limitations
 

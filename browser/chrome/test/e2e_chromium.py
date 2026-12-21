@@ -93,7 +93,7 @@ def main():
             page.goto(url + "/index.html")
             page.wait_for_function("() => !!window.__nvidiaShieldControllerRemapPage")
 
-            check("content script runs in the page (MAIN world)", page.evaluate("() => window.__nvidiaShieldControllerRemapPage.version") == "1.0.2")
+            check("content script runs in the page (MAIN world)", page.evaluate("() => window.__nvidiaShieldControllerRemapPage.version") == "1.0.3")
             frame = page.frames[1]
             frame.wait_for_load_state()
             check("content script runs in iframes", frame.evaluate("() => !!window.__nvidiaShieldControllerRemapPage"))
@@ -223,7 +223,7 @@ def main():
             popup.set_viewport_size({"width": 352, "height": 420})
             popup.on("pageerror", lambda e: errors.append("popup: " + str(e)))
             popup.goto(f"chrome-extension://{ext_id}/popup.html")
-            check("popup shows the version", popup.inner_text("#v") == "1.0.2")
+            check("popup shows the version", popup.inner_text("#v") == "1.0.3")
             if args.shots:
                 popup.screenshot(path=os.path.join(args.shots, "popup.png"))
             check("no JavaScript errors in pages, tester or popup", not errors, errors)

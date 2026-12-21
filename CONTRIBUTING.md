@@ -24,4 +24,5 @@ The code layout is described in [docs/architecture.md](docs/architecture.md).
 
 ## Releases
 
-Pushing a tag such as `v1.0.2` runs the release workflow, which creates a draft pre-release.
+Pushing a tag such as `v1.0.3` runs the release workflow, which publishes a pre-release
+with every package. Update the version in the README download links too.

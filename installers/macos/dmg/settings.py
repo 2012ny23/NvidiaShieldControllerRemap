@@ -14,7 +14,8 @@ format = "UDZO"
 filesystem = "HFS+"
 files = [os.path.join(stage, name) for name in (INSTALL, README, UNINSTALL)]
 symlinks = {}
-hide_extensions = [INSTALL, README, UNINSTALL]
+# Not the .app: hiding its extension adds Finder info that breaks its code signature.
+hide_extensions = [INSTALL, README]
 icon = os.path.join(art, "VolumeIcon.icns")
 background = os.path.join(art, "background.png")  # background@2x.png is picked up too
 

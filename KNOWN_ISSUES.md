@@ -24,20 +24,22 @@ The mapping comes from a written specification and is tested against synthetic r
 controller has been detected over Bluetooth on one Mac, but its button data was never captured.
 USB and Bluetooth reports may differ.
 
-### 5. Windows has never been run
-The code compiles. The service, ViGEmBus, HidHide and the installer are untested. Create a restore
+### 5. Windows has never been tried with a controller
+Setup, ViGEmBus, HidHide and the service install, start and uninstall in an automatic test. Hiding
+the controller, sending buttons to games and the restart after Setup are untested. Create a restore
 point first. If the controller stays hidden, see [troubleshooting](docs/troubleshooting.md).
 
 ### 6. Chrome extension: LT and RT may be swapped in automatic mode
 The trigger order was inferred from Chromium's source. Check it in the extension's tester page.
 Exact mode (WebHID) reads the controller directly, but has not been tried on a real Mac either.
 
-### 7. The macOS disk image has never been built
-`scripts/build-macos-dmg.sh` and its status and uninstall apps are untested. The `.pkg` script did
-work on one Mac, in version 1.0.0.
+### 7. The macOS disk image is only tested on Intel Macs
+An automatic test builds it, installs it, checks the agent and uninstalls it. The status and
+uninstall apps have not been opened by a person, and the image has not been tried on Apple Silicon.
 
-### 8. SteamOS, RPM and Arch installs are untested
-Only the `.deb` has been installed and removed.
+### 8. Not tried on a Steam Deck, openSUSE or ARM Linux
+The SteamOS archive is tested on Ubuntu, and the `.rpm` on Fedora only. ARM packages are built but
+never installed.
 
 ## Limitations
 

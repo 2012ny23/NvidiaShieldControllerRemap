@@ -1,7 +1,7 @@
 name: Release
 
-# Builds every installer on its native operating system, then publishes a draft GitHub
-# release with SHA256SUMS. Signing/notarization steps run only when the corresponding
+# Builds every installer on its native operating system, then publishes a GitHub
+# pre-release with SHA256SUMS. Signing/notarization steps run only when the corresponding
 # repository secrets exist; otherwise unsigned artifacts are produced and labelled as such.
 
 on:
@@ -203,7 +203,11 @@ jobs:
           cat SHA256SUMS
       - uses: softprops/action-gh-release@v2
         with:
-          draft: true
+          draft: false
+          body: |
+            **Beta.** Which file do I need, and how well tested is it? See the [download table](https://github.com/2012ny23/NvidiaShieldControllerRemap#download-and-install).
+
+            No version has been confirmed with a real controller yet. The macOS app cannot remap the controller; use the Chrome extension there.
           prerelease: true
           name: NvidiaShieldControllerRemap ${{ needs.version.outputs.v }} (beta)
           tag_name: v${{ needs.version.outputs.v }}

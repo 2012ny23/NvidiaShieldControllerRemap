@@ -119,6 +119,8 @@ the universal version.
 
 A disk image built on one Mac and opened on another is blocked by Gatekeeper unless it is signed
 with a Developer ID and notarized (variables below). On the Mac that built it, it opens normally.
+The downloads on the Releases page are not signed: open the installer once, then use **System
+Settings → Privacy & Security → Open Anyway**.
 
 ### Entitlement requirement
 
@@ -174,14 +176,14 @@ extension. It works on its own, without the program above.
 2. `chrome://extensions` (or `edge://`, `brave://`, Arc: `arc://extensions`) → turn on
    **Developer mode** → **Load unpacked** → choose the folder.
 3. Open a web game and press a button on the controller. The first time on each site, click
-   **Use exact mapping** and pick *NVIDIA Controller v01.04* to get the verified v4 mapping.
+   **Use exact mapping** and pick *NVIDIA Controller v01.04* to get the v4 mapping.
 
 Check it with **Open controller tester** in the extension's menu. Full description, modes and
 limits: [browser/chrome/README.md](../browser/chrome/README.md).
 
 ## Configuration (optional)
 
-The defaults are the verified mapping, so you don't need a configuration file. To adjust
+The defaults are the v4 mapping, so you don't need a configuration file. To adjust
 deadzones, trigger response or rumble, edit:
 
 * Windows: `%ProgramData%\NvidiaShieldControllerRemap\config.toml`

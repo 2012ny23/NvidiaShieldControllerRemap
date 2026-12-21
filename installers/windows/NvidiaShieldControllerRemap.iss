@@ -2,7 +2,7 @@
 ;
 ; Build (see .github/workflows/release.yml):
 ;   pwsh scripts/fetch-windows-deps.ps1            ; downloads + verifies ViGEmBus/HidHide
-;   iscc /DAppVersion=1.0.2 /DBinDir=<dir with nvidiashieldcontrollerremap.exe> /DDepsDir=build\windows-deps ^
+;   iscc /DAppVersion=1.0.3 /DBinDir=<dir with nvidiashieldcontrollerremap.exe> /DDepsDir=build\windows-deps ^
 ;        installers\windows\NvidiaShieldControllerRemap.iss
 ;
 ; What it does, in order:
@@ -18,7 +18,7 @@
 ;      ViGEmBus/HidHide are left installed (shared drivers; see docs/installation.md).
 
 #ifndef AppVersion
-  #define AppVersion "1.0.2"
+  #define AppVersion "1.0.3"
 #endif
 #ifndef BinDir
   #define BinDir "..\..\target\x86_64-pc-windows-msvc\release"

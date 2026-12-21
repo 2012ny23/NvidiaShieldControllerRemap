@@ -30,7 +30,7 @@ contents and click the reload arrow on the extension's card.
 * The game sees an **Xbox 360 Controller (STANDARD GAMEPAD)**.
 * **Exact mapping:** the first time you use the controller on a site, a small prompt offers
   **Use exact mapping**. Click it and pick *NVIDIA Controller v01.04* in Chrome's list. From
-  then on, that site gets your verified v4 mapping, read directly from the controller (WebHID).
+  then on, that site gets the v4 mapping, read directly from the controller (WebHID).
   Chrome remembers this per site. **Not now** hides the prompt for that site.
 * **Controller tester** (extension menu → Open controller tester) shows what web games see,
   which mode is active, and what Chrome reports by itself.

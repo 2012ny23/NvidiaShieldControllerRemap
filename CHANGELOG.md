@@ -2,7 +2,12 @@
 
 All versions so far are **beta**; see [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
-## Unreleased
+## 1.0.3 – 2026-12-21
+
+First public release (beta).
+
+### Added
+- Install tests for every package in CI, and a download table with ratings in the README.
 
 ### Changed
 - **Renamed** from ShieldAsXbox to **NvidiaShieldControllerRemap**, including the program, service,
@@ -10,6 +15,7 @@ All versions so far are **beta**; see [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
   it first. The original specification and the 1.0.2 test log keep the old name.
 
 ### Fixed
+- macOS disk image: hiding the uninstaller app's extension broke its code signature.
 - CI: find the kernel test programs with newer Cargo versions.
 - Kernel test: wait for the correct uhid event when checking rumble.
 
