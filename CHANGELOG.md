@@ -1,0 +1,100 @@
+# Changelog
+
+All versions so far are **beta**; see [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+
+## 1.0.2 – 2026-11-25
+
+### Added
+- **ShieldAsXbox for Chrome** (`browser/chrome`): a browser extension for Chrome, Edge, Brave
+  and Arc. In every web page, it replaces the SHIELD controller, which Chrome on macOS lists as a
+  "non-standard" gamepad, with a standard-mapping Xbox-style gamepad. Nothing outside the browser
+  changes, and no driver, hiding or Apple entitlement is needed.
+  - Exact mode: with one click per site (WebHID), it decodes report 0x01 with the same rules as
+    the program, so the v4 mapping applies.
+  - Automatic mode: it translates Chrome's own button and axis numbers, derived from Chromium's
+    macOS HID rules and the usages in the Linux driver, to the same v4 meanings (Home → Guide).
+  - Controller tester page, popup, and `scripts/build-chrome-extension.sh`.
+  - Tests: Node decoder tests against the shared fixture, and a Chromium end-to-end test with a
+    simulated controller (36 checks); both are run in CI.
+
+## 1.0.1 – 2026-11-24
+
+### Added
+- **macOS disk image:** `scripts/build-macos-dmg.sh` builds everything on a Mac with one command
+  and produces a styled disk image with **Install ShieldAsXbox**, **Read Me** and **Uninstall
+  ShieldAsXbox**. The window layout uses `dmgbuild` 1.6.5, pinned by hash.
+- **macOS status app:** the installer adds **ShieldAsXbox** to Applications. It shows the
+  status in plain language and can pause, resume or start the agent and open the logs.
+- **macOS uninstaller app** with an administrator prompt; the installer gets a conclusion page.
+- `shieldasxbox summary` (all platforms): the status in plain language.
+- CI job that builds the disk image on a macOS runner, installs the package, checks that the agent
+  answers, and uninstalls it again.
+
+### Changed
+- `status` now lists controllers that are connected but deliberately not used (paused, or no
+  virtual controller backend) as "left untouched", instead of "none connected". Read-only
+  enumeration; they are never opened.
+- macOS virtual pad identity: Xbox 360 wired with **version 0**. On macOS, SDL's Xbox 360 driver
+  accepts a non-kext 045e:028e device only with this version, so with 0x0114 SDL games would have
+  ignored the pad even in an entitled build.
+- macOS: with a provisioning profile, the build reads the team and App ID from the profile, checks
+  the entitlement, and signs with `application-identifier` and `team-identifier`.
+- macOS pkg: bundles are installed non-relocatable; the build script accepts a relative binary
+  path; the agent bundle has an icon.
+- Clearer macOS backend message. It no longer claims Steam support, which was not verified.
+
+### Not changed
+- On macOS, the virtual controller still requires Apple's `com.apple.developer.hid.virtual.device`
+  entitlement (paid Apple Developer Program + Apple's approval). There is no way around this with
+  SIP enabled; see docs/installation.md.
+
+## 1.0.0 – 2026-11-24
+
+First release of the cross-platform rewrite. It replaces the Python, PyInstaller and Task
+Scheduler implementation.
+
+### Added
+- Native Rust implementation: one ~1 MB executable per platform, with no runtime and no DLLs to
+  bundle.
+- A shared core with the verified v4 mapping, unsigned trigger decoding, configurable deadzones
+  (axial or radial, rescaled or hard), trigger profiles (`linear`, `legacy-v4`, `custom` curve),
+  and opt-in automatic stick centring.
+- A device lifecycle engine shared by all platforms: virtual pad before hiding, neutral state
+  before removal, crash containment with back-off, sleep/resume resynchronisation, report-layout
+  validation, and several controllers at once.
+- **Windows:** a native service (LocalSystem) with SCM recovery actions and a final
+  `restore-access` step; HidHide integration over IOCTLs with ownership tracking and the
+  self-whitelisting of the exact running path; ViGEmBus via pure-Rust `vigem-client`;
+  `CM_Register_Notification` hot-plug; power events; a named-pipe control channel; and an Inno
+  Setup installer with pinned, signature-verified dependencies and rollback.
+- **Linux:** hidraw input; an xpad-compatible uinput Xbox 360 pad with FF_RUMBLE; a sandboxed
+  systemd service running as an unprivileged user; udev rules that reserve the controller for the
+  service; `EVIOCGRAB` and an ACL watchdog; DEB, RPM and Arch packages; and a SteamOS installer
+  that survives OS updates.
+- **macOS:** IOKit input with exclusive access, an IOHIDUserDevice virtual pad (needs Apple's
+  entitlement), a LaunchAgent, and a pkg with signing and notarization hooks.
+- CLI: `status`, `pause`, `resume`, `reload`, `diagnose`, `replay`, `check-config`, and the
+  service-management commands.
+- Tests: regression tests from the specification tables, a replay of a synthetic capture against
+  an independent Python implementation, lifecycle tests with a simulated backend, and a real-kernel
+  uinput test that runs in CI.
+- Experimental, opt-in: rumble (Windows, Linux) and battery/charger status.
+
+### Fixed (compared with the previous implementation)
+- A fully pressed trigger (raw `0xFFFF`) no longer reads as −1 and releases: the bytes are decoded
+  as unsigned.
+- HidHide always whitelists the path of the executable that is actually running.
+- No separate DLL loading, and no bootloader parent/child process pair.
+
+### Known limitations
+- No physical hardware test has been performed; see `docs/test-results.md`.
+- macOS needs Apple's `com.apple.developer.hid.virtual.device` entitlement for the virtual
+  controller.
+- Linux: `pause` does not hand the device nodes back; stop the service for that.
+- Windows exposes an Xbox 360 (not Xbox One) controller, because ViGEmBus has no Xbox One target.
+
+### Future work
+- System-tray / menu-bar UI.
+- Battery level reported to games (needs hardware verification of the battery payload).
+- Hardware-verified rumble defaults.
+- Windows ARM64 installer (the binary already builds; it needs HidHide's ARM64 MSI).

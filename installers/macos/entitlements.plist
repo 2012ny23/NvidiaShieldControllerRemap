@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- Restricted: granted by Apple through a Capability Request ("HID Virtual Device").
+         Only used when a matching provisioning profile is supplied at build time; signing
+         with this key but without the profile would make macOS refuse to launch the app. -->
+    <key>com.apple.developer.hid.virtual.device</key>
+    <true/>
+</dict>
+</plist>

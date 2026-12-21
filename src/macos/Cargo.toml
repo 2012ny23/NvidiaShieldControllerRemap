@@ -1,0 +1,13 @@
+[package]
+name = "shieldasxbox-macos"
+description = "ShieldAsXbox macOS backend: IOKit HID input with exclusive access, IOHIDUserDevice virtual pad"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+shieldasxbox-core.workspace = true
+log.workspace = true
+libc.workspace = true

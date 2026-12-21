@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShieldAsXbox @VERSION@ for macOS</title>
+<style>
+  :root { color-scheme: light dark; --fg:#1d2327; --muted:#5b6670; --bg:#ffffff; --card:#f3f6f4; --line:#dde3df;
+          --warn-bg:#fff6e0; --warn-line:#e9c46a; --ok-bg:#ecf7e6; --ok-line:#7cc242; --code:#eef1ef; }
+  @media (prefers-color-scheme: dark) {
+    :root { --fg:#e9eeeb; --muted:#a4b0a9; --bg:#15191c; --card:#1d2327; --line:#2c353b;
+            --warn-bg:#3a3020; --warn-line:#a8873e; --ok-bg:#1f3122; --ok-line:#5f9a35; --code:#242c31; }
+  }
+  body { font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; color: var(--fg);
+         background: var(--bg); max-width: 720px; margin: 40px auto; padding: 0 24px; }
+  h1 { font-size: 28px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); margin: 0 0 28px; }
+  h2 { font-size: 18px; margin: 30px 0 8px; }
+  .box { border: 1px solid var(--line); border-left-width: 4px; border-radius: 10px; padding: 14px 18px; margin: 20px 0; }
+  .warn { background: var(--warn-bg); border-color: var(--warn-line); }
+  .ok { background: var(--ok-bg); border-color: var(--ok-line); }
+  .box h2 { margin-top: 0; }
+  code { font: 13px ui-monospace, Menlo, monospace; background: var(--code); padding: 1px 5px; border-radius: 4px; }
+  pre { font: 13px/1.5 ui-monospace, Menlo, monospace; background: var(--code); padding: 12px 14px; border-radius: 8px; overflow-x: auto; }
+  ol, ul { padding-left: 22px; }
+  li { margin: 4px 0; }
+  .foot { color: var(--muted); font-size: 13px; margin-top: 36px; border-top: 1px solid var(--line); padding-top: 14px; }
+</style>
+</head>
+<body>
+<h1>ShieldAsXbox</h1>
+<p class="sub">Version @VERSION@ for macOS &middot; NVIDIA SHIELD controller (2017, model P2920) &rarr; Xbox&nbsp;360-compatible controller</p>
+
+<p>ShieldAsXbox runs quietly in the background and starts by itself when you log in. It finds your
+SHIELD controller over USB or Bluetooth and, where macOS allows it, presents it to games as an Xbox&nbsp;360
+controller with the button layout you'd expect.</p>
+
+<!--limited-->
+<div class="box warn">
+<h2>This build can't create the Xbox controller</h2>
+<p>macOS only lets an app create a virtual controller if Apple has approved it for the
+<b>HID Virtual Device</b> entitlement (<code>com.apple.developer.hid.virtual.device</code>). Getting that
+approval needs a paid Apple Developer Program membership and a request to Apple. Running as an
+administrator doesn't get around it. This build doesn't have the entitlement, so ShieldAsXbox
+detects your SHIELD controller and leaves it alone.</p>
+<p><b>What works today:</b> games built on SDL&nbsp;2.26 or newer support the SHIELD controller directly,
+without ShieldAsXbox. Many Mac games and emulators use SDL. Games that only use Apple's Game Controller
+framework may not recognise it.</p>
+</div>
+
+<h2>Turning the Xbox controller on</h2>
+<ol>
+  <li>Join the Apple Developer Program.</li>
+  <li>In <i>Certificates, Identifiers &amp; Profiles</i>, register an App ID (for example
+      <code>com.yourname.shieldasxbox</code>) and request the <b>HID Virtual Device</b> capability for it.</li>
+  <li>Once Apple approves it, create a provisioning profile for that App ID (Developer&nbsp;ID to share the
+      app, or Development for your own Mac) and install the matching signing certificate.</li>
+  <li>Rebuild the disk image with them:
+<pre>MACOS_PROVISIONING_PROFILE=~/Downloads/ShieldAsXbox.provisionprofile \
+MACOS_SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" \
+scripts/build-macos-dmg.sh</pre></li>
+</ol>
+<p>Even then, Apple's Game Controller framework ignores virtual controllers, so games that only use that
+framework won't see it. SDL-based games will.</p>
+<!--/limited-->
+<!--full-->
+<div class="box ok">
+<h2>This build creates a virtual Xbox 360 controller</h2>
+<p>Games built on SDL see your SHIELD controller as an Xbox&nbsp;360 controller. Apple's Game Controller
+framework ignores virtual controllers, so games that only use that framework won't see it.</p>
+</div>
+<!--/full-->
+
+<h2>Install</h2>
+<ol>
+  <li>Double-click <b>Install ShieldAsXbox</b> and follow the steps. macOS asks for your password.</li>
+  <li>Connect your SHIELD controller with a USB cable, or pair it in <i>System Settings &rarr; Bluetooth</i>.</li>
+</ol>
+
+<h2>Check that it's working</h2>
+<p>Open <b>ShieldAsXbox</b> from your Applications folder. It shows whether your controller is connected and
+what ShieldAsXbox is doing with it, and lets you pause or resume it or open the logs.</p>
+
+<h2>Uninstall</h2>
+<p>Open this disk image again and double-click <b>Uninstall ShieldAsXbox</b>. Your settings and logs are kept in
+<code>~/Library/Application Support/ShieldAsXbox</code> and <code>~/Library/Logs/ShieldAsXbox</code>; delete those
+folders too if you want everything gone.</p>
+
+<h2>For Terminal users</h2>
+<pre>shieldasxbox summary     # plain-language status
+shieldasxbox status      # detailed status
+shieldasxbox diagnose    # live readout of buttons, sticks and triggers
+shieldasxbox pause | resume | reload</pre>
+<p>Settings: copy <code>/Library/Application Support/ShieldAsXbox/config.toml</code> to
+<code>~/Library/Application Support/ShieldAsXbox/config.toml</code>, edit it, then run
+<code>shieldasxbox reload</code>.</p>
+
+<p class="foot">No network connections, no telemetry, no kernel extensions, no changes to System Integrity
+Protection. MIT License. NVIDIA, SHIELD and Xbox are trademarks of their respective owners; ShieldAsXbox
+is not affiliated with or endorsed by them.</p>
+</body>
+</html>

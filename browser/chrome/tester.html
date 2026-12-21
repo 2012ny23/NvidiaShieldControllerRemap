@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShieldAsXbox controller tester</title>
+<link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="tester.css">
+<!-- The same scripts web pages get, so this page sees exactly what games see. -->
+<script src="core.js"></script>
+<script src="page.js"></script>
+</head>
+<body>
+<main>
+  <header class="brand">
+    <img src="icons/128.png" alt="">
+    <div><h1>Controller tester</h1><div class="muted">What web games see when your SHIELD controller is connected</div></div>
+  </header>
+
+  <section class="card" id="status-card">
+    <div class="status-row">
+      <span id="badge" class="badge">Waiting</span>
+      <span id="status">Connect your SHIELD controller and press any button.</span>
+    </div>
+    <div class="muted small" id="ids"></div>
+  </section>
+
+  <section class="card">
+    <h2>Standard gamepad (what games read)</h2>
+    <div class="pad">
+      <div class="sticks">
+        <div class="stick"><div class="dot" id="ls"></div><span>Left stick</span></div>
+        <div class="stick"><div class="dot" id="rs"></div><span>Right stick</span></div>
+      </div>
+      <div class="triggers">
+        <div class="trig"><span>LT</span><div class="bar"><div id="lt"></div></div><code id="ltv">0.00</code></div>
+        <div class="trig"><span>RT</span><div class="bar"><div id="rt"></div></div><code id="rtv">0.00</code></div>
+      </div>
+    </div>
+    <div class="buttons" id="buttons"></div>
+    <div class="axes muted small" id="axes"></div>
+  </section>
+
+  <section class="card">
+    <h2>Exact mapping</h2>
+    <p class="muted">Reads the controller's own data (WebHID) and applies your verified v4 mapping. Granting it here
+      lets you check it works; on game sites, Chrome asks once per site through the <b>Use exact mapping</b> prompt.</p>
+    <button class="btn" id="exact">Use exact mapping here</button>
+    <div class="raw small" id="hidraw"></div>
+  </section>
+
+  <section class="card">
+    <h2>What Chrome reports by itself</h2>
+    <p class="muted">Chrome's own numbering for this controller, before ShieldAsXbox. Useful if a button looks wrong.</p>
+    <div class="raw small" id="chromeraw">No SHIELD controller yet.</div>
+  </section>
+</main>
+<script src="tester.js"></script>
+</body>
+</html>

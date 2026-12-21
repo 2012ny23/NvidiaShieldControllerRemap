@@ -1,0 +1,11 @@
+#!/bin/sh
+# Start the agent for every logged-in user; it starts automatically at every login afterwards.
+PLIST=/Library/LaunchAgents/com.shieldasxbox.agent.plist
+APPDIR="/Library/Application Support/ShieldAsXbox"
+chown root:wheel "$PLIST"; chmod 644 "$PLIST"
+mkdir -p /usr/local/bin
+ln -sf "$APPDIR/ShieldAsXbox.app/Contents/MacOS/shieldasxbox" /usr/local/bin/shieldasxbox
+for uid in $(ps -axo uid=,comm= | awk '/loginwindow/ {print $1}' | sort -u); do
+    launchctl bootstrap "gui/$uid" "$PLIST" 2>/dev/null || launchctl kickstart -k "gui/$uid/com.shieldasxbox.agent" 2>/dev/null || true
+done
+exit 0

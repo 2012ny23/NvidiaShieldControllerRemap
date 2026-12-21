@@ -1,0 +1,9 @@
+/target
+/build
+/dist
+__pycache__/
+node_modules/
+.DS_Store
+*.p12
+*.pfx
+*.provisionprofile

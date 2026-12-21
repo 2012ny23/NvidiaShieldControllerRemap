@@ -1,0 +1,58 @@
+[Unit]
+Description=ShieldAsXbox - NVIDIA SHIELD controller as an Xbox-compatible controller
+Documentation=file:///usr/share/doc/shieldasxbox/README.md
+After=systemd-udevd.service systemd-modules-load.service
+Wants=systemd-udevd.service
+
+[Service]
+Type=simple
+User=shieldasxbox
+Group=shieldasxbox
+# Privileged steps ("+" = run as root, outside the sandbox below):
+#  prepare: uinput access for the service user, unload hid_nvidia_shield if it claimed a
+#           controller, raise the udev flags and re-apply rules to the controller's nodes.
+#  restore: drop the flags and re-apply the distribution's default rules (controller usable
+#           by applications again). Runs after every stop, crash or failed start.
+ExecStartPre=+/usr/bin/shieldasxbox linux-prepare
+ExecStart=/usr/bin/shieldasxbox run
+ExecStopPost=+/usr/bin/shieldasxbox linux-restore
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=2
+# 78 = virtual controller backend (uinput) unavailable: do not loop, leave the controller usable.
+RestartPreventExitStatus=78
+RuntimeDirectory=shieldasxbox
+RuntimeDirectoryMode=0750
+LogsDirectory=shieldasxbox
+LogsDirectoryMode=0750
+UMask=0077
+
+# Sandbox for the unprivileged service process
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+IPAddressDeny=any
+DevicePolicy=closed
+DeviceAllow=/dev/uinput rw
+DeviceAllow=char-hidraw rw
+DeviceAllow=char-input rw
+
+[Install]
+WantedBy=multi-user.target

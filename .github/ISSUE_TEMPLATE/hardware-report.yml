@@ -1,0 +1,32 @@
+name: Hardware report
+description: Tell us whether it works with your real controller
+title: "[Hardware] "
+body:
+  - type: dropdown
+    id: part
+    attributes:
+      label: Part
+      options: [Linux / SteamOS, Windows, macOS app, Chrome extension]
+    validations: { required: true }
+  - type: dropdown
+    id: connection
+    attributes:
+      label: Connection
+      options: [USB, Bluetooth]
+    validations: { required: true }
+  - type: input
+    id: system
+    attributes:
+      label: System and browser version
+    validations: { required: true }
+  - type: textarea
+    id: result
+    attributes:
+      label: What worked and what did not
+    validations: { required: true }
+  - type: textarea
+    id: diagnose
+    attributes:
+      label: Output of `shieldasxbox diagnose 30`, or the extension's tester page
+      description: Remove the controller's serial number or Bluetooth address if one is shown.
+      render: text

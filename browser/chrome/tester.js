@@ -1,0 +1,73 @@
+'use strict';
+// Controller tester (extension page). page.js is loaded here too, so navigator.getGamepads()
+// returns exactly what web pages get.
+const core = globalThis.__shieldAsXboxCore;
+const page = globalThis.__shieldAsXboxPage;
+const $ = (id) => document.getElementById(id);
+const NAMES = [...core.STANDARD_NAMES, 'NVIDIA'];
+
+$('buttons').innerHTML = NAMES.map((n, i) => `<div class="btnc" id="b${i}">${n}</div>`).join('');
+
+const lastHid = new Map(); // device -> last report hex
+async function watchHid() {
+  if (!navigator.hid) { $('exact').disabled = true; $('hidraw').textContent = 'WebHID is not available in this browser.'; return; }
+  const devices = await navigator.hid.getDevices();
+  for (const d of devices) {
+    if (d.vendorId !== core.VENDOR_ID || d.productId !== core.PRODUCT_ID || lastHid.has(d)) continue;
+    lastHid.set(d, '');
+    d.addEventListener('inputreport', (e) => {
+      const bytes = [e.reportId, ...new Uint8Array(e.data.buffer, e.data.byteOffset, e.data.byteLength)];
+      lastHid.set(d, `${d.productName} · ${bytes.length} bytes: ` + bytes.map((b) => b.toString(16).padStart(2, '0')).join(' '));
+    });
+  }
+}
+$('exact').addEventListener('click', async () => {
+  try {
+    const n = await globalThis.__shieldAsXboxRequestExact();
+    if (!n) $('hidraw').textContent = 'No controller was picked.';
+    await watchHid();
+  } catch (err) {
+    $('hidraw').textContent = 'Could not open the controller: ' + (err && err.message);
+  }
+});
+watchHid();
+if (navigator.hid) navigator.hid.addEventListener('connect', watchHid);
+
+const fmt = (v) => (v >= 0 ? ' ' : '') + v.toFixed(2);
+
+function frame() {
+  const list = navigator.getGamepads();
+  const g = Array.from(list).find((x) => x && x.connected);
+  const raw = Array.from(page.rawGamepads()).find((x) => x && core.isShieldGamepadId(x.id));
+  if (!g) {
+    $('badge').className = 'badge'; $('badge').textContent = 'Waiting';
+    $('status').textContent = 'Connect your SHIELD controller and press any button.';
+    $('ids').textContent = '';
+  } else {
+    const mode = g.shieldAsXbox;
+    $('badge').className = 'badge ' + (mode === 'exact' ? 'exact' : mode ? 'chrome' : '');
+    $('badge').textContent = mode === 'exact' ? 'Exact mapping' : mode ? 'Chrome layout' : 'Not a SHIELD controller';
+    $('status').textContent = mode === 'exact'
+      ? 'Your verified v4 mapping, read directly from the controller.'
+      : mode ? 'Remapped from Chrome\'s own numbering. Use exact mapping for your verified v4 layout.'
+        : 'This controller is passed through unchanged.';
+    $('ids').textContent = `Games see: ${g.id}` + (raw ? ` · Chrome reports: ${raw.id}` : '');
+    g.buttons.forEach((b, i) => { const el = $('b' + i); if (el) el.classList.toggle('on', b.pressed); });
+    const place = (el, x, y) => { el.style.left = 39 + x * 39 + 'px'; el.style.top = 39 + y * 39 + 'px'; };
+    place($('ls'), g.axes[0] || 0, g.axes[1] || 0);
+    place($('rs'), g.axes[2] || 0, g.axes[3] || 0);
+    const lt = g.buttons[6] ? g.buttons[6].value : 0, rt = g.buttons[7] ? g.buttons[7].value : 0;
+    $('lt').style.width = lt * 100 + '%'; $('rt').style.width = rt * 100 + '%';
+    $('ltv').textContent = lt.toFixed(2); $('rtv').textContent = rt.toFixed(2);
+    $('axes').textContent = 'axes: ' + g.axes.map(fmt).join('  ');
+  }
+  if (raw) {
+    const pressed = raw.buttons.map((b, i) => (b.pressed ? i : null)).filter((i) => i !== null);
+    $('chromeraw').textContent = `buttons pressed: ${pressed.length ? pressed.join(', ') : 'none'} · axes: ` +
+      raw.axes.map((v, i) => `${i}:${v.toFixed(2)}`).join('  ');
+  }
+  const hidText = [...lastHid.values()].filter(Boolean).join('\n');
+  if (hidText) $('hidraw').textContent = hidText;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);

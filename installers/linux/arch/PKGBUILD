@@ -1,0 +1,41 @@
+# Maintainer: ShieldAsXbox contributors
+#
+# Builds ShieldAsXbox from the release source tarball. The release workflow replaces
+# pkgver and the checksum. Note: unlike most Arch packages, the .install script enables and
+# starts the service, because the product's purpose is to work without manual steps.
+pkgname=shieldasxbox
+pkgver=1.0.2
+pkgrel=1
+pkgdesc="NVIDIA SHIELD controller as an Xbox-compatible controller (uinput, xpad-compatible)"
+arch=('x86_64' 'aarch64')
+url="https://github.com/yekkarneil-coder/ShieldAsXbox"
+license=('MIT')
+depends=('systemd' 'acl' 'gcc-libs' 'glibc')
+makedepends=('cargo')
+backup=('etc/shieldasxbox/config.toml')
+install=shieldasxbox.install
+source=("ShieldAsXbox-${pkgver}.tar.gz::${url}/archive/refs/tags/v${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+prepare() {
+  cd "ShieldAsXbox-${pkgver}"
+  export RUSTUP_TOOLCHAIN=stable
+  cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+  cd "ShieldAsXbox-${pkgver}"
+  export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR=target
+  cargo build --frozen --release -p shieldasxbox
+}
+
+check() {
+  cd "ShieldAsXbox-${pkgver}"
+  export RUSTUP_TOOLCHAIN=stable
+  cargo test --frozen --workspace
+}
+
+package() {
+  cd "ShieldAsXbox-${pkgver}"
+  ./scripts/stage-linux.sh target/release/shieldasxbox "$pkgdir"
+}

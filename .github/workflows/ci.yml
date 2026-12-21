@@ -1,0 +1,162 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    name: test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - name: Format
+        if: runner.os == 'Linux'
+        run: cargo fmt --all --check
+      - name: Clippy (deny warnings)
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Unit, regression, replay and lifecycle tests
+        run: cargo test --workspace --locked
+      - name: Synthetic fixture is up to date
+        if: runner.os == 'Linux'
+        run: |
+          python3 scripts/make_synthetic_capture.py > /tmp/synthetic_capture.txt
+          diff -u tests/fixtures/synthetic_capture.txt /tmp/synthetic_capture.txt
+
+  linux-kernel:
+    # Real-kernel tests that cannot run in an unprivileged container:
+    #  * uinput_live: virtual pad creation, evdev read-back, force-feedback upload/play.
+    #  * uhid_e2e: a software SHIELD controller (uhid, 0955:7214) driven through hid-generic and
+    #    hidraw into the real daemon: input mapping, rumble output report, unplug cleanup.
+    name: Linux kernel integration (uinput + uhid)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Load kernel modules
+        run: sudo modprobe uinput && sudo modprobe uhid && ls -l /dev/uinput /dev/uhid
+      - name: Build test binaries
+        run: cargo test -p shieldasxbox-linux --tests --locked --no-run
+      - name: Run as root
+        run: |
+          for t in uinput_live uhid_e2e; do
+            BIN=$(find target/debug/deps -maxdepth 1 -type f -executable -name "${t}-*" | head -n1)
+            echo "== $t ($BIN)"
+            sudo SHIELDASXBOX_REQUIRE_UINPUT=1 "$BIN" --nocapture --test-threads=1
+          done
+      - name: Verify udev rules
+        run: |
+          sudo useradd --system shieldasxbox
+          udevadm verify installers/linux/common/*.rules
+
+  chrome-extension:
+    # Decoder tests (shared fixture), version check + zip, and the extension loaded in real
+    # Chromium with a simulated controller.
+    name: Chrome extension
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Decoder tests
+        run: node --test browser/chrome/test/*.test.js
+      - name: Package (checks the version matches Cargo.toml)
+        run: scripts/build-chrome-extension.sh
+      - name: End-to-end in Chromium
+        run: |
+          python3 -m pip install --quiet playwright==1.63.0
+          python3 -m playwright install --with-deps chromium
+          python3 browser/chrome/test/e2e_chromium.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chrome-extension
+          path: dist/browser/*.zip
+
+  macos-dmg:
+    # Builds the disk image exactly as a user would (scripts/build-macos-dmg.sh), checks its
+    # contents, installs the package on the runner, checks that the agent answers, and
+    # uninstalls it again. Unsigned build, so the virtual controller is expected to be off.
+    name: macOS disk image + install/uninstall
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+      - name: Build the disk image
+        run: scripts/build-macos-dmg.sh
+      - name: Inspect the disk image
+        run: |
+          DMG=$(ls dist/macos/*.dmg)
+          hdiutil attach -nobrowse -readonly -mountpoint /tmp/sax "$DMG"
+          ls -la /tmp/sax
+          test -f "/tmp/sax/Install ShieldAsXbox.pkg"
+          test -f "/tmp/sax/Read Me.html"
+          test -f "/tmp/sax/Uninstall ShieldAsXbox.app/Contents/Resources/uninstall.sh"
+          test -f /tmp/sax/.DS_Store
+          test -f /tmp/sax/.VolumeIcon.icns
+          codesign --verify --strict "/tmp/sax/Uninstall ShieldAsXbox.app"
+          if grep -q -- "<!--" "/tmp/sax/Read Me.html"; then echo "unrendered marker in Read Me"; exit 1; fi
+          cp "/tmp/sax/Install ShieldAsXbox.pkg" "$RUNNER_TEMP/sax.pkg"
+          hdiutil detach /tmp/sax
+          pkgutil --expand "$RUNNER_TEMP/sax.pkg" "$RUNNER_TEMP/pkgx"
+          lsbom -s "$RUNNER_TEMP/pkgx/component.pkg/Bom" | sort | tee "$RUNNER_TEMP/payload.txt"
+          grep -q "./Applications/ShieldAsXbox.app/Contents/Resources/applet.icns" "$RUNNER_TEMP/payload.txt"
+          grep -q "./Library/Application Support/ShieldAsXbox/ShieldAsXbox.app/Contents/MacOS/shieldasxbox" "$RUNNER_TEMP/payload.txt"
+          grep -q "./Library/LaunchAgents/com.shieldasxbox.agent.plist" "$RUNNER_TEMP/payload.txt"
+      - name: Install, check the agent, uninstall
+        run: |
+          sudo installer -pkg "$RUNNER_TEMP/sax.pkg" -target /
+          CLI="/Library/Application Support/ShieldAsXbox/ShieldAsXbox.app/Contents/MacOS/shieldasxbox"
+          "$CLI" version
+          launchctl print "gui/$(id -u)/com.shieldasxbox.agent" | head -n 12 || true
+          for i in $(seq 1 20); do "$CLI" summary > "$RUNNER_TEMP/summary.txt" 2>&1 && break; sleep 1; done
+          cat "$RUNNER_TEMP/summary.txt"
+          grep -q "ShieldAsXbox is running." "$RUNNER_TEMP/summary.txt"
+          grep -q "Virtual Xbox controller: not available." "$RUNNER_TEMP/summary.txt"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' /Applications/ShieldAsXbox.app/Contents/Info.plist)" = com.shieldasxbox.status
+          codesign --verify --strict /Applications/ShieldAsXbox.app
+          sudo sh "/Library/Application Support/ShieldAsXbox/uninstall.sh"
+          test ! -e /Applications/ShieldAsXbox.app
+          test ! -e "/Library/Application Support/ShieldAsXbox"
+          test ! -e /Library/LaunchAgents/com.shieldasxbox.agent.plist
+          if launchctl print "gui/$(id -u)/com.shieldasxbox.agent" >/dev/null 2>&1; then echo "agent still loaded"; exit 1; fi
+
+  packages-smoke:
+    name: package smoke test (deb/rpm/tarball)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: sudo apt-get update && sudo apt-get install -y rpm
+      - run: cargo build --release --locked -p shieldasxbox
+      - run: scripts/build-deb.sh target/release/shieldasxbox amd64 0.0.0-ci dist
+      - run: scripts/build-rpm.sh target/release/shieldasxbox x86_64 0.0.0 dist
+      - run: scripts/build-linux-tarball.sh target/release/shieldasxbox x86_64 0.0.0-ci dist
+      - name: Inspect
+        run: |
+          dpkg-deb --info dist/*.deb && dpkg-deb --contents dist/*.deb
+          rpm -qlp dist/*.rpm
+          tar -tzf dist/*.tar.gz
+      - name: Install and remove the .deb (no systemd in container steps is tolerated)
+        run: |
+          sudo apt-get install -y ./dist/shieldasxbox_0.0.0-ci_amd64.deb
+          shieldasxbox version
+          systemctl is-enabled shieldasxbox || true
+          sudo apt-get purge -y shieldasxbox
+          test ! -e /usr/bin/shieldasxbox

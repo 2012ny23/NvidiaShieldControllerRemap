@@ -1,0 +1,22 @@
+name: Bug report
+description: Something is broken
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: Please check KNOWN_ISSUES.md first.
+  - type: input
+    id: system
+    attributes:
+      label: System and ShieldAsXbox version
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect
+    validations: { required: true }
+  - type: textarea
+    id: status
+    attributes:
+      label: Output of `shieldasxbox status`
+      render: text

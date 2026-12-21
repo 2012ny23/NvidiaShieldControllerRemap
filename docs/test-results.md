@@ -1,0 +1,152 @@
+# Test results and known limitations
+
+Run on 24 Nov 2026 with Rust 1.97.0 on Linux x86_64 (Ubuntu 24.04 userland). The raw output is in
+[`docs/test-run-1.0.2.log`](test-run-1.0.2.log).
+
+## What was tested, and how
+
+There are several kinds of evidence, listed separately on purpose.
+
+### 1. Executed automated tests (Linux x86_64, glibc and static musl)
+
+**125 tests executed and passed. 3 more skip themselves** because something they need is missing
+from the environment: the real capture file, `/dev/uinput`, `/dev/uhid`. Cargo counts those 3 as
+"passed", so its total reads 128. The same suite also passed when built as a static musl binary.
+
+| Suite | Tests | Covers |
+|---|---|---|
+| `src/core` unit tests | 59 | Parser offsets and endianness, counter byte ignored, alternate trigger bytes, rejection of empty/truncated/oversized reports, every D-pad value 0–255, stick centre, end-stops, deadzone edges, monotonic sweeps, radial mode, auto-centre, **every trigger value 0–65535** for four profiles (monotonic, released = 0, full = max), the signed 32767/32768 boundary, legacy profile saturation, config defaults/validation/unknown keys, the shipped default file equal to the built-in defaults, command protocol framing (rumble layout as in SDL and the kernel), battery/charger parsing, rumble refresh and rate limiting, HidHide IOCTL codes (checked against the contract header), multi-string round-trip, preserving other applications' entries, inverse mode, cloaking rules, ownership record, log rotation, timestamps, macOS HID descriptor size (exactly 20 bytes), report encoding, **every button and axis of the macOS virtual pad decoded exactly as SDL's Xbox 360 driver does on macOS**, the plain-language `summary` |
+| `src/linux` unit tests | 9 | ioctl numbers and struct sizes against the kernel ABI, xpad axis and button conventions, sysfs discovery on a synthetic tree (only 0955:7214 claimed; a Logitech receiver and the 2015 controller are untouched; a `hid-nvidia-shield`-bound device is detected), uevent parsing, sleep detection, the Unix control socket (mode 0660) |
+| `tests/parser` | 43 | The specification's tables restated literally: **every button**, **every pair of buttons**, all 256 byte-3 combinations, undocumented bits, counter byte, opt-in NVIDIA button; **all D-pad directions and diagonals**, alternative neutral values, rotation and release; stick axes and bytes, **full deflection in all 8 directions**, 1800-unit deadzone, direction and monotonicity; **LT = bytes 5–6, RT = bytes 7–8 (not swapped)**, released = 0, **65535 = maximum (1000 repetitions, never releases)**, full travel monotonic, 32767/32768 boundary, partial press, independent and simultaneous triggers, smooth release, legacy and custom profiles; **report 0x03 ignored**, unknown report IDs, 50 000 random reports without a panic, wrong-layout detection; **replay of `synthetic_capture.txt`** (62 reports, each followed by an expectation line) |
+| `tests/integration` | 15 | The real engine with a simulated OS backend: virtual pad created before hiding; **disconnect** releases every input, then removes the pad (no ghost); **reconnect** gives a fresh pad; **virtual-pad failure never hides** the controller and recovers automatically; a failing backend preflight leaves everything accessible; **a worker crash (panic) is contained**, cleaned up and recovered; **pause/resume**; service stop restores access, OS shutdown keeps persistent hiding; unsupported layout is released and not retried; **several controllers** are independent; **sleep/wake** releases inputs and resynchronises; rumble only when enabled; hiding can be disabled; config reload applies without reconnecting; start paused; **controllers listed as "left untouched" (never opened) while paused or without a virtual-controller backend**, including hot-plug and unplug |
+
+The replay fixture's expected values come from `scripts/make_synthetic_capture.py`, an independent
+Python implementation of the specification's tables. It also contains the capture line from the original bug report
+(`… LTraw=0 RTraw=-1 …`), which now decodes to RT = 255. `scripts/check_mapping_against_spec.py`
+mechanically compares the tables in `docs/original-specification.txt` with the Rust mapping, the
+generator and the test tables: **all 26 entries match**.
+
+### 2. Real-kernel tests (written; they run in CI, but could not run here)
+
+This environment's kernel has neither uinput nor uhid, so these two tests skipped themselves.
+CI loads both modules and runs them as root, failing if they would skip.
+
+* `src/linux/tests/uinput_live.rs` creates the virtual pad, checks the evdev identity (045E:028E),
+  reads back BTN_A, ABS_X, ABS_Y (xpad sign), ABS_Z and HAT0Y, uploads and plays an FF_RUMBLE
+  effect as a game would, checks the effect's auto-stop, and checks the pad is removed when dropped.
+* `src/linux/tests/uhid_e2e.rs` creates a **software SHIELD controller** (0955:7214) with uhid
+  and runs the real daemon against it through hid-generic and hidraw. It checks that A + RT=65535
+  arrive as BTN_A=1 / ABS_RZ=255, that game rumble reaches the controller as `04 39 00 01 20 10`,
+  and that unplugging releases all inputs and removes the pad.
+
+### 3. Build, static and packaging checks
+
+| Check | Result |
+|---|---|
+| `cargo fmt --check`; `cargo clippy -D warnings` on Linux | clean |
+| Windows x64 and ARM64 (MSVC targets): full type-check + clippy `-D warnings` against the real `windows-sys` bindings | clean, 0 warnings. **Not linked, not run** |
+| macOS arm64 and x86_64: type-check + clippy `-D warnings` | clean, 0 warnings (arm64 re-checked after the 1.0.1 changes). Linked and run on a real Mac by the user: see section 4 |
+| macOS disk image artwork (`scripts/dev/make_macos_art.py`) | generated; the label panel has 4.58:1 contrast against both black and white text (Finder's light- and dark-mode label colours); previewed |
+| Read Me and installer pages | both build variants rendered with the build script's own function; no markers left; HTML parses; Read Me screenshotted in light and dark mode |
+| `dmgbuild` settings and dependencies | settings file loaded the way `dmgbuild` loads it; `dmgbuild` 1.6.5, `ds_store` 1.3.1, `mac_alias` 2.2.2 parse with the Python 3.9 grammar; SHA-256 pinned |
+| `shellcheck` 0.11 on the macOS build, install and uninstall scripts | clean |
+| Mutation check: a deliberate type error in Windows-only and macOS-only code makes those checks fail | confirmed (the checks really compile that code) |
+| Windows executable **linked** with MinGW (`x86_64-pc-windows-gnu`) | valid PE32+ executable. Runtime test under Wine impossible here (Wine's own `wineboot` aborts in this sandbox) |
+| Static Linux binary (`x86_64-unknown-linux-musl`) | links and runs; full test suite passes on it |
+| `udevadm verify` (systemd 255) on both rule files | 2/2 pass. **This caught `OPTIONS+="last_rule"` being invalid in current udev; the design was corrected** |
+| `systemd-analyze verify` on the unit; `systemd-analyze security` | passes; exposure 2.6 "OK" |
+| `.deb`: build, `apt install` with real dependencies, `apt purge` | user created, rules and conffile installed, everything removed on purge |
+| `.rpm`: `rpmbuild` | builds; file list and scriptlets inspected (no RPM system available to install on) |
+| Root helper `linux-prepare` / `linux-restore` | creates and removes the udev flags; missing tools only produce warnings |
+| Spec mapping cross-check | 26/26 |
+
+### 4. Chrome extension (version 1.0.2)
+
+| Check | Result |
+|---|---|
+| `node --test browser/chrome/test/*.test.js` (Node 22) | 5/5 pass. The JavaScript decoder meets every `#expect` line of `tests/fixtures/synthetic_capture.txt`, the same independent expectations the Rust suite checks (over 60 checks), plus per-button, D-pad, stick, trigger and Chrome-layout tests. Swapping A/B or changing the deadzone in `core.js` makes the tests fail, as it should |
+| `browser/chrome/test/e2e_chromium.py`: the unpacked extension in Chromium 153 (Chrome for Testing, Linux, headless), simulated controller | 36/36 checks: injected into pages and iframes before page scripts; every button, the sticks, triggers and D-pad in automatic mode; standard mapping and Xbox identity; `instanceof Gamepad`; other controllers untouched; `gamepadconnected` events patched; the prompt appears, asks for the device and switches to exact mode; exact mode follows the report, not Chrome's numbers; "Not now" remembered; works on a page that enforces Trusted Types and a strict CSP (checked that the page really blocks `innerHTML` and inline styles); about 11 µs per `getGamepads()` call; tester page and popup with no script errors |
+| The same end-to-end run on the packaged zip | 36/36 |
+
+Not tested: Chrome on macOS with a real SHIELD controller. The automatic mode's numbering comes
+from Chromium's source (`gamepad_device_mac.mm`, the Windows/Linux `MapperNvShield2017`) and the
+HID usages in the Linux driver. The one inference is the order of the two triggers (LT = axis 3,
+RT = axis 4, descriptor order). The tester page shows Chrome's raw numbers to confirm it. Exact
+mode over WebHID has not run on macOS with the real controller either.
+
+### 5. Run on a real Mac by the user (MacBook Air, Apple M4), version 1.0.0
+
+Observed in the Terminal output the user shared:
+
+| Step | Result |
+|---|---|
+| `cargo build --release` for `aarch64-apple-darwin` and `x86_64-apple-darwin` (Rust 1.100.0) | both built; `lipo` produced a universal binary (`x86_64 arm64`) |
+| `scripts/build-macos-pkg.sh` | built and ad-hoc signed the package (it failed first on a path given without `./`; fixed in 1.0.1) |
+| `sudo installer -pkg …` | "The install was successful." |
+| `launchctl print gui/501/com.shieldasxbox.agent` | `state = running`, from `/Library/Application Support/ShieldAsXbox/…` |
+| `shieldasxbox status` | answered over the control socket: running, virtual controller backend UNAVAILABLE (no entitlement), as expected. It also said "controllers: none connected" while the controller was paired; fixed in 1.0.1 |
+| `shieldasxbox diagnose` | found `NVIDIA Controller v01.04 (Bluetooth)`, VID 0x0955, PID 0x7214, over Bluetooth |
+
+This confirms that the macOS build, package, install, LaunchAgent, control socket and IOKit
+detection over Bluetooth work. The button and stick readout from `diagnose` was not captured, so
+input decoding on macOS is still unconfirmed.
+
+## Not tested here
+
+* **Input from a physical SHIELD controller** has not been checked, over USB or over Bluetooth.
+  The only hardware result is detection over Bluetooth on one Mac (section 5).
+* **The reference bundle is not included** (the v4 script, `raw_hid_debug_capture.txt`, the
+  previous package). The real capture is replayed automatically once it is placed in
+  `tests/fixtures/`. The `legacy-v4` trigger formula and the exact deadzone algorithm were
+  reconstructed from the documented parameters, not compared against v4.
+* **Windows was not run.** ViGEmBus, HidHide, the service installation and Inno Setup's rollback
+  are exercised only by the CI and release workflows, which were written here but have not been
+  run yet.
+* **The macOS disk image has not been built yet.** Building it needs macOS (`osacompile`, `hdiutil`,
+  `codesign`, `pkgbuild`). So the AppleScript status app and uninstaller have not been compiled or
+  run, and `dmgbuild` has not run. The CI job `macos-dmg` builds the image on a macOS runner,
+  installs it, checks the agent, and uninstalls it.
+* **No entitled macOS build exists**, so the virtual pad has never been created on macOS. Its
+  identity and report format were checked against SDL's source and a decoding test only.
+* **SteamOS installer:** syntax-checked only.
+
+## Known limitations
+
+* **macOS:** the virtual controller needs Apple's restricted entitlement
+  (`com.apple.developer.hid.virtual.device`): a paid Apple Developer Program membership plus
+  Apple's approval. Root does not help; the kernel checks it. Without it, ShieldAsXbox lists the
+  controller and leaves it untouched. With it, macOS still marks the pad as virtual, and Apple's
+  Game Controller framework ignores virtual devices, so only SDL/IOKit games can see it. No
+  rumble on macOS.
+* **Windows:** the virtual device is an Xbox 360 controller (ViGEmBus has no Xbox One target).
+  ViGEmBus is end-of-life and will get no security fixes. HidHide must be cloaking-enabled; it is
+  not force-enabled when other applications have entries, unless configured to be.
+* **Linux:** `pause` stops remapping but keeps the controller's nodes reserved; stop the service to
+  hand them back. Hiding a controller from root processes relies on EVIOCGRAB (event nodes only;
+  hidraw has no grab). An application that opened the controller's hidraw node before the service
+  started keeps that handle until it is restarted.
+* **Rumble and battery** are opt-in and experimental. The rumble framing is confirmed by two
+  independent drivers, but neither feature has been checked on hardware. The battery payload
+  differs between those drivers; both readings are shown in `status` only.
+* **USB vs Bluetooth report layouts** have not been compared on hardware. `diagnose` prints the
+  report-length histogram, and an alternate trigger source exists (`bytes-19-22`) in case they
+  differ.
+* **No tray or menu-bar UI** yet. macOS has a simple status app; elsewhere control is via
+  `shieldasxbox summary|status|pause|resume|reload`.
+
+## Suggested hardware acceptance test (about 10 minutes per OS)
+
+1. Install. Connect over USB, then over Bluetooth. `shieldasxbox status` → `active`,
+   `physical hidden: yes`.
+2. `shieldasxbox diagnose 30` with the service paused (Windows/macOS) or stopped (Linux): press
+   every button, roll the D-pad, move both sticks to every end-stop, slowly squeeze each trigger
+   to the end and hold for 5 s. Check `LTraw`/`RTraw` reach about 65535 and the output stays at
+   1.000. Note whether `alt19_22` moves too.
+3. A controller tester (joy.cpl, `evtest`, a web gamepad tester): exactly one Xbox controller.
+   The SHIELD controller is absent.
+4. Unplug and replug, sleep and wake, two controllers at once, `pause`/`resume`.
+5. Optional: `rumble.enabled = true`, `reload`, test rumble in a game.
+6. Uninstall → the SHIELD controller is visible again in the tester.
+
+Please [open an issue](https://github.com/yekkarneil-coder/ShieldAsXbox/issues/new/choose) with `shieldasxbox diagnose` output from a USB and a Bluetooth session. With that, the
+remaining "not tested" items can be closed.

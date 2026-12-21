@@ -1,0 +1,21 @@
+#!/bin/sh
+# ShieldAsXbox post-removal
+set -e
+if [ "$1" = "remove" ] || [ "$1" = "purge" ]; then
+    rm -f /run/shieldasxbox/active /run/shieldasxbox/hide-physical
+    if command -v udevadm >/dev/null 2>&1; then
+        udevadm control --reload-rules >/dev/null 2>&1 || true
+        udevadm trigger --action=change --subsystem-match=hidraw --subsystem-match=input >/dev/null 2>&1 || true
+    fi
+    if command -v setfacl >/dev/null 2>&1 && [ -e /dev/uinput ]; then
+        setfacl -x u:shieldasxbox /dev/uinput >/dev/null 2>&1 || true
+    fi
+    [ -d /run/systemd/system ] && systemctl daemon-reload >/dev/null 2>&1 || true
+fi
+if [ "$1" = "purge" ]; then
+    rm -rf /var/log/shieldasxbox /etc/shieldasxbox
+    if getent passwd shieldasxbox >/dev/null 2>&1; then
+        userdel shieldasxbox >/dev/null 2>&1 || true
+    fi
+fi
+exit 0

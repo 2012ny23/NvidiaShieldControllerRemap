@@ -1,0 +1,215 @@
+# ShieldAsXbox verification run
+Tue Nov 24 20:40:21 UTC 2026
+rustc 1.97.0 (2d8144b78 2026-07-07)
+cargo 1.97.0 (c980f4866 2026-06-30)
+Linux 6.18.44-fc-v819 x86_64
+
+$ cargo fmt --all --check
+OK
+
+$ cargo test --workspace --locked -- --nocapture (summary)
+     Running unittests src/main.rs (target/debug/deps/shieldasxbox-6570da080f9f5bc1)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/shieldasxbox_core-e779125c9d9caf81)
+test result: ok. 57 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+     Running unittests src/lib.rs (target/debug/deps/shieldasxbox_linux-8eb9a0950581fe9a)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/uhid_e2e.rs (target/debug/deps/uhid_e2e-d9bbcdacc761ed44)
+SKIPPED: uhid: Some("No such file or directory (os error 2)"), uinput: Some("/dev/uinput does not exist (is the uinput kernel module loaded?)")
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/uinput_live.rs (target/debug/deps/uinput_live-f63541c29b2c7021)
+SKIPPED: /dev/uinput does not exist (is the uinput kernel module loaded?)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/shieldasxbox_macos-2467c5d23fd6894c)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests lib.rs (target/debug/deps/shieldasxbox_tests-8ee73ff774277e7f)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running integration/main.rs (target/debug/deps/integration-14a766587aa4ea27)
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.69s
+     Running parser/main.rs (target/debug/deps/parser-0bbba04805310244)
+SKIPPED: tests/fixtures/raw_hid_debug_capture.txt not present (reference bundle was not supplied)
+test result: ok. 43 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+     Running unittests src/lib.rs (target/debug/deps/shieldasxbox_windows-7ed703a2e920b1c0)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+$ cargo clippy --workspace --all-targets --locked -- -D warnings  (Linux)
+OK (0 warnings)
+
+$ cargo clippy -p shieldasxbox -Zbuild-std --target x86_64-pc-windows-msvc -- -D warnings   (type-check + lint; not linked, not run)
+
+exit status: 0
+
+$ cargo clippy -p shieldasxbox -Zbuild-std --target aarch64-pc-windows-msvc -- -D warnings   (type-check + lint; not linked, not run)
+
+exit status: 0
+
+$ cargo clippy -p shieldasxbox -Zbuild-std --target aarch64-apple-darwin -- -D warnings   (type-check + lint; not linked, not run)
+
+exit status: 0
+
+$ cargo clippy -p shieldasxbox -Zbuild-std --target x86_64-apple-darwin -- -D warnings   (type-check + lint; not linked, not run)
+
+exit status: 0
+
+
+$ python3 scripts/check_mapping_against_spec.py   (spec tables vs Rust mapping, Python generator, test tables)
+parsed from spec: 11 buttons, 6 axes, 9 hat values
+  A      spec byte  3 mask 0x01 | rust (3, 1) generator (3, 1) tests (3, 1)  OK
+  B      spec byte  3 mask 0x02 | rust (3, 2) generator (3, 2) tests (3, 2)  OK
+  X      spec byte  3 mask 0x04 | rust (3, 4) generator (3, 4) tests (3, 4)  OK
+  Y      spec byte  3 mask 0x08 | rust (3, 8) generator (3, 8) tests (3, 8)  OK
+  LB     spec byte  3 mask 0x10 | rust (3, 16) generator (3, 16) tests (3, 16)  OK
+  RB     spec byte  3 mask 0x20 | rust (3, 32) generator (3, 32) tests (3, 32)  OK
+  L3     spec byte  3 mask 0x40 | rust (3, 64) generator (3, 64) tests (3, 64)  OK
+  R3     spec byte  3 mask 0x80 | rust (3, 128) generator (3, 128) tests (3, 128)  OK
+  Start  spec byte  4 mask 0x01 | rust (4, 1) generator (4, 1) tests (4, 1)  OK
+  Back   spec byte 17 mask 0x02 | rust (17, 2) generator (17, 2) tests (17, 2)  OK
+  Guide  spec byte 17 mask 0x04 | rust (17, 4) generator (17, 4) tests (17, 4)  OK
+  Left stick X               spec 9-10          | rust offset 9  OK
+  Left stick Y               spec 11-12 inverted | rust offset 11 inverted  OK
+  Right stick X              spec 13-14          | rust offset 13  OK
+  Right stick Y              spec 15-16 inverted | rust offset 15 inverted  OK
+  Left analog trigger (LT)   spec 5-6          | rust offset 5  OK
+  Right analog trigger (RT)  spec 7-8          | rust offset 7  OK
+  hat 0 spec Up         | rust U       OK
+  hat 1 spec Up-right   | rust U | R   OK
+  hat 2 spec Right      | rust R       OK
+  hat 3 spec Down-right | rust D | R   OK
+  hat 4 spec Down       | rust D       OK
+  hat 5 spec Down-left  | rust D | L   OK
+  hat 6 spec Left       | rust L       OK
+  hat 7 spec Up-left    | rust U | L   OK
+  hat 128 spec Neutral    | rust default arm => 0  OK
+RESULT: ALL 26 SPEC ENTRIES MATCH
+exit status: 0
+
+$ static musl build + full test-suite on x86_64-unknown-linux-musl (build-std; validation shims for the unwinder)
+target/x86_64-unknown-linux-musl/release/shieldasxbox: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), static-pie linked, stripped
+full test suite on musl: 57 + 9 + 15 + 43 passed, 3 self-skipped (see above)
+
+$ Windows executable linked with MinGW (x86_64-pc-windows-gnu, build-std)
+target/x86_64-pc-windows-gnu/release/shieldasxbox.exe: PE32+ executable (console) x86-64 (stripped to external PDB), for MS Windows, 10 sections
+runtime smoke test under Wine: not possible (wineboot itself aborts in this sandbox)
+
+$ udevadm verify (systemd 255) installers/linux/common/*.rules
+2 udev rules files have been checked.
+  Success: 2
+  Fail:    0
+
+$ systemd-analyze verify + security --offline (installers/linux/common/shieldasxbox.service)
+verify exit status: 0
+→ Overall exposure level for shieldasxbox.service: 2.6 OK :-)
+
+$ packages built here (final)
+37b49f035d1d9600825410be83feb64baa7f1e9f30bcf009979e3d586be8296a  shieldasxbox_1.0.0_amd64.deb
+f754f071b43d880f5c69ae259742778a9c8b5d693a5a0f216654a40612a7b870  shieldasxbox-1.0.0-1.x86_64.rpm
+009b8d2940c1c8df0c7b2e37f4b9ae69038410dc73967576dc2fbe8d31d2b648  shieldasxbox-1.0.0-linux-x86_64.tar.gz
+
+deb: apt install (real deps) -> user created by systemd-sysusers, rules installed and verified -> apt purge removes files, config, user: OK
+rpm: rpmbuild OK; contents and scriptlets inspected (not installed: no rpm-based system here)
+
+================================================================
+1.0.1 re-verification - 2026-11-24 (Linux x86_64, Rust 1.97.0)
+================================================================
+$ cargo test --workspace --locked
+core 59 + linux 9 + integration 15 + parser 43 passed (125 executed); uhid_e2e, uinput_live and the real-capture replay self-skip (no /dev/uhid, /dev/uinput, capture file)
+$ integration suite repeated 15x
+15/15 runs passed
+$ static musl build (build-std; validation shims for the unwinder) + full test suite on musl
+target/x86_64-unknown-linux-musl/release/shieldasxbox: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), static-pie linked, stripped
+musl: 59 + 9 + 15 + 43 passed, 3 self-skipped
+$ live service: shieldasxbox run; summary; status; pause; summary; resume
+summary: 'ShieldAsXbox is running.' / 'No SHIELD controller is connected.' / 'Virtual Xbox controller: not available.' + uinput reason; pause -> 'ShieldAsXbox is paused.'
+$ cargo clippy -p shieldasxbox -Zbuild-std --target x86_64-pc-windows-msvc -- -D warnings
+exit status: 0
+$ cargo clippy -p shieldasxbox -Zbuild-std --target aarch64-pc-windows-msvc -- -D warnings
+exit status: 0
+$ cargo clippy -p shieldasxbox -Zbuild-std --target aarch64-apple-darwin -- -D warnings
+exit status: 0
+$ cargo clippy -p shieldasxbox -Zbuild-std --target x86_64-apple-darwin -- -D warnings
+exit status: 0
+$ cargo fmt --all --check
+exit status: 0
+$ cargo clippy --workspace --all-targets --locked -- -D warnings
+exit status: 0
+$ python3 scripts/check_mapping_against_spec.py
+  hat 128 spec Neutral    | rust default arm => 0  OK
+RESULT: ALL 26 SPEC ENTRIES MATCH
+$ synthetic fixture up to date
+identical
+$ shellcheck 0.11: build-macos-pkg.sh build-macos-dmg.sh lib-macos.sh (bash), uninstall.sh preinstall postinstall (sh)
+clean
+$ macOS artwork: scripts/dev/make_macos_art.py
+label panel contrast: black 4.58:1, white 4.58:1
+$ Read Me / welcome / conclusion rendered for both variants with render_variant (scripts/lib-macos.sh)
+no markers left, @VERSION@ filled, HTML parses; Read Me screenshotted (Chrome, light and dark)
+$ dmgbuild settings.py loaded as dmgbuild loads it; dmgbuild 1.6.5 / ds_store 1.3.1 / mac_alias 2.2.2 parsed with Python 3.9 grammar
+ok
+$ packages built here (1.0.1)
+86440553896edf3044318db66be46976327c85215cb076f13f3f8bd852749ba1  shieldasxbox_1.0.1_amd64.deb
+72d0796ec36fbf17e4d903d8dce80343cbcb37ef89c1abde0f1c76f49ae1d88d  shieldasxbox-1.0.1-1.x86_64.rpm
+6f7d539068cad353a8e16171a26003dbea08eb5105c08ab3c7b78ea49c7f0772  shieldasxbox-1.0.1-linux-x86_64.tar.gz
+deb: apt install (real deps) -> version 1.0.1, rules installed, user created -> apt purge removes files, config and user: OK
+rpm: rpmbuild OK; file list inspected (not installed: no rpm-based system here)
+
+NOT RUN HERE: scripts/build-macos-dmg.sh, osacompile of the AppleScript apps, dmgbuild, hdiutil (macOS only) - covered by the CI job macos-dmg, not yet executed.
+
+================================================================
+1.0.2 - 2026-11-25: Chrome extension added (no Rust code changes besides the version)
+================================================================
+$ cargo test --workspace --locked / clippy -D warnings / fmt --check / spec check
+128 (cargo total; 125 executed, 3 self-skipped) / clean / clean / ALL 26 SPEC ENTRIES MATCH
+$ node --test browser/chrome/test/*.test.js
+# tests 5
+# pass 5
+# fail 0
+$ mutation check: swap A/B, or deadzone 900, in core.js -> tests fail (as they should)
+$ python3 browser/chrome/test/e2e_chromium.py   (Chrome for Testing 153.0.8010.12, headless, simulated controller)
+PASS content script runs in the page (MAIN world)
+PASS content script runs in iframes
+PASS installed before ShieldAsXbox (test harness order)
+PASS Chrome layout: A -> standard button 0
+PASS Chrome layout: B -> standard button 1
+PASS Chrome layout: X -> standard button 2
+PASS Chrome layout: Y -> standard button 3
+PASS Chrome layout: LB -> standard button 4
+PASS Chrome layout: RB -> standard button 5
+PASS Chrome layout: Back -> standard button 8
+PASS Chrome layout: Start -> standard button 9
+PASS Chrome layout: L3 -> standard button 10
+PASS Chrome layout: R3 -> standard button 11
+PASS Chrome layout: Home -> standard button 16
+PASS Chrome layout: NVIDIA -> standard button 17
+PASS Chrome layout: sticks, trigger and D-pad
+PASS standard mapping with Xbox identity
+PASS 18 buttons (17 standard + NVIDIA)
+PASS objects pass instanceof Gamepad / GamepadButton
+PASS mode reported as chrome-layout
+PASS other controllers are passed through untouched
+PASS gamepadconnected events carry the remapped gamepad
+PASS exact-mapping prompt appears after a button press
+PASS prompt asks Chrome for the controller and opens it
+PASS exact mode takes over once the controller reports
+PASS exact mode: A, LT and Guide(Home) from the report
+PASS exact mode: left stick up = -1
+PASS exact mode: timestamp from the report
+PASS 'Not now' is remembered for the site
+PASS strict site (Trusted Types, strict CSP): remap and styled prompt work
+PASS getGamepads() cost per call is small (9.8 µs)
+PASS no site prompt on the tester page
+PASS tester page shows the remapped controller
+PASS tester page lights A, RB and the half-pressed RT
+PASS popup shows the version
+PASS no JavaScript errors in pages, tester or popup
+36/36 checks passed
+$ same e2e on the packaged dist/browser/ShieldAsXbox-Chrome-1.0.2.zip: 36/36
+$ packages rebuilt for 1.0.2 from the static musl binary; deb apt install -> version 1.0.2 -> purge: OK
+ba944b6b03e96a7c285ee061b89f6775c5a0cc7938420aadeafe3c929261cd9f  shieldasxbox_1.0.2_amd64.deb
+4ea7d01c64b5c056ef8b9909b0979844d9dd6d4a1c0e7d43d2b797c145656fe0  shieldasxbox-1.0.2-1.x86_64.rpm
+15d83cd0b80e5987d766b8c8b09be04e7ce73e863b1cb92d3d9e89088e92ae2c  shieldasxbox-1.0.2-linux-x86_64.tar.gz
+fe4c2ae51257b137e63178919539f2012b821daca5504e5190f3f4de4a8646ba  browser/ShieldAsXbox-Chrome-1.0.2.zip

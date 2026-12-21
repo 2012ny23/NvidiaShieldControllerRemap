@@ -1,0 +1,22 @@
+#!/bin/sh
+# ShieldAsXbox post-installation
+set -e
+if [ "$1" = "configure" ]; then
+    if command -v systemd-sysusers >/dev/null 2>&1; then
+        systemd-sysusers /usr/lib/sysusers.d/shieldasxbox.conf || true
+    fi
+    if ! getent passwd shieldasxbox >/dev/null 2>&1; then
+        useradd --system --user-group --no-create-home --home-dir /nonexistent \
+            --shell /usr/sbin/nologin --comment "ShieldAsXbox controller service" shieldasxbox
+    fi
+    modprobe uinput >/dev/null 2>&1 || true
+    if command -v udevadm >/dev/null 2>&1; then
+        udevadm control --reload-rules >/dev/null 2>&1 || true
+    fi
+    if [ -d /run/systemd/system ]; then
+        systemctl daemon-reload >/dev/null 2>&1 || true
+        systemctl enable shieldasxbox.service >/dev/null 2>&1 || true
+        systemctl restart shieldasxbox.service || true
+    fi
+fi
+exit 0

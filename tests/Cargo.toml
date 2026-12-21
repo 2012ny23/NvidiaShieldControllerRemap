@@ -1,0 +1,22 @@
+[package]
+name = "shieldasxbox-tests"
+description = "Regression, replay and lifecycle tests for ShieldAsXbox"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+
+[[test]]
+name = "parser"
+path = "parser/main.rs"
+
+[[test]]
+name = "integration"
+path = "integration/main.rs"
+
+[dependencies]
+shieldasxbox-core.workspace = true

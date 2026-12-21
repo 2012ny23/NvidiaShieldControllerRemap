@@ -1,0 +1,31 @@
+[package]
+name = "shieldasxbox-windows"
+description = "ShieldAsXbox Windows backend: HID input, ViGEmBus virtual Xbox 360 pad, HidHide hiding, Windows service"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+shieldasxbox-core.workspace = true
+log.workspace = true
+# Pure-Rust ViGEmBus client (MIT): no ViGEmClient.dll to bundle.
+vigem-client = { version = "0.1.4", features = ["unstable_xtarget_notification"] }
+windows-service = "0.8"
+
+[target.'cfg(windows)'.dependencies.windows-sys]
+version = "0.61"
+features = [
+    "Win32_Foundation",
+    "Win32_Devices_DeviceAndDriverInstallation",
+    "Win32_Devices_HumanInterfaceDevice",
+    "Win32_Devices_Properties",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Console",
+    "Win32_System_IO",
+    "Win32_System_Pipes",
+    "Win32_System_Threading",
+]

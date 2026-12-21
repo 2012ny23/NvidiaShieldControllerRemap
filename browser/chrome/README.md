@@ -1,0 +1,73 @@
+# ShieldAsXbox for Chrome
+
+Makes the NVIDIA SHIELD controller (2017, model P2920) work as a standard Xbox-style controller
+in web games: browser games, and cloud gaming sites that use the browser's Gamepad API. Works in
+Chrome, Edge, Brave, Arc and other Chromium browsers (version 111 or newer). Made for macOS,
+where Chrome has no button layout for this controller.
+
+## Why it's needed
+
+Chrome on macOS recognises the 2017 SHIELD controller, but has no button layout for it there
+(it does on Windows and Linux). So web pages get it as a "non-standard" gamepad, and most web
+games read the wrong buttons or ignore it. This extension replaces it, inside each web page,
+with a standard-layout gamepad. Nothing is installed in macOS, no driver is needed, and the
+controller isn't hidden from anything else.
+
+## Install
+
+1. Unzip `ShieldAsXbox-Chrome-<version>.zip`. You get a folder of the same name.
+2. Open `chrome://extensions` (Edge: `edge://extensions`, Brave: `brave://extensions`).
+3. Turn on **Developer mode** (top right), click **Load unpacked**, and choose the folder.
+4. Optional: pin ShieldAsXbox from the puzzle-piece menu.
+
+Keep the folder: Chrome loads the extension from it. To update, replace the folder's
+contents and click the reload arrow on the extension's card.
+
+## Use
+
+* Open a game, then press any button on the controller. Chrome only shows controllers to a
+  page after a button press.
+* The game sees an **Xbox 360 Controller (STANDARD GAMEPAD)**.
+* **Exact mapping:** the first time you use the controller on a site, a small prompt offers
+  **Use exact mapping**. Click it and pick *NVIDIA Controller v01.04* in Chrome's list. From
+  then on, that site gets your verified v4 mapping, read directly from the controller (WebHID).
+  Chrome remembers this per site. **Not now** hides the prompt for that site.
+* **Controller tester** (extension menu → Open controller tester) shows what web games see,
+  which mode is active, and what Chrome reports by itself.
+
+## Two modes
+
+| | Exact mapping (WebHID) | Chrome layout (automatic) |
+|---|---|---|
+| Source | the controller's own report 0x01, decoded exactly like the ShieldAsXbox program (v4 byte layout, 1800-unit stick deadzone, linear triggers) | Chrome's own button and axis numbers, translated to the same meanings |
+| Setup | one click and a pick from Chrome's list, once per site | none |
+| Certainty | same decoder as the program, tested against the shared fixture | numbering derived from Chromium's source and the Linux driver, not yet seen on a real Mac |
+
+Button meanings follow the v4 mapping: A, B, X, Y, LB, RB, LT, RT, Back, Start, L3, R3, D-pad,
+and **Home → Guide**. The NVIDIA button is passed as an extra 18th button. Going by Chrome's
+numbering rules, Chrome's own Windows/Linux layout for this controller puts Home on Start and
+Start on an extra button; this extension keeps the v4 meanings.
+
+## Limits
+
+* Web pages only. Native Mac apps and games are not affected (see the main README).
+* No rumble: web pages get no vibration support for this controller.
+* Exact mapping works only in the top-level page of a site, not inside embedded frames from
+  other sites. In those, the Chrome-layout mode is used.
+* "Not now" is remembered in that site's local storage under `shieldAsXbox.exactPrompt`.
+* Safari and Firefox are not supported.
+
+## Privacy
+
+No network requests, no analytics, no data storage beyond the one "Not now" flag above. The
+extension asks for no permissions other than running its script on web pages, which is what
+lets it fix the gamepad there.
+
+## Development
+
+* `node --test browser/chrome/test/*.test.js`: decoder tests, including the shared fixture
+  `tests/fixtures/synthetic_capture.txt` that the Rust suite also checks.
+* `python3 browser/chrome/test/e2e_chromium.py`: loads the unpacked extension in Chromium with a
+  simulated controller (`test/fakes.js`) and checks both modes, events, the prompt (including
+  on a page with Trusted Types and a strict CSP), the tester page and the popup.
+* `scripts/build-chrome-extension.sh`: builds `dist/browser/ShieldAsXbox-Chrome-<version>.zip`.

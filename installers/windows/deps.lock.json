@@ -1,0 +1,31 @@
+{
+  "_comment": "Third-party driver installers bundled into Setup.exe. scripts/fetch-windows-deps.ps1 downloads each file, verifies the SHA-256 below and requires a valid Authenticode signature whose subject matches 'signer'. To update a dependency, change version/url/file/args and the sha256 (from the publisher's release, winget or Chocolatey manifest), then rebuild.",
+  "dependencies": [
+    {
+      "name": "ViGEmBus",
+      "service": "ViGEmBus",
+      "version": "1.22.0",
+      "license": "BSD-3-Clause",
+      "url": "https://github.com/nefarius/ViGEmBus/releases/download/v1.22.0/ViGEmBus_1.22.0_x64_x86_arm64.exe",
+      "file": "ViGEmBus_1.22.0_x64_x86_arm64.exe",
+      "sha256": "89220A7865076B342892F98865F3499FB7C4CFD673159E89D352C360FD014C6A",
+      "signer": "Nefarius Software Solutions",
+      "installer": "exe",
+      "args": "/exenoui /qn /norestart",
+      "notes": "Final release; project archived 2023-11-02 (trademark-related end of life). Still the only signed, freely redistributable virtual XInput bus driver."
+    },
+    {
+      "name": "HidHide",
+      "service": "HidHide",
+      "version": "1.5.212",
+      "license": "MIT",
+      "url": "https://github.com/nefarius/HidHide/releases/download/v1.5.212.0/HidHide_1.5.212_x64.exe",
+      "file": "HidHide_1.5.212_x64.exe",
+      "sha256": "2093D5422C2C009911098E2B03101A349FAE2BE834A7F972BA3EF40C781EDE38",
+      "signer": "Nefarius Software Solutions",
+      "installer": "exe",
+      "args": "/exenoui /qn /norestart",
+      "notes": "Actively maintained (v1.7.x MSI releases exist in 2026). 1.5.212 is pinned because its hash is independently published; to move to a newer MSI release set installer=msi, args='/qn /norestart' and its sha256."
+    }
+  ]
+}

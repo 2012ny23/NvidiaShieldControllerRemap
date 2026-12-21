@@ -1,0 +1,528 @@
+Project: NVIDIA SHIELD to Xbox Controller — Universal Cross-Platform Driver
+
+1. Objective
+
+Build a professional, production-quality controller driver and remapping utility called ShieldAsXbox for:
+
+- Windows 10 and 11
+- macOS (Apple Silicon and Intel)
+- Linux (including Ubuntu, Fedora, Arch Linux, and SteamOS)
+
+I want a complete, neatly packaged, install-once solution, not merely a Python script or a collection of command-line instructions.
+
+The intended user experience is:
+
+1. Install the software once using a proper installer.
+2. Connect the NVIDIA SHIELD controller.
+3. The software automatically recognizes the controller.
+4. The software hides the original NVIDIA controller from games and ordinary applications wherever the operating system permits.
+5. A virtual Xbox-compatible controller appears.
+6. Games recognize and use it without additional configuration.
+7. Disconnecting the physical controller automatically disconnects the corresponding virtual controller.
+
+The entire process should be transparent to the user. No command prompts, terminal windows, manual script execution, or confirmation messages should be required during normal operation.
+
+Ideally, only the driver/remapping software should have access to the original NVIDIA controller.
+
+2. Physical controller information
+
+- Manufacturer: NVIDIA Corporation
+- Product: NVIDIA SHIELD Controller
+- Generation: Second generation, 2017
+- Model: P2920
+- Design: Angular geometric black controller
+- Device name reported by Windows: NVIDIA Controller v01.04
+- Vendor ID: 0x0955
+- Observed Product ID: 0x7214
+- FCC ID: VOB-P2920
+- Connection methods: Bluetooth and Micro-USB
+
+The observed PID is 0x7214. The previous implementation also searches for fallback PIDs 0x7210, 0x7212, and 0x7213. However, these fallback PIDs have not been individually validated with this mapping.
+
+Verify device identifiers and compatibility for both USB and Bluetooth rather than assuming their report layouts are identical.
+
+3. Existing implementation
+
+I have already successfully built a working Windows implementation using:
+
+- Python
+- hidapi for reading the physical controller
+- vgamepad for virtual Xbox controller emulation
+- ViGEmBus
+- HidHide for hiding the original NVIDIA controller
+- PyInstaller for packaging the Python code as an EXE
+- Windows Task Scheduler for automatic background startup
+
+The attached reference bundle contains:
+
+- shield_remap_fixed_v4_rangefix.py — the authoritative working mapping.
+- shield_debug.py — the raw HID debugging utility.
+- raw_hid_debug_capture.txt — actual captured controller reports.
+- previous_windows_package_v2.zip — the previous working Windows EXE packaging project.
+
+Use the range-fixed v4 implementation as the source of truth for the controller mapping.
+
+Do not invent a different mapping based on standard HID assumptions. Earlier attempts did this and caused incorrect mappings.
+
+The current Windows implementation successfully remaps the physical controller, runs silently in the background, and uses HidHide to prevent ordinary applications from accessing the physical controller.
+
+However, I want to turn this into a properly engineered, polished, cross-platform product.
+
+4. Verified HID report layout
+
+All byte offsets below are zero-indexed and include the report ID.
+
+- Primary controller input report ID: 0x01
+- Minimum report length required by existing parser: 18 bytes
+- HID usage page: 0x01
+- HID usage: 0x05
+- Ignore unrelated reports, including report ID 0x03.
+- Multi-byte axis values are little-endian.
+- Byte 1 appears to contain a changing report counter and must not be interpreted as controller input.
+
+Analog axes
+
+The final working mapping is:
+
+Virtual Xbox control| Raw HID byte offsets| Encoding
+Left stick X| 9–10| Unsigned 16-bit
+Left stick Y| 11–12| Unsigned 16-bit, inverted for Xbox output
+Right stick X| 13–14| Unsigned 16-bit
+Right stick Y| 15–16| Unsigned 16-bit, inverted for Xbox output
+Left analog trigger (LT)| 5–6| Unsigned 16-bit
+Right analog trigger (RT)| 7–8| Unsigned 16-bit
+
+The joystick center is 32768.
+
+The joystick range is approximately 0–65535.
+
+Normalize joystick output to the range required by each operating system's virtual controller interface.
+
+The existing joystick deadzone is 1800 raw units for unsigned axes. Make deadzones configurable.
+
+Do not swap LT and RT. The orientation in the range-fixed v4 file is correct.
+
+Digital button mapping
+
+Xbox button| Byte offset| Bit mask
+A| 3| 0x01
+B| 3| 0x02
+X| 3| 0x04
+Y| 3| 0x08
+LB| 3| 0x10
+RB| 3| 0x20
+L3 — left stick click| 3| 0x40
+R3 — right stick click| 3| 0x80
+Start/Menu/Play| 4| 0x01
+Back/View| 17| 0x02
+Home/Guide| 17| 0x04
+
+Buttons are bit-packed.
+
+Multiple simultaneous button presses must work correctly.
+
+D-pad mapping
+
+The D-pad is a hat switch located at byte offset 2.
+
+Raw value| Direction
+0| Up
+1| Up-right
+2| Right
+3| Down-right
+4| Down
+5| Down-left
+6| Left
+7| Up-left
+128| Neutral
+
+The existing parser also recognizes 0x08, 0x0F, and 0xFF as neutral values.
+
+Support diagonal inputs and correct release behavior.
+
+5. Critical analog trigger bug
+
+Earlier versions incorrectly interpreted the rear analog triggers as signed 16-bit integers.
+
+This caused the trigger value to wrap into negative numbers beyond 32767. At full depression, a raw value of 65535 became -1, causing the trigger to incorrectly register as released.
+
+An actual debug capture at full right-trigger depression was:
+
+LXraw=32768 LYraw=32768 RXraw=32768 RYraw=32768 LTraw=0 RTraw=-1 LT=0.000 RT=0.000
+
+The correct interpretation of -1 is unsigned 65535.
+
+The corrected implementation converts signed values using:
+
+magnitude = raw if raw >= 0 else raw + 65536
+
+Alternatively, read the trigger bytes directly as unsigned little-endian 16-bit integers.
+
+Ensure that:
+
+- A released trigger registers as zero.
+- Partial depression registers as partial analog input.
+- Increasing physical pressure produces monotonically increasing output.
+- Full depression produces maximum output.
+- Holding the trigger fully depressed never causes it to release.
+- Both triggers can operate independently and simultaneously.
+- Releasing a trigger smoothly returns its output to zero.
+- LT and RT retain their verified orientation.
+
+The previous implementation uses:
+
+- Trigger deadzone: 250
+- Trigger full-scale sensitivity setting: 8000
+- Trigger response curve: 0.65
+
+Preserve these settings as a legacy sensitivity profile, but recognize that a full-scale setting of 8000 causes early saturation relative to the observed 65535 physical range.
+
+Provide a calibrated full-range linear profile, configurable sensitivity, and optional response curves without sacrificing analog resolution.
+
+6. Windows requirements
+
+Create a professional Windows installer, preferably a single Setup.exe or MSI.
+
+The installer should automatically:
+
+- Install all required supported and appropriately signed driver dependencies.
+- Install the remapping application.
+- Configure virtual Xbox controller support.
+- Configure physical device hiding.
+- Whitelist the installed remapping executable.
+- Register automatic startup.
+- Configure recovery after application crashes.
+- Create an uninstall entry in Windows Settings.
+- Cleanly remove its own configuration during uninstallation.
+
+The previous implementation successfully used ViGEmBus, vgamepad, and HidHide. Evaluate their current maintenance status, compatibility, redistribution licenses, and security implications before deciding whether to retain or replace them.
+
+Prefer a genuine Xbox One-compatible virtual controller if technically feasible. If the supported virtual backend exposes an Xbox 360-compatible XInput controller instead, clearly explain the limitation and ensure broad game compatibility.
+
+Do not falsely claim that an Xbox 360 virtual controller is literally an Xbox One hardware device.
+
+The physical NVIDIA controller must be hidden from ordinary applications, Steam, controller testers, browsers, and games wherever supported.
+
+Do not hide the virtual Xbox controller.
+
+Administrative tools such as Device Manager may still identify the physical hardware. That is acceptable provided ordinary games and applications only receive the virtual controller.
+
+Previous Windows packaging issues
+
+PyInstaller originally failed with:
+
+PyInstallerImportError: Failed to load dynlib/dll
+vgamepad\win\vigem\client\x64\ViGEmClient.dll
+
+The issue was fixed by explicitly collecting vgamepad's DLLs, binaries, data files, and hidden imports in the PyInstaller spec file.
+
+If Python and PyInstaller are retained, ensure all native DLLs and dependencies are bundled correctly.
+
+Another issue occurred when HidHide whitelisted an executable in a different directory than the executable actually running.
+
+HidHide requires the exact executable path.
+
+The installer must automatically whitelist the final installed executable's actual path, not a temporary build directory.
+
+Also prevent multiple independent remapper instances from running simultaneously.
+
+Note that a one-file PyInstaller executable can legitimately create a bootloader parent process and a child process. Do not incorrectly classify these as two independent remapper instances.
+
+7. macOS requirements
+
+Support both Apple Silicon and Intel Macs where feasible.
+
+Create a polished macOS installer using a PKG or DMG distribution.
+
+Investigate appropriate modern macOS technologies, including:
+
+- IOKit
+- IOHIDManager
+- Exclusive HID access
+- Virtual HID devices
+- DriverKit
+- HIDDriverKit
+- System Extensions
+- launchd
+
+Use supported operating system APIs.
+
+The macOS implementation should automatically start after installation and handle Bluetooth and USB connections transparently.
+
+The virtual controller should be recognized by compatible macOS games, Steam, and controller-aware applications.
+
+Prevent duplicate controller input wherever macOS security and device-access restrictions permit.
+
+Do not assume Windows XInput technology exists natively on macOS.
+
+Determine whether Xbox-compatible controller emulation, physical device suppression, and GameController framework compatibility are possible with publicly available APIs.
+
+Clearly identify any Apple Developer signing, provisioning, entitlement, notarization, system extension approval, or user consent requirements.
+
+Do not require disabling System Integrity Protection or other macOS security mechanisms.
+
+Do not make unsupported claims about complete hardware hiding if the operating system does not permit it.
+
+8. Linux requirements
+
+Support at least:
+
+- Ubuntu
+- Debian
+- Fedora
+- Arch Linux
+- SteamOS
+
+Investigate and use appropriate Linux facilities, such as:
+
+- hidraw
+- evdev
+- uinput
+- libudev
+- udev rules
+- systemd
+- EVIOCGRAB where appropriate
+
+Create a virtual gamepad compatible with SDL, Steam, Proton, and native Linux games.
+
+Use an Xbox-compatible controller mapping and appropriate virtual device capabilities.
+
+Automatically handle physical device discovery, connection, disconnection, and reconnection.
+
+Prevent duplicate input from the physical and virtual controllers.
+
+Where possible, restrict ordinary application access to the physical controller while allowing the remapping service to access it.
+
+Be aware that exclusive input grabbing and device hiding are not necessarily the same thing.
+
+Handle both Bluetooth and USB devices.
+
+Avoid requiring a custom kernel module unless absolutely necessary.
+
+Provide:
+
+- DEB package
+- RPM package
+- Arch Linux package or PKGBUILD
+- SteamOS installation option, with any operating system restrictions documented
+
+Configure required device permissions and service registration automatically.
+
+Do not use globally permissive device permissions or unnecessary root privileges.
+
+9. Software architecture
+
+Use a clean, modular architecture with a shared cross-platform HID parsing and mapping core.
+
+Implement separate operating system backends for:
+
+- Physical controller discovery
+- HID input reading
+- Virtual controller creation
+- Physical controller suppression
+- Connection lifecycle management
+- Automatic background startup
+- Logging
+- Installation and uninstallation
+
+Evaluate Rust, C++, or another suitable systems programming language.
+
+I am open to retaining Python if it produces a genuinely reliable and self-contained packaged product, but I do not want end users to install Python, pip, or other development tools.
+
+Prefer a small, efficient native implementation if it improves reliability and distribution.
+
+Use event-driven device discovery instead of unnecessary constant polling where possible.
+
+The virtual controller should only appear when the corresponding physical controller is connected.
+
+Do not leave a disconnected ghost controller in the system.
+
+10. User experience
+
+The final product should behave like a normal installed driver.
+
+Requirements:
+
+- No terminal windows during normal operation.
+- No manual remapping.
+- No manual driver dependency setup where automated installation is permitted.
+- No confirmation prompts each time a controller is connected.
+- No manual HidHide configuration on Windows.
+- Automatic startup after reboot.
+- Automatic controller detection.
+- Automatic reconnection.
+- Minimal CPU and memory usage.
+- Low input latency.
+- Proper sleep and wake recovery.
+- Optional system tray or menu bar interface.
+- Optional diagnostic mode.
+- Optional sensitivity and deadzone settings.
+- Optional pause or temporarily disable functionality.
+- Proper uninstaller.
+- No advertising, telemetry, or unnecessary network connections.
+
+The default configuration should work without opening the settings interface.
+
+11. Reliability and safety
+
+Implement:
+
+- Single-instance protection.
+- Graceful shutdown.
+- Automatic recovery after controller disconnection.
+- Automatic recovery after Bluetooth interruptions.
+- Sleep and resume support.
+- Protection against malformed HID reports.
+- Correct release of all virtual inputs on disconnection.
+- Proper cleanup of virtual controller objects.
+- Rotating diagnostic logs.
+- Useful error reporting.
+- Safe rollback if installation fails.
+- Restoration of normal physical controller access after uninstall.
+- Appropriate privilege separation.
+
+If virtual controller creation fails, do not leave the physical controller permanently hidden or unusable.
+
+Do not accidentally hide unrelated input devices, keyboards, mice, or other game controllers.
+
+Preserve existing system configuration belonging to other remapping utilities.
+
+Do not require users to disable Secure Boot, antivirus software, operating system security protections, or driver signature enforcement.
+
+12. Additional features
+
+Implement these if supported and verified:
+
+- Vibration and rumble feedback.
+- Battery level reporting.
+- Multiple simultaneous SHIELD controllers.
+- Individual controller identification.
+- Independent virtual controller instances.
+- Guide/Home button support.
+- Configurable analog trigger response curves.
+- Automatic calibration.
+- USB and Bluetooth support.
+
+Do not invent controller-specific output report formats for vibration or battery functionality. Investigate and verify the protocol before implementing these features.
+
+Clearly distinguish implemented features from optional future features.
+
+13. Testing requirements
+
+Do not simply generate code and claim that it works.
+
+Use the attached raw HID report capture to construct automated regression tests.
+
+Include tests for:
+
+- Every individual button.
+- Simultaneous button presses.
+- Both joystick axes.
+- Joystick center and full deflection.
+- Joystick direction and orientation.
+- All D-pad directions, including diagonals.
+- Both analog triggers.
+- Independent simultaneous trigger presses.
+- Full trigger travel from 0 through 65535.
+- The signed integer wraparound boundary at 32767/32768.
+- Full trigger depression at 65535.
+- Trigger release.
+- Malformed and truncated reports.
+- Ignoring report ID 0x03.
+- Controller disconnection and reconnection.
+- Application crashes and recovery.
+- Sleep and wake.
+- Duplicate input prevention.
+- Automatic startup.
+- Clean installation and uninstallation.
+
+Include synthetic tests and replay tests using the supplied capture.
+
+Do not change the verified mapping while refactoring.
+
+Where physical hardware or a particular operating system is unavailable, explicitly distinguish simulated tests, compile-time validation, and actual hardware testing.
+
+Do not claim physical testing was performed unless it actually was.
+
+14. Deliverables
+
+Provide a complete, downloadable project, not just code snippets.
+
+Organize it professionally, approximately as follows:
+
+ShieldAsXbox/
+├── README.md
+├── LICENSE
+├── CHANGELOG.md
+├── docs/
+│   ├── architecture.md
+│   ├── controller-protocol.md
+│   ├── installation.md
+│   └── troubleshooting.md
+├── src/
+│   ├── core/
+│   ├── windows/
+│   ├── macos/
+│   └── linux/
+├── tests/
+│   ├── fixtures/
+│   ├── parser/
+│   └── integration/
+├── installers/
+│   ├── windows/
+│   ├── macos/
+│   └── linux/
+├── scripts/
+├── .github/
+│   └── workflows/
+└── dist/
+
+Provide:
+
+1. Complete source code.
+2. Automated build system.
+3. Automated test suite.
+4. Windows installer.
+5. macOS installer.
+6. Linux installation packages.
+7. GitHub Actions or equivalent cross-platform build workflows.
+8. Dependency and license documentation.
+9. User installation guide.
+10. Technical architecture documentation.
+11. Troubleshooting guide.
+12. Test results and known limitations.
+13. Release checksums where binaries are produced.
+
+Where your environment cannot produce platform-specific binaries, provide reproducible automated build workflows that produce those binaries on the appropriate operating systems.
+
+Do not provide placeholder executables, fake installers, or empty implementations.
+
+15. Definition of success
+
+A nontechnical user should be able to download the appropriate installer, install the product once, and thereafter simply connect their NVIDIA SHIELD controller and use it as an Xbox-compatible controller.
+
+On Windows, the ideal result in a normal controller-testing application is:
+
+- NVIDIA SHIELD Controller: not accessible.
+- Virtual Xbox Controller: accessible and fully functional.
+- No duplicate input.
+- No visible command prompt.
+- No manual intervention.
+
+Achieve the closest equivalent behavior on macOS and Linux within their supported operating system APIs and security models.
+
+16. Instructions for implementation
+
+First inspect the attached reference files and understand the existing working implementation.
+
+Research the current supported technologies for virtual gamepad creation and physical controller suppression on each platform.
+
+Select the architecture based on feasibility, security, maintainability, and compatibility.
+
+Then implement the project, run all available tests, and package the deliverables.
+
+Do not stop after presenting an architecture proposal or tutorial. I want an actual implementation that can be built, installed, maintained, and distributed.
+
+Prioritize correct functionality and reliability over decorative interfaces.
+
+The end product should feel like a professionally developed controller driver, not a collection of scripts.

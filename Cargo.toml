@@ -1,0 +1,38 @@
+[workspace]
+resolver = "2"
+members = [
+    "src/core",
+    "src/linux",
+    "src/windows",
+    "src/macos",
+    "src/app",
+    "tests",
+]
+
+[workspace.package]
+version = "1.0.2"
+edition = "2021"
+license = "MIT"
+rust-version = "1.82"
+authors = ["ShieldAsXbox contributors"]
+description = "NVIDIA SHIELD (2017, P2920) controller to Xbox-compatible virtual controller driver"
+repository = "https://github.com/yekkarneil-coder/ShieldAsXbox"
+
+[workspace.dependencies]
+shieldasxbox-core = { path = "src/core" }
+shieldasxbox-linux = { path = "src/linux" }
+shieldasxbox-windows = { path = "src/windows" }
+shieldasxbox-macos = { path = "src/macos" }
+log = "0.4"
+serde = { version = "1", features = ["derive"] }
+toml = "0.9"
+libc = "0.2"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+# Keep unwinding so a panicking controller worker is contained and cleaned up
+# (virtual pad destroyed, physical controller released) instead of aborting.
+panic = "unwind"
