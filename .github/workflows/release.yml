@@ -65,19 +65,10 @@ jobs:
     runs-on: ubuntu-latest
     container: archlinux:latest
     steps:
-      - run: pacman -Syu --noconfirm --needed base-devel git rust
+      - run: pacman -Syu --noconfirm --needed base-devel git rust sudo
       - uses: actions/checkout@v4
       - name: makepkg from this checkout
-        run: |
-          V=${{ needs.version.outputs.v }}
-          useradd -m builder
-          mkdir -p /tmp/build && cp installers/linux/arch/* /tmp/build/
-          tar --transform "s,^\.,NvidiaShieldControllerRemap-$V," --exclude=./target --exclude=./.git -czf /tmp/build/NvidiaShieldControllerRemap-$V.tar.gz .
-          cd /tmp/build
-          sed -i "s/^pkgver=.*/pkgver=$V/; s|^source=.*|source=(\"NvidiaShieldControllerRemap-\${pkgver}.tar.gz\")|" PKGBUILD
-          chown -R builder /tmp/build
-          sudo -u builder makepkg --noconfirm -f
-          mkdir -p "$GITHUB_WORKSPACE/dist" && cp *.pkg.tar.zst PKGBUILD nvidiashieldcontrollerremap.install "$GITHUB_WORKSPACE/dist/"
+        run: scripts/build-arch.sh "${{ needs.version.outputs.v }}" dist
       - uses: actions/upload-artifact@v4
         with:
           name: arch
@@ -109,13 +100,11 @@ jobs:
           [IO.File]::WriteAllBytes("$env:RUNNER_TEMP\cert.pfx", [Convert]::FromBase64String($env:WINDOWS_CERT_PFX_BASE64))
           $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Select-Object -Last 1
           & $signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /f "$env:RUNNER_TEMP\cert.pfx" /p $env:WINDOWS_CERT_PASSWORD target\x86_64-pc-windows-msvc\release\nvidiashieldcontrollerremap.exe
-      - name: Install Inno Setup
-        run: choco install innosetup --no-progress -y
       - name: Build Setup.exe
         shell: pwsh
         run: |
           $v = "${{ needs.version.outputs.v }}"
-          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DAppVersion=$v" "/DBinDir=$PWD\target\x86_64-pc-windows-msvc\release" "/DDepsDir=$PWD\build\windows-deps" installers\windows\NvidiaShieldControllerRemap.iss
+          ./scripts/build-windows-setup.ps1 -Version $v
           New-Item -ItemType Directory -Force dist | Out-Null
           Compress-Archive -Path target\x86_64-pc-windows-msvc\release\nvidiashieldcontrollerremap.exe -DestinationPath "dist\nvidiashieldcontrollerremap-$v-windows-x64-portable.zip"
       - uses: actions/upload-artifact@v4
@@ -125,7 +114,7 @@ jobs:
 
   macos:
     needs: version
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     env:
       HAS_MACOS_CERT: ${{ secrets.MACOS_CERT_P12_BASE64 != '' }}
     steps:

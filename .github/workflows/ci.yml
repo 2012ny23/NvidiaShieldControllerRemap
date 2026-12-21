@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -92,14 +92,14 @@ jobs:
     # contents, installs the package on the runner, checks that the agent answers, and
     # uninstalls it again. Unsigned build, so the virtual controller is expected to be off.
     name: macOS disk image + install/uninstall
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-apple-darwin
+          targets: aarch64-apple-darwin, x86_64-apple-darwin
       - name: Build the disk image
-        run: scripts/build-macos-dmg.sh
+        run: scripts/build-macos-dmg.sh --universal
       - name: Inspect the disk image
         run: |
           DMG=$(ls dist/macos/*.dmg)
@@ -137,26 +137,103 @@ jobs:
           test ! -e /Library/LaunchAgents/com.nvidiashieldcontrollerremap.agent.plist
           if launchctl print "gui/$(id -u)/com.nvidiashieldcontrollerremap.agent" >/dev/null 2>&1; then echo "agent still loaded"; exit 1; fi
 
-  packages-smoke:
-    name: package smoke test (deb/rpm/tarball)
+  linux-install:
+    # Installs, runs and removes the .deb and the SteamOS/generic archive on a machine with
+    # real systemd, then installs the .rpm in Fedora.
+    name: Install test (deb, archive, rpm)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - run: sudo apt-get update && sudo apt-get install -y rpm
-      - run: cargo build --release --locked -p nvidiashieldcontrollerremap
-      - run: scripts/build-deb.sh target/release/nvidiashieldcontrollerremap amd64 0.0.0-ci dist
-      - run: scripts/build-rpm.sh target/release/nvidiashieldcontrollerremap x86_64 0.0.0 dist
-      - run: scripts/build-linux-tarball.sh target/release/nvidiashieldcontrollerremap x86_64 0.0.0-ci dist
-      - name: Inspect
+        with:
+          targets: x86_64-unknown-linux-musl
+      - run: sudo apt-get update && sudo apt-get install -y rpm musl-tools
+      - run: cargo build --release --locked -p nvidiashieldcontrollerremap --target x86_64-unknown-linux-musl
+      - name: Build packages
         run: |
-          dpkg-deb --info dist/*.deb && dpkg-deb --contents dist/*.deb
-          rpm -qlp dist/*.rpm
-          tar -tzf dist/*.tar.gz
-      - name: Install and remove the .deb (no systemd in container steps is tolerated)
+          B=target/x86_64-unknown-linux-musl/release/nvidiashieldcontrollerremap
+          scripts/build-deb.sh "$B" amd64 0.0.0 dist
+          scripts/build-rpm.sh "$B" x86_64 0.0.0 dist
+          scripts/build-linux-tarball.sh "$B" x86_64 0.0.0 dist
+      - name: Ubuntu .deb - install, check the service, remove
         run: |
-          sudo apt-get install -y ./dist/nvidiashieldcontrollerremap_0.0.0-ci_amd64.deb
-          nvidiashieldcontrollerremap version
-          systemctl is-enabled nvidiashieldcontrollerremap || true
+          sudo apt-get install -y ./dist/nvidiashieldcontrollerremap_0.0.0_amd64.deb
+          sleep 3
+          systemctl is-active nvidiashieldcontrollerremap || { sudo journalctl -u nvidiashieldcontrollerremap --no-pager; exit 1; }
+          sudo nvidiashieldcontrollerremap summary | tee /tmp/summary
+          grep -q "is running" /tmp/summary
           sudo apt-get purge -y nvidiashieldcontrollerremap
+          test ! -e /usr/bin/nvidiashieldcontrollerremap
+      - name: SteamOS / generic archive - install, check the service, remove
+        run: |
+          tar -xzf dist/*.tar.gz -C /tmp
+          cd /tmp/nvidiashieldcontrollerremap-0.0.0-linux-x86_64
+          sudo ./install.sh
+          sleep 3
+          systemctl is-active nvidiashieldcontrollerremap || { sudo journalctl -u nvidiashieldcontrollerremap --no-pager; exit 1; }
+          sudo /var/lib/nvidiashieldcontrollerremap/bin/nvidiashieldcontrollerremap summary | tee /tmp/summary
+          grep -q "is running" /tmp/summary
+          sudo ./install.sh --uninstall
+          test ! -e /var/lib/nvidiashieldcontrollerremap
+      - name: Fedora .rpm - install and remove (container, no service)
+        run: |
+          docker run --rm -v "$PWD/dist:/d:ro" fedora:latest sh -ec '
+            dnf install -y /d/*.rpm
+            nvidiashieldcontrollerremap version
+            id nvidiashieldcontrollerremap
+            dnf remove -y nvidiashieldcontrollerremap
+            test ! -e /usr/bin/nvidiashieldcontrollerremap'
+
+  windows-install:
+    # Builds Setup exactly as a release does, runs it (with ViGEmBus and HidHide), checks the
+    # service, and uninstalls. No controller is attached and Windows is not restarted.
+    name: Install test (Windows Setup)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release --locked -p nvidiashieldcontrollerremap --target x86_64-pc-windows-msvc
+      - run: ./scripts/fetch-windows-deps.ps1
+      - run: ./scripts/build-windows-setup.ps1 -Version 0.0.0
+      - name: Install
+        run: |
+          $s = (Get-Item dist\*Setup*.exe).FullName
+          $p = Start-Process $s -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/LOG=$env:RUNNER_TEMP\setup.log" -PassThru
+          if (-not $p.WaitForExit(300000)) { Get-Content "$env:RUNNER_TEMP\setup.log" -Tail 60; throw 'Setup did not finish in 5 minutes' }
+          Get-Content "$env:RUNNER_TEMP\setup.log" -Tail 40
+          if ($p.ExitCode -ne 0) { throw "Setup exit code $($p.ExitCode)" }
+      - name: Check the service
+        run: |
+          Start-Sleep 5
+          Get-Service NvidiaShieldControllerRemap, ViGEmBus, HidHide | Format-Table Name, Status, StartType
+          & "$env:ProgramFiles\NvidiaShieldControllerRemap\nvidiashieldcontrollerremap.exe" status
+          $out = & "$env:ProgramFiles\NvidiaShieldControllerRemap\nvidiashieldcontrollerremap.exe" summary | Out-String
+          $out
+          if ((Get-Service NvidiaShieldControllerRemap).Status -ne 'Running') { throw 'service is not running' }
+          if ($out -notmatch 'is running') { throw 'service did not answer' }
+      - name: Uninstall
+        run: |
+          Start-Process "$env:ProgramFiles\NvidiaShieldControllerRemap\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait
+          Start-Sleep 5
+          if (Get-Service NvidiaShieldControllerRemap -ErrorAction SilentlyContinue) { throw 'service still registered' }
+          if (Test-Path "$env:ProgramFiles\NvidiaShieldControllerRemap\nvidiashieldcontrollerremap.exe") { throw 'program still installed' }
+      - name: Service log
+        if: failure()
+        run: Get-Content "$env:ProgramData\NvidiaShieldControllerRemap\logs\*.log" -Tail 80 -ErrorAction SilentlyContinue
+
+  arch-install:
+    name: Install test (Arch package)
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - run: pacman -Syu --noconfirm --needed base-devel git rust sudo
+      - uses: actions/checkout@v4
+      - run: scripts/build-arch.sh 0.0.0 dist
+      - run: |
+          pacman -U --noconfirm dist/*.pkg.tar.zst
+          nvidiashieldcontrollerremap version
+          pacman -R --noconfirm nvidiashieldcontrollerremap
           test ! -e /usr/bin/nvidiashieldcontrollerremap
