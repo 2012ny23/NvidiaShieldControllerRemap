@@ -5,7 +5,7 @@ name: Published downloads
 
 on:
   push:
-    paths: [README.md, .github/workflows/downloads.yml, scripts/dev/check_installed_linux.py]
+    paths: [README.md, .github/workflows/downloads.yml, scripts/dev/check_installed_linux.py, browser/chrome/test/e2e_chromium.py]
   release:
     types: [published]
   workflow_dispatch:

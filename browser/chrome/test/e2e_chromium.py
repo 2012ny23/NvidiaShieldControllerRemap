@@ -21,7 +21,8 @@ import threading
 from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-EXT = os.path.dirname(HERE)
+# Another copy of the extension, such as an unzipped download, can be given as an argument.
+EXT = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.dirname(HERE)
 FAKES = os.path.join(HERE, "fakes.js")
 
 PAGE = """<!DOCTYPE html><html><head><meta charset=utf-8><title>game</title></head><body>
