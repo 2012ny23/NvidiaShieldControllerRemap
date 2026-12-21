@@ -122,14 +122,6 @@ jobs:
           targets: aarch64-apple-darwin, x86_64-apple-darwin
       - name: Test
         run: cargo test --workspace --locked
-      - name: Build universal binary
-        run: |
-          cargo build --release --locked -p nvidiashieldcontrollerremap --target aarch64-apple-darwin
-          cargo build --release --locked -p nvidiashieldcontrollerremap --target x86_64-apple-darwin
-          mkdir -p build
-          lipo -create -output build/nvidiashieldcontrollerremap \
-            target/aarch64-apple-darwin/release/nvidiashieldcontrollerremap target/x86_64-apple-darwin/release/nvidiashieldcontrollerremap
-          lipo -info build/nvidiashieldcontrollerremap
       - name: Import signing material (if configured)
         if: env.HAS_MACOS_CERT == 'true'
         env:
@@ -156,11 +148,6 @@ jobs:
               --team-id "$MACOS_NOTARY_TEAM_ID" --password "$MACOS_NOTARY_PASSWORD" --keychain "$KC"
             echo "MACOS_NOTARY_PROFILE=ci-notary" >> "$GITHUB_ENV"
           fi
-      - name: Build .pkg
-        env:
-          MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
-          MACOS_INSTALLER_IDENTITY: ${{ secrets.MACOS_INSTALLER_IDENTITY }}
-        run: scripts/build-macos-pkg.sh build/nvidiashieldcontrollerremap "${{ needs.version.outputs.v }}" dist
       - name: Build .dmg (installer, status app, uninstaller)
         env:
           MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
@@ -169,7 +156,6 @@ jobs:
           scripts/build-macos-dmg.sh --universal
           mv dist/macos/*.dmg dist/
           rmdir dist/macos
-          rm -f dist/*.pkg   # the disk image contains it
       - uses: actions/upload-artifact@v4
         with:
           name: macos

@@ -36,6 +36,7 @@ AppVerName=NvidiaShieldControllerRemap {#AppVersion}
 AppPublisher=NvidiaShieldControllerRemap contributors
 AppSupportURL=https://github.com/2012ny23/NvidiaShieldControllerRemap
 DefaultDirName={autopf}\NvidiaShieldControllerRemap
+DefaultGroupName=NvidiaShieldControllerRemap
 DisableProgramGroupPage=yes
 DisableDirPage=auto
 PrivilegesRequired=admin

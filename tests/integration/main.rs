@@ -309,6 +309,11 @@ fn switching_rumble_off_by_reload_stops_the_motors() {
         h.world.rumble_requests.lock().unwrap().insert(key.into(), (0x8000, 0x8000));
         std::thread::sleep(Duration::from_millis(100));
         assert_eq!(h.world.written(key).len(), n, "{key}");
+        // Switched on again: the game's current request is played.
+        let mut cfg = Config::default();
+        cfg.rumble.enabled = true;
+        h.tx.send(Event::Reload(Box::new(cfg))).unwrap();
+        assert!(wait_until(T, || h.world.written(key).last().is_some_and(|r| !motors_off(r))), "{key}");
     }
 }
 

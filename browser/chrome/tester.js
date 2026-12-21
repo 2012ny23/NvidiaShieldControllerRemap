@@ -46,14 +46,15 @@ function frame() {
   } else {
     const mode = g.nvidiaShieldControllerRemap;
     // Chrome on Windows and Linux has its own layout for this controller, so page.js leaves it alone.
-    const builtIn = !mode && g.mapping === 'standard' && core.isShieldGamepadId(g.id);
+    // The 2015 controller (7210) has one on every system.
+    const builtIn = !mode && g.mapping === 'standard' && /Vendor:\s*0955\s+Product:\s*721[04]/i.test(g.id);
     $('badge').className = 'badge ' + (mode === 'exact' ? 'exact' : mode || builtIn ? 'chrome' : '');
     $('badge').textContent = mode === 'exact' ? 'Exact mapping' : mode ? 'Chrome layout'
-      : builtIn ? 'Works without this extension' : 'Not a SHIELD controller';
+      : builtIn ? 'Chrome\'s own layout' : 'Not a SHIELD controller';
     $('status').textContent = mode === 'exact'
       ? 'Read directly from the controller.'
       : mode ? 'Remapped from Chrome\'s own numbering. If a button is wrong, try exact mapping below.'
-        : builtIn ? 'Chrome already supports your SHIELD controller on this computer, so you can play right away.'
+        : builtIn ? 'Chrome uses its own layout for your SHIELD controller here. Home and Start may be in the wrong place on the 2017 model.'
         : 'This controller is passed through unchanged.';
     $('ids').textContent = `Games see: ${g.id}` + (raw ? ` · Chrome reports: ${raw.id}` : '');
     g.buttons.forEach((b, i) => { const el = $('b' + i); if (el) el.classList.toggle('on', b.pressed); });

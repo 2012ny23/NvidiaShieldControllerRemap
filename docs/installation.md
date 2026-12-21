@@ -49,7 +49,7 @@ and driver signature enforcement stay as they are.
 | Distribution | Command |
 |---|---|
 | Ubuntu / Debian / Pop!_OS / Mint | `sudo apt install ./nvidiashieldcontrollerremap_<ver>_amd64.deb` |
-| Fedora / openSUSE / RHEL-likes | `sudo dnf install ./nvidiashieldcontrollerremap-<ver>-1.x86_64.rpm` (`zypper install` on openSUSE) |
+| Fedora / openSUSE / RHEL-likes | `sudo dnf install ./nvidiashieldcontrollerremap-<ver>-1.x86_64.rpm` (`zypper install --allow-unsigned-rpm` on openSUSE) |
 | Arch / Manjaro / EndeavourOS | `sudo pacman -U nvidiashieldcontrollerremap-<ver>-1-x86_64.pkg.tar.zst`, or build `installers/linux/arch/PKGBUILD` with `makepkg -si` |
 | Other systemd distributions | the SteamOS tarball below |
 
@@ -115,7 +115,8 @@ the universal version.
 
 ### Install
 
-1. Open the disk image and double-click **Install NvidiaShieldControllerRemap**. It installs:
+1. Open the disk image (the .dmg on the
+   [releases page](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases)) and double-click **Install NvidiaShieldControllerRemap**. It installs:
    * the background agent in `/Library/Application Support/NvidiaShieldControllerRemap`, started at every login by
      `/Library/LaunchAgents/com.nvidiashieldcontrollerremap.agent.plist`. It runs as you, not as root;
    * **NvidiaShieldControllerRemap** in Applications. Open it to see what the agent is doing, pause or resume it,

@@ -68,9 +68,14 @@ impl RumbleState {
         None
     }
 
-    /// Whether the last report sent left a motor running.
-    pub fn is_running(&self) -> bool {
-        self.sent.is_some_and(|s| s != (0, 0))
+    /// Request that stops running motors while rumble is switched off. Remembers what the game
+    /// wants, so that rumble continues when it is switched on again.
+    pub fn suspend(&mut self) -> Option<Vec<u8>> {
+        if self.sent.is_none_or(|s| s == (0, 0)) {
+            return None;
+        }
+        self.sent = Some((0, 0));
+        Some(rumble_report(self.model, 0, 0))
     }
 
     /// Request that stops the motors, if they may be running (used on shutdown/disconnect).

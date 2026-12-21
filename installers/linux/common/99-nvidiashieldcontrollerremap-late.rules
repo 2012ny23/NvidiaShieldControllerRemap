@@ -7,5 +7,5 @@
 ACTION=="remove", GOTO="nvidiashieldcontrollerremap_late_end"
 TEST!="/run/nvidiashieldcontrollerremap/hide-physical", GOTO="nvidiashieldcontrollerremap_late_end"
 SUBSYSTEM=="hidraw", KERNELS=="????:0955:721[04].*", RUN+="/usr/bin/setfacl -b $devnode"
-SUBSYSTEM=="input", KERNEL=="event*|js*", KERNELS=="????:0955:721[04].*", RUN+="/usr/bin/setfacl -b $devnode"
+SUBSYSTEM=="input", KERNEL=="event*|js*|mouse*", KERNELS=="????:0955:721[04].*", RUN+="/usr/bin/setfacl -b $devnode"
 LABEL="nvidiashieldcontrollerremap_late_end"
