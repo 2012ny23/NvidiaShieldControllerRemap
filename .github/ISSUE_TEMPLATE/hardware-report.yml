@@ -2,31 +2,43 @@ name: Hardware report
 description: Tell us whether it works with your real controller
 title: "[Hardware] "
 body:
+  - type: markdown
+    attributes:
+      value: Thank you for trying it. Short answers are fine, and "it works" is just as useful as "it doesn't".
+  - type: dropdown
+    id: controller
+    attributes:
+      label: Which controller?
+      description: On the 2017 controller you slide a finger along a strip to change the volume. The 2015 one has volume buttons.
+      options: ["2017", "2015", I don't know]
+    validations: { required: true }
   - type: dropdown
     id: part
     attributes:
-      label: Part
+      label: What did you install?
       options: [Linux / SteamOS, Windows, macOS app, Chrome extension]
     validations: { required: true }
   - type: dropdown
     id: connection
     attributes:
-      label: Connection
+      label: How is the controller connected?
       options: [USB, Bluetooth]
     validations: { required: true }
   - type: input
     id: system
     attributes:
-      label: System and browser version
+      label: Your system, and your browser if you use the extension
+      placeholder: "For example: Windows 11, or macOS 15 with Chrome"
     validations: { required: true }
   - type: textarea
     id: result
     attributes:
       label: What worked and what did not
+      placeholder: "For example: the sticks and A, B, X, Y work, but the left trigger does nothing"
     validations: { required: true }
   - type: textarea
     id: diagnose
     attributes:
-      label: Output of `nvidiashieldcontrollerremap diagnose 30`, or the extension's tester page
-      description: Remove the controller's serial number or Bluetooth address if one is shown.
+      label: "Optional: output of `nvidiashieldcontrollerremap diagnose 30`, or the extension's tester page"
+      description: How to run it is explained in docs/troubleshooting.md. Leave this empty if you are not sure. Remove the controller's serial number or Bluetooth address if one is shown.
       render: text

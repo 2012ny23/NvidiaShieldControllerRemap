@@ -1,172 +1,202 @@
+<p align="center"><img src="docs/images/banner.svg" width="800" alt="A SHIELD controller on the left, an arrow, and an Xbox-style controller on the right: your SHIELD controller becomes what your games see."></p>
+
 # NvidiaShieldControllerRemap (beta)
+
+**Play games with your NVIDIA SHIELD controller. This free program makes it look like an Xbox 360
+controller, which most games understand.**
 
 [![CI](https://github.com/2012ny23/NvidiaShieldControllerRemap/actions/workflows/ci.yml/badge.svg)](https://github.com/2012ny23/NvidiaShieldControllerRemap/actions/workflows/ci.yml)
 ![Status: beta](https://img.shields.io/badge/status-beta-orange)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-Use an **NVIDIA SHIELD controller (2017, model P2920)** as an Xbox-style controller. Install it once,
-connect the controller, and games see an Xbox 360 controller. No telemetry and no custom kernel
-modules.
-
 > [!WARNING]
 > **This is beta software.** Nobody has yet confirmed the buttons with a real controller on any
-> system. See [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+> system. It may not work for you. See [known issues](KNOWN_ISSUES.md).
+
+**Jump to:** [Download](#download-and-install) · [Windows](#windows-10--11) · [Mac](#mac) ·
+[Steam Deck](#steam-deck) · [Linux](#linux) · [Does it work?](#how-do-i-know-it-works) ·
+[Fix a problem](#it-doesnt-work) · [Remove it](#how-do-i-remove-it)
+
+## Which controller do I have?
+
+Look at how you change the volume on the controller:
+
+| Volume control | Your controller | How to connect it |
+|---|---|---|
+| A smooth strip that you slide a finger along | **2017** | USB cable or Bluetooth |
+| Buttons that you press | **2015** | USB cable only |
+
+On the 2015 controller, the touchpad and the volume buttons do nothing while this program is
+running. Support for it is new and has never been tried with a real controller.
 
 ## Download and install
 
-| System | Download | How good is it? | How tested is it? |
+Find your computer in this table and download that one file.
+
+| Your computer | Download this | How good is it? | How tested is it? |
 |---|---|---|---|
-| **Linux: Ubuntu, Debian, Mint** | [**.deb**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.3/nvidiashieldcontrollerremap_1.0.3_amd64.deb) ([ARM](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.3/nvidiashieldcontrollerremap_1.0.3_arm64.deb)) | 🟢 Should work fully | Installed, run and removed; simulated controller works through the real Linux kernel |
-| **Linux: Fedora, openSUSE** | [**.rpm**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.3/nvidiashieldcontrollerremap-1.0.3-1.x86_64.rpm) ([ARM](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.3/nvidiashieldcontrollerremap-1.0.3-1.aarch64.rpm)) | 🟢 Should work fully | Same program; package installed and removed on Fedora only |
-| **Linux: Arch, Manjaro** | [**.pkg.tar.zst**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.3/nvidiashieldcontrollerremap-1.0.3-1-x86_64.pkg.tar.zst) | 🟢 Should work fully | Same program; package installed and removed on Arch |
-| **SteamOS (Steam Deck), other Linux** | [**.tar.gz**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.3/nvidiashieldcontrollerremap-1.0.3-linux-x86_64.tar.gz) | 🟡 Should work | Installed, run and removed on Ubuntu; never on a Steam Deck |
-| **Windows 10 / 11** | [**Setup.exe**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.3/NvidiaShieldControllerRemap-Setup-1.0.3-x64.exe) | 🟡 Should work | Setup, drivers and service run on Windows; no controller tried, not even a simulated one |
-| **Browser: Chrome, Edge, Brave, Arc** | [**.zip**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.3/NvidiaShieldControllerRemap-Chrome-1.0.3.zip) | 🟡 Web games only | Simulated controller works in Chromium; not tried in the other browsers |
-| **macOS 11+** | [**.dmg**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.3/NvidiaShieldControllerRemap-1.0.3-macOS-Universal.dmg) | 🔴 **Does not remap** | Installs and runs, but Apple blocks the virtual controller. **Use the browser extension instead** |
+| **Windows 10 or 11** | [**Setup.exe**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.3/NvidiaShieldControllerRemap-Setup-1.0.3-x64.exe) | 🟡 Should work | Installs and runs; never tried with any controller |
+| **Mac** (games in a browser only) | [**Chrome extension (.zip)**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.3/NvidiaShieldControllerRemap-Chrome-1.0.3.zip) | 🟡 Web games only | Tried with a simulated controller, not on a Mac |
+| **Steam Deck** | [**.tar.gz**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.3/nvidiashieldcontrollerremap-1.0.3-linux-x86_64.tar.gz) | 🟡 Should work | Installed and removed on Ubuntu; never on a Steam Deck |
+| **Linux: Ubuntu, Debian, Mint** | [**.deb**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.3/nvidiashieldcontrollerremap_1.0.3_amd64.deb) | 🟢 Should work fully | Installed and removed; works with a simulated controller |
+| **Linux: Fedora, openSUSE** | [**.rpm**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.3/nvidiashieldcontrollerremap-1.0.3-1.x86_64.rpm) | 🟢 Should work fully | Same program; installed and removed on Fedora only |
+| **Linux: Arch, Manjaro** | [**.pkg.tar.zst**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.3/nvidiashieldcontrollerremap-1.0.3-1-x86_64.pkg.tar.zst) | 🟢 Should work fully | Same program; installed and removed on Arch |
 
-🟢 all features expected to work, best tested · 🟡 expected to work, with gaps in testing ·
-🔴 main feature does not work. "ARM" packages are built but not install-tested.
+🟢 All features should work, and it is the best tested. 🟡 It should work, but there are gaps in
+testing or features.
 
-**Safari** is not supported. **Firefox**'s source code already includes a layout for this controller, so try it
-without any download (not tested).
+### Windows 10 / 11
 
-<details><summary><b>Ubuntu, Debian, Mint</b></summary>
+1. Recommended: click Start, type **Create a restore point**, open it and click **Create**. This lets
+   you undo the installation if something goes wrong.
+2. Download [**Setup.exe**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.3/NvidiaShieldControllerRemap-Setup-1.0.3-x64.exe) and double-click it.
+3. Windows may show a blue "Windows protected your PC" window, because the file is not signed. Click
+   **More info**, then **Run anyway**.
+4. Click **Yes** when Windows asks for permission, then follow the steps in the Setup window. It also
+   installs two drivers that this program needs, ViGEmBus and HidHide.
+5. Restart your computer if Setup asks you to.
+6. [Connect your controller](#connect-your-controller).
 
-In the folder you downloaded to:
+### Mac
 
-```sh
-sudo apt install ./nvidiashieldcontrollerremap_1.0.3_amd64.deb
-```
-Remove: `sudo apt remove nvidiashieldcontrollerremap`
-</details>
+**2017 controller:** use the browser extension. It works in web games and in cloud gaming sites that
+support controllers, not in games installed on your Mac.
 
-<details><summary><b>Fedora, openSUSE</b></summary>
+1. Download the [**Chrome extension**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.3/NvidiaShieldControllerRemap-Chrome-1.0.3.zip). If you see a
+   .zip file in Downloads, double-click it to get a folder. Keep that folder: the extension stops
+   working if you delete it.
+2. Open Chrome, type `chrome://extensions` in the address bar and press Return.
+3. Turn on **Developer mode** in the top right corner.
+4. Click **Load unpacked** and choose the folder. It is the one with `manifest.json` in it.
+5. [Connect your controller](#connect-your-controller), open your game and press any button.
+6. If a small **Use exact mapping** prompt appears, click it and choose *NVIDIA Controller v01.04*.
 
-```sh
-sudo dnf install ./nvidiashieldcontrollerremap-1.0.3-1.x86_64.rpm      # Fedora
-sudo zypper install --allow-unsigned-rpm ./nvidiashieldcontrollerremap-1.0.3-1.x86_64.rpm   # openSUSE
-```
-Remove: `sudo dnf remove nvidiashieldcontrollerremap` (or `zypper remove`)
-</details>
+This also works in Edge, Brave and Arc, but has not been tried there. Safari is not supported.
 
-<details><summary><b>Arch, Manjaro</b></summary>
+**2015 controller:** you don't need a download for web games. Chrome already knows this controller.
 
-```sh
-sudo pacman -U ./nvidiashieldcontrollerremap-1.0.3-1-x86_64.pkg.tar.zst
-```
-Remove: `sudo pacman -R nvidiashieldcontrollerremap`
-</details>
+> [!NOTE]
+> 🔴 There is also a [Mac app](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.3/NvidiaShieldControllerRemap-1.0.3-macOS-Universal.dmg), but it
+> **does not remap the controller**, because Apple blocks it. It is only useful for testing.
+> [Why, and how to install it](docs/installation.md#macos).
 
-<details><summary><b>SteamOS (Steam Deck), other Linux</b></summary>
+### Steam Deck
 
-In Desktop Mode, open Konsole. If you never set a password, run `passwd` first.
+1. Hold the power button and choose **Switch to Desktop**.
+2. Download the [**.tar.gz file**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.3/nvidiashieldcontrollerremap-1.0.3-linux-x86_64.tar.gz).
+3. Open **Konsole** from the application menu. If you never set a password on your Deck, type
+   `passwd`, press Enter and choose one. Nothing appears on the screen while you type a password.
+4. Copy these lines into Konsole and press Enter:
 
-```sh
-cd ~/Downloads
-tar -xzf nvidiashieldcontrollerremap-1.0.3-linux-x86_64.tar.gz
-cd nvidiashieldcontrollerremap-1.0.3-linux-x86_64
-sudo ./install.sh
-```
-Remove: `sudo ./install.sh --uninstall`
-</details>
+   ```sh
+   cd ~/Downloads
+   tar -xzf nvidiashieldcontrollerremap-1.0.3-linux-x86_64.tar.gz
+   cd nvidiashieldcontrollerremap-1.0.3-linux-x86_64
+   sudo ./install.sh
+   ```
+5. [Connect your controller](#connect-your-controller) and go back to Gaming Mode.
 
-<details><summary><b>Windows 10 / 11</b></summary>
+The same file and steps work on other Linux systems that use systemd.
 
-1. Create a restore point, since this has not been tried with a real controller.
-2. Run the Setup file. It is not signed, so SmartScreen may warn: **More info → Run anyway**.
-3. Restart Windows if asked. The first install adds the ViGEmBus and HidHide drivers.
+### Linux
 
-Remove: Settings → Apps. ViGEmBus and HidHide stay, and can be removed there too.
-</details>
+1. Download the file for your system from the [table](#download-and-install).
+2. Open a terminal and type `cd ~/Downloads`.
+3. Copy the line for your system, press Enter and type your password. Nothing appears on the screen
+   while you type it.
 
-<details><summary><b>Chrome, Edge, Brave, Arc</b></summary>
+   ```sh
+   # Ubuntu, Debian, Mint
+   sudo apt install ./nvidiashieldcontrollerremap_1.0.3_amd64.deb
 
-1. Unzip the file and keep the folder.
-2. Open `chrome://extensions` and turn on **Developer mode**.
-3. Click **Load unpacked** and choose the unzipped folder (the one with `manifest.json` in it).
-4. Click the extension's icon → **Open controller tester**, and press some buttons.
+   # Fedora
+   sudo dnf install ./nvidiashieldcontrollerremap-1.0.3-1.x86_64.rpm
 
-Remove: click **Remove** on the same page. It is free; no store account is needed.
-</details>
+   # openSUSE
+   sudo zypper install --allow-unsigned-rpm ./nvidiashieldcontrollerremap-1.0.3-1.x86_64.rpm
 
-<details><summary><b>macOS</b></summary>
+   # Arch, Manjaro
+   sudo pacman -U ./nvidiashieldcontrollerremap-1.0.3-1-x86_64.pkg.tar.zst
+   ```
+4. [Connect your controller](#connect-your-controller).
 
-Only useful for testing: it detects the controller but cannot remap it ([why](#macos-note)).
+For a computer with an ARM processor, download the ARM [.deb](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.3/nvidiashieldcontrollerremap_1.0.3_arm64.deb)
+or [.rpm](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.3/nvidiashieldcontrollerremap-1.0.3-1.aarch64.rpm) and use its name in the command. These
+are built but have never been installed.
 
-1. Open the disk image and double-click **Install NvidiaShieldControllerRemap**.
-2. It is not signed by Apple, so macOS blocks it the first time. Open **System Settings →
-   Privacy & Security** and click **Open Anyway**.
+### Connect your controller
 
-Remove: **Uninstall NvidiaShieldControllerRemap** in the disk image.
-</details>
+* **USB:** plug the controller into your computer. Use a cable that can carry data, because some
+  cables only charge.
+* **Bluetooth (2017 only):** hold the NVIDIA button on the controller for 3 seconds, then choose the
+  controller in your computer's Bluetooth settings.
 
-Then connect the controller by USB or Bluetooth. To check the installed program, run
-`nvidiashieldcontrollerremap summary` (with `sudo` on Linux). More: [installation](docs/installation.md),
-[troubleshooting](docs/troubleshooting.md), [all files and checksums](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases).
+The Windows and Linux program starts by itself every time you turn on your computer.
 
-## What you get
+## How do I know it works?
 
-| | Windows | Linux / SteamOS | macOS |
+* **Windows:** hold the Windows key and press **R**, type `joy.cpl` and press Enter. The list should
+  show **Xbox 360 Controller for Windows**. Click it, click **Properties** and press some buttons.
+* **Browser extension:** click the puzzle piece in Chrome, then **NvidiaShieldControllerRemap** →
+  **Open controller tester**, and press some buttons.
+* **Linux:** run `sudo nvidiashieldcontrollerremap summary` in a terminal. It should say "working as
+  Xbox controller 1".
+* **Steam Deck:** run `sudo /var/lib/nvidiashieldcontrollerremap/bin/nvidiashieldcontrollerremap summary`
+  in Konsole. It should say the same.
+
+**Please [tell us the result](https://github.com/2012ny23/NvidiaShieldControllerRemap/issues/new/choose),
+good or bad.** Reports from people with a real controller are what this project needs most.
+
+## It doesn't work
+
+Try these in order:
+
+1. **Restart your computer.** On Windows this is needed after the first install.
+2. **Try another USB cable or port.** With the 2017 controller over Bluetooth, remove it from your
+   Bluetooth settings and connect it again.
+3. **Close the game (and Steam) and open it again** while the controller is connected.
+4. **In a browser, reload the game's page and press a button.** Chrome shows a controller to a game
+   only after you press something.
+5. **If a game sees two controllers, or none at all after you installed this on Windows,** restart
+   once more. If that doesn't help, [remove the program](#how-do-i-remove-it), which gives the
+   controller back to Windows.
+
+Still stuck? See [troubleshooting](docs/troubleshooting.md), or
+[report the problem](https://github.com/2012ny23/NvidiaShieldControllerRemap/issues/new/choose).
+
+## How do I remove it?
+
+* **Windows:** open **Settings → Apps**, find **NvidiaShieldControllerRemap** and click **Uninstall**. The ViGEmBus
+  and HidHide drivers stay, because other programs may use them. You can uninstall them in the same list.
+* **Browser extension:** open `chrome://extensions`, click **Remove**, then delete the folder.
+* **Mac app:** open the disk image again and double-click **Uninstall NvidiaShieldControllerRemap**.
+* **Steam Deck:** open Konsole in the folder you installed from and run `sudo ./install.sh --uninstall`.
+* **Ubuntu, Debian, Mint:** `sudo apt remove nvidiashieldcontrollerremap`
+* **Fedora:** `sudo dnf remove nvidiashieldcontrollerremap`
+* **openSUSE:** `sudo zypper remove nvidiashieldcontrollerremap`
+* **Arch, Manjaro:** `sudo pacman -R nvidiashieldcontrollerremap`
+
+## Technical details
+
+You don't need any of this to use the program. It has no telemetry and no kernel modules of its own.
+
+Features on each system, settings and the Xbox 360 versus Xbox One question are in
+[installation](docs/installation.md#features-on-each-system). Checksums are on the
+[releases page](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases). **Firefox**'s source code
+already includes a layout for the 2017 controller, so try it without any download (not tested).
+
+<details><summary><b>Supported controllers and button mapping</b></summary>
+
+| Controller | USB ID | Name it reports | Connection |
 |---|---|---|---|
-| Virtual controller | Xbox 360 controller via **ViGEmBus** (XInput, Windows.Gaming.Input, DirectInput) | Xbox 360 pad via **uinput**, identical to the kernel `xpad` driver (SDL, Steam, Proton/Wine, native games) | HID game pad with the Xbox 360 report layout via **IOHIDUserDevice**, **only with Apple's restricted entitlement** |
-| Physical controller hidden | **HidHide** (only the SHIELD controller's own entries; the service whitelists its exact installed path itself) | udev hands the nodes to the service user only, clears joystick classification before `70-uaccess`, plus `EVIOCGRAB` and an ACL watchdog | Exclusive access (`kIOHIDOptionsTypeSeizeDevice`) |
-| Starts automatically | Windows service (automatic, crash recovery) | systemd service (sandboxed, unprivileged user) | launchd LaunchAgent (per user, no root); **NvidiaShieldControllerRemap** status app in Applications |
-| Hot-plug, reconnect, USB + Bluetooth | ✔ | ✔ | ✔ |
-| Sleep / wake recovery | ✔ (service power events) | ✔ | ✔ |
-| Several controllers at once | ✔ independent virtual controllers | ✔ | ✔ |
-| Rumble | opt-in, experimental | opt-in, experimental | not supported (see protocol notes) |
-| Battery level | experimental, status output only | experimental, status output only | — |
-| Pause / resume | ✔ (controller returned to apps) | ✔ remapping; returning the controller needs `systemctl stop` | ✔ |
-| Settings | `config.toml`: deadzones, trigger profiles and curves, optional auto-centre | same | same |
-
-**Not included (future work):** a system-tray / menu-bar UI (macOS has a simple status app), verified battery reporting to
-games, and an Xbox One (rather than Xbox 360) virtual identity on Windows. See
-[CHANGELOG.md](CHANGELOG.md).
-
-### Xbox 360 vs Xbox One
-
-On Windows the only signed, redistributable virtual XInput bus is ViGEmBus, and it emulates an
-**Xbox 360** controller. It cannot emulate an Xbox One controller. To games using XInput or
-Windows.Gaming.Input this makes no practical difference: same buttons, same axes, same two rumble
-motors. XInput does not expose Xbox One impulse triggers anyway. NvidiaShieldControllerRemap never presents
-itself as Xbox One hardware.
-
-### macOS note
-
-**On a stock Mac, the virtual Xbox controller is off unless the build carries an entitlement that
-only Apple can grant.** macOS only lets an app create a virtual HID controller if it is signed
-with **`com.apple.developer.hid.virtual.device`**. Getting it requires a paid Apple Developer
-Program membership and Apple's approval of a capability request. Running as root does not help:
-the kernel checks the entitlement itself (`IOHIDResourceDeviceUserClient::initWithTask` in
-Apple's IOHIDFamily source).
-
-* **Without the entitlement** (any build you make yourself without Apple's approval), NvidiaShieldControllerRemap
-  lists the SHIELD controller as "connected, left untouched" and does not touch it. Games built on
-  SDL 2.26+ support the SHIELD controller directly.
-* **With the entitlement**, the virtual pad is built to be accepted by SDL as an Xbox 360
-  controller (same identity as Steam's own virtual gamepad on macOS; checked against SDL's source,
-  not yet run with an entitled build). macOS marks it as a virtual device, and Apple's Game Controller framework ignores virtual
-  devices, so games that use only that framework still won't see it.
-
-Details and the signing steps: [docs/installation.md](docs/installation.md#macos).
-
-### Web browsers
-
-For web games and cloud gaming in the browser, the remap can happen inside the browser. That
-needs no driver, no hiding and no Apple approval. Chrome on macOS has no button layout for the
-2017 SHIELD controller (it has one on Windows and Linux), so pages get a "non-standard" gamepad.
-**NvidiaShieldControllerRemap for Chrome** (`browser/chrome`) replaces it in every page with a standard
-Xbox-style gamepad. With one click per site it reads the controller directly (WebHID) and
-applies the v4 mapping. Safari and Firefox are not covered. Details:
-[browser/chrome/README.md](browser/chrome/README.md).
-
-## The mapping
+| 2017, model P2920 | 0955:7214 | NVIDIA Controller v01.04 | USB, Bluetooth |
+| 2015 | 0955:7210 | NVIDIA Controller v01.03 | USB |
 
 The mapping is the "range-fixed v4" mapping from the original specification, which describes it as
 hardware-verified. This program has not reconfirmed that on hardware. It is implemented once in
 `src/core` and shared by all platforms:
 
-| Xbox | Source | | Xbox | Source |
+| Xbox | Source (2017 controller) | | Xbox | Source (2017 controller) |
 |---|---|---|---|---|
 | A / B / X / Y | byte 3 bits 0x01/0x02/0x04/0x08 | | Left stick X / Y | bytes 9–10 / 11–12, u16, Y inverted |
 | LB / RB | byte 3 0x10 / 0x20 | | Right stick X / Y | bytes 13–14 / 15–16, u16, Y inverted |
@@ -179,30 +209,26 @@ cannot happen. The default trigger profile uses the full 0–65535 range. The pr
 (deadzone 250, full-scale 8000, curve 0.65) are available as `profile = "legacy-v4"`. Full
 details: [docs/controller-protocol.md](docs/controller-protocol.md).
 
-## How it was verified
+The 2015 controller sends its data in a different order. Its layout comes from SDL's driver and
+Syniurge's ShieldControllerWinDriver, which agree. It ends up on the same Xbox buttons.
+</details>
 
-Honest status, see [docs/test-results.md](docs/test-results.md):
+<details><summary><b>How it was tested</b></summary>
 
-* **Automated tests: 125 run and pass** on Linux, both as a normal build and as a static musl
-  build. They cover every button, all button pairs, every D-pad direction, both sticks, all
-  65 536 trigger values with monotonicity, the 32767/32768 boundary, malformed, truncated and
-  random input, report 0x03, and a replay of a synthetic capture whose expected values come from
-  an *independent* Python implementation of the spec. The device lifecycle is tested end to end
-  against a simulated OS backend: disconnect and reconnect, worker crash and recovery, virtual-pad
-  failure, pause, sleep/wake, several controllers, rumble and configuration reload. A script also
-  checks the spec's mapping tables against the code: 26/26 entries match.
-* **Real-kernel Linux tests** (uinput round-trip; a software SHIELD controller via uhid driven
-  through the real daemon, including rumble) pass in GitHub Actions.
-* **Install tests in GitHub Actions**, on every change: the `.deb` and the SteamOS archive (Ubuntu with
-  systemd), the Windows Setup with its drivers and service, and the macOS disk image are installed,
-  checked and removed. The `.rpm` (Fedora) and Arch package are installed and removed in containers,
-  without starting the service. No controller is attached in these tests.
-* **Input from a physical SHIELD controller is unconfirmed.** On one Mac (Apple M4), version 1.0.0
-  installed, ran and detected the controller over Bluetooth, but no button data was captured. The mapping comes from the specification's
-  verified tables; the reference bundle (v4 script and raw capture) was not supplied. When
-  `tests/fixtures/raw_hid_debug_capture.txt` is added, it is replayed automatically.
+* **Automated tests** cover every button and button pair, the D-pad, both sticks, all 65 536 trigger
+  values, damaged input, disconnecting, crashes, pause and sleep. The expected values come from an
+  independent implementation of the specification.
+* **Real Linux kernel:** a simulated controller drives the real program, including rumble.
+* **Install tests:** each package in the download table is installed, checked and removed
+  automatically on every change, except the ARM packages and the browser extension. The extension is
+  tested in Chromium with a simulated controller.
+* **A real controller** has only been detected, over Bluetooth on one Mac. Its buttons were never
+  recorded, so the mapping is unconfirmed on hardware.
 
-## Building from source
+Full results: [docs/test-results.md](docs/test-results.md).
+</details>
+
+<details><summary><b>Building from source</b></summary>
 
 ```sh
 cargo test --workspace            # all tests
@@ -211,6 +237,7 @@ cargo build --release -p nvidiashieldcontrollerremap
 
 Packaging scripts are in `scripts/`; CI and release workflows are in `.github/workflows/`. See
 [docs/architecture.md](docs/architecture.md) for the code layout.
+</details>
 
 ## Documentation
 
@@ -219,6 +246,12 @@ Packaging scripts are in `scripts/`; CI and release workflows are in `.github/wo
 [Architecture](docs/architecture.md) · [Controller protocol](docs/controller-protocol.md) ·
 [Test results](docs/test-results.md) · [Dependencies](docs/dependencies.md) ·
 [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
+
+## Credits
+
+The facts about the 2015 controller come from [SDL](https://github.com/libsdl-org/SDL) and from
+[ShieldControllerWinDriver](https://github.com/Syniurge/ShieldControllerWinDriver) by Syniurge.
+Thank you.
 
 ## Trademarks
 

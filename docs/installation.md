@@ -1,8 +1,12 @@
 # Installation
 
+This page has the full details. For short step-by-step instructions, see the
+[main page](https://github.com/2012ny23/NvidiaShieldControllerRemap#download-and-install).
+
 You install NvidiaShieldControllerRemap once. It then starts automatically at every boot or login, and nothing
-needs to be run by hand. Once it is installed, connect the SHIELD controller over USB, or pair it
-over Bluetooth in your system's Bluetooth settings.
+needs to be run by hand. Once it is installed, connect the SHIELD controller over USB, or pair the
+2017 controller over Bluetooth in your system's Bluetooth settings. The 2015 controller is supported
+over USB only, and has never been tried with a real controller.
 
 ## Windows 10 / 11 (x64)
 
@@ -26,6 +30,9 @@ shows the physical controller, which is expected.
 HidHide entries NvidiaShieldControllerRemap created (and nothing else), and `%ProgramData%\NvidiaShieldControllerRemap`.
 ViGEmBus and HidHide stay installed because other tools may use them. If you want them gone too,
 uninstall them separately in Settings → Apps.
+
+Setup does not add the program to your `PATH`. To run a command, open Command Prompt and use the
+full path: `"C:\Program Files\NvidiaShieldControllerRemap\nvidiashieldcontrollerremap.exe" summary`.
 
 Unattended install: `NvidiaShieldControllerRemap-Setup-<ver>-x64.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART`.
 
@@ -57,7 +64,7 @@ The package:
 
 The binary is statically linked (musl), so the same build runs on every distribution.
 
-**About `hid_nvidia_shield`.** Linux 6.6 added a driver for this controller. That driver does not
+**About `hid_nvidia_shield`.** Linux 6.6 added a driver for the 2017 controller. That driver does not
 create the raw HID node that NvidiaShieldControllerRemap reads, so the package keeps it from loading, and the
 service unloads it if it has already claimed a controller. Removing the package removes the
 blacklist again. While NvidiaShieldControllerRemap is installed, rumble and battery come from NvidiaShieldControllerRemap
@@ -80,6 +87,9 @@ root.
    sudo ./install.sh
    ```
 4. Return to Gaming Mode. Steam Input sees an "Xbox 360 Controller".
+
+The program is not in your `PATH`. To run a command, use the full path:
+`sudo /var/lib/nvidiashieldcontrollerremap/bin/nvidiashieldcontrollerremap summary`.
 
 Uninstall with `sudo ./install.sh --uninstall`. If a major SteamOS update ever removes the
 service, run the installer again; your configuration in `/etc/nvidiashieldcontrollerremap` is kept.
@@ -170,7 +180,8 @@ Even with the entitlement, these limits apply:
 ## Chrome, Edge, Brave, Arc (web games on macOS)
 
 `NvidiaShieldControllerRemap-Chrome-<ver>.zip` (built by `scripts/build-chrome-extension.sh`) is a browser
-extension. It works on its own, without the program above.
+extension for the 2017 controller. It works on its own, without the program above. The 2015 controller
+does not need it: Chrome has a built-in layout for that one on Windows, macOS and Linux.
 
 1. Unzip it and keep the folder.
 2. `chrome://extensions` (or `edge://`, `brave://`, Arc: `arc://extensions`) → turn on
@@ -193,3 +204,30 @@ deadzones, trigger response or rumble, edit:
 
 Then run `nvidiashieldcontrollerremap reload`. To validate a file first, use `nvidiashieldcontrollerremap check-config <file>`.
 Print the documented defaults with `nvidiashieldcontrollerremap print-default-config`.
+
+## Features on each system
+
+| | Windows | Linux / SteamOS | macOS |
+|---|---|---|---|
+| Virtual controller | Xbox 360 controller via **ViGEmBus** (XInput, Windows.Gaming.Input, DirectInput) | Xbox 360 pad via **uinput**, identical to the kernel `xpad` driver (SDL, Steam, Proton/Wine, native games) | HID game pad with the Xbox 360 report layout via **IOHIDUserDevice**, **only with Apple's restricted entitlement** |
+| Physical controller hidden | **HidHide** (only the SHIELD controller's own entries; the service whitelists its exact installed path itself) | udev hands the nodes to the service user only, clears joystick classification before `70-uaccess`, plus `EVIOCGRAB` and an ACL watchdog | Exclusive access (`kIOHIDOptionsTypeSeizeDevice`) |
+| Starts automatically | Windows service (automatic, crash recovery) | systemd service (sandboxed, unprivileged user) | launchd LaunchAgent (per user, no root); **NvidiaShieldControllerRemap** status app in Applications |
+| Hot-plug, reconnect, USB + Bluetooth | ✔ | ✔ | ✔ |
+| Sleep / wake recovery | ✔ (service power events) | ✔ | ✔ |
+| Several controllers at once | ✔ independent virtual controllers | ✔ | ✔ |
+| Rumble | opt-in, experimental | opt-in, experimental | not supported (see protocol notes) |
+| Battery level | experimental, status output only | experimental, status output only | — |
+| Pause / resume | ✔ (controller returned to apps) | ✔ remapping; returning the controller needs `systemctl stop` | ✔ |
+| Settings | `config.toml`: deadzones, trigger profiles and curves, optional auto-centre | same | same |
+
+**Not included (future work):** a system-tray / menu-bar UI (macOS has a simple status app), verified battery reporting to
+games, and an Xbox One (rather than Xbox 360) virtual identity on Windows. See
+[CHANGELOG.md](../CHANGELOG.md).
+
+### Xbox 360 vs Xbox One
+
+On Windows the only signed, redistributable virtual XInput bus is ViGEmBus, and it emulates an
+**Xbox 360** controller. It cannot emulate an Xbox One controller. To games using XInput or
+Windows.Gaming.Input this makes no practical difference: same buttons, same axes, same two rumble
+motors. XInput does not expose Xbox One impulse triggers anyway. NvidiaShieldControllerRemap never presents
+itself as Xbox One hardware.

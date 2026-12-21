@@ -5,6 +5,9 @@ in web games: browser games, and cloud gaming sites that use the browser's Gamep
 Chrome, Edge, Brave, Arc and other Chromium browsers (version 111 or newer). Made for macOS,
 where Chrome has no button layout for this controller.
 
+The 2015 SHIELD controller does not need this extension. Chrome has a built-in layout for it on
+Windows, macOS and Linux, and the extension leaves it unchanged.
+
 ## Why it's needed
 
 Chrome on macOS recognises the 2017 SHIELD controller, but has no button layout for it there
@@ -15,13 +18,16 @@ controller isn't hidden from anything else.
 
 ## Install
 
-1. Unzip `NvidiaShieldControllerRemap-Chrome-<version>.zip`. You get a folder of the same name.
-2. Open `chrome://extensions` (Edge: `edge://extensions`, Brave: `brave://extensions`).
-3. Turn on **Developer mode** (top right), click **Load unpacked**, and choose the folder.
+1. Unzip `NvidiaShieldControllerRemap-Chrome-<version>.zip`. On a Mac, double-click it. On Windows,
+   right-click it and choose **Extract All**. You get a folder of the same name.
+2. Type this in the address bar and press Enter: `chrome://extensions` (Edge: `edge://extensions`, Brave: `brave://extensions`).
+3. Turn on **Developer mode** (top right), click **Load unpacked**, and choose the folder with
+   `manifest.json` in it.
 4. Optional: pin NvidiaShieldControllerRemap from the puzzle-piece menu.
 
 Keep the folder: Chrome loads the extension from it. To update, replace the folder's
-contents and click the reload arrow on the extension's card.
+contents and click the reload arrow on the extension's card. To remove it, click **Remove** on the
+same page, then delete the folder.
 
 ## Use
 

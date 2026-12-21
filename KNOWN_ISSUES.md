@@ -41,6 +41,10 @@ uninstall apps have not been opened by a person, and the image has not been trie
 The SteamOS archive is tested on Ubuntu, and the `.rpm` on Fedora only. ARM packages are built but
 never installed.
 
+### 9. The 2015 controller has never been tried
+Support for the 2015 SHIELD controller (0955:7210, USB) is based on facts published by SDL and by
+Syniurge's ShieldControllerWinDriver. It has only been tested with simulated data.
+
 ## Limitations
 
 - **Windows:** depends on ViGEmBus, which is end-of-life and gets no security fixes. Games see an
@@ -48,9 +52,11 @@ never installed.
 - **Linux:** `pause` keeps the controller reserved. Stop the service to hand it back.
 - **Rumble and battery** are experimental and off by default. Rumble is not supported on macOS.
 - **Unsigned builds:** Windows and macOS will show security warnings.
-- **Only the 2017 SHIELD controller** (0955:7214) is supported, not the 2015 model.
+- **2015 controller:** USB only. The touchpad and the volume buttons do nothing while it is remapped.
+- **Chrome extension:** for the 2017 controller only. Chrome has a built-in layout for the 2015 one.
+- **Other NVIDIA controllers** are not supported. Only 0955:7214 (2017) and 0955:7210 (2015) are.
 
 ## Help fix these
 
 The most useful thing you can send is the output of `nvidiashieldcontrollerremap diagnose 30` while pressing every
-button. Use the [hardware report form](https://github.com/2012ny23/NvidiaShieldControllerRemap/issues/new/choose).
+button ([how to run it](docs/troubleshooting.md)). Use the [hardware report form](https://github.com/2012ny23/NvidiaShieldControllerRemap/issues/new/choose).
