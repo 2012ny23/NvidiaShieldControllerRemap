@@ -1,6 +1,6 @@
 [package]
-name = "shieldasxbox-linux"
-description = "ShieldAsXbox Linux backend: hidraw input, uinput virtual Xbox 360 pad, udev/systemd integration"
+name = "nvidiashieldcontrollerremap-linux"
+description = "NvidiaShieldControllerRemap Linux backend: hidraw input, uinput virtual Xbox 360 pad, udev/systemd integration"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,10 +8,10 @@ rust-version.workspace = true
 authors.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]
-shieldasxbox-core.workspace = true
+nvidiashieldcontrollerremap-core.workspace = true
 log.workspace = true
 libc.workspace = true
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
-shieldasxbox-core.workspace = true
+nvidiashieldcontrollerremap-core.workspace = true
 libc.workspace = true

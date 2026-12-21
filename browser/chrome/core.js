@@ -1,8 +1,8 @@
 /*
- * ShieldAsXbox for Chrome - decoder and mapping (no browser APIs here).
+ * NvidiaShieldControllerRemap for Chrome - decoder and mapping (no browser APIs here).
  *
  * Exact mode (WebHID): decodes the controller's own report 0x01 with the same rules as the
- * ShieldAsXbox program (src/core/src/{report,mapping,stick,trigger,dpad}.rs): the verified v4
+ * NvidiaShieldControllerRemap program (src/core/src/{report,mapping,stick,trigger,dpad}.rs): the verified v4
  * byte layout, default 1800-unit axial stick deadzone with rescaling, linear trigger profile
  * (deadzone 250, full scale 65535), Home = Guide, NVIDIA button not mapped.
  * Tested against tests/fixtures/synthetic_capture.txt (browser/chrome/test/core.test.js).
@@ -221,7 +221,7 @@
 
   if (typeof module === 'object' && module.exports) {
     module.exports = core;
-  } else if (!root.__shieldAsXboxCore) {
-    Object.defineProperty(root, '__shieldAsXboxCore', { value: core, enumerable: false });
+  } else if (!root.__nvidiaShieldControllerRemapCore) {
+    Object.defineProperty(root, '__nvidiaShieldControllerRemapCore', { value: core, enumerable: false });
   }
 })(typeof globalThis !== 'undefined' ? globalThis : this);

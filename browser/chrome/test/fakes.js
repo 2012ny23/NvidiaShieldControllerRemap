@@ -1,4 +1,4 @@
-// Test-only: a simulated SHIELD controller for Chromium, installed before ShieldAsXbox loads.
+// Test-only: a simulated SHIELD controller for Chromium, installed before NvidiaShieldControllerRemap loads.
 // Fakes Chrome's own non-standard gamepad (macOS numbering) and a WebHID device.
 (() => {
   const pads = [null, null, null, null];

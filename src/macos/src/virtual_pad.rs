@@ -2,9 +2,9 @@
 //! `com.apple.developer.hid.virtual.device` entitlement).
 
 use crate::ffi::*;
-use shieldasxbox_core::engine::VirtualPad;
-use shieldasxbox_core::x360_hid;
-use shieldasxbox_core::XboxState;
+use nvidiashieldcontrollerremap_core::engine::VirtualPad;
+use nvidiashieldcontrollerremap_core::x360_hid;
+use nvidiashieldcontrollerremap_core::XboxState;
 use std::ffi::c_void;
 use std::sync::{Arc, Mutex};
 
@@ -64,7 +64,7 @@ unsafe impl Send for UserDevicePad {}
 
 impl UserDevicePad {
     pub fn create(slot: usize) -> Result<UserDevicePad, String> {
-        let name = "ShieldAsXbox Virtual Controller (Xbox 360 compatible)";
+        let name = "NvidiaShieldControllerRemap Virtual Controller (Xbox 360 compatible)";
         let desc = Cf(unsafe {
             CFDataCreate(
                 kCFAllocatorDefault,
@@ -86,8 +86,8 @@ impl UserDevicePad {
         // user-access-device entitlement; set anyway for completeness.
         let transport = cfstr("USB");
         let product = cfstr(name);
-        let manufacturer = cfstr("ShieldAsXbox");
-        let serial = cfstr(&format!("shieldasxbox-{}", slot + 1));
+        let manufacturer = cfstr("NvidiaShieldControllerRemap");
+        let serial = cfstr(&format!("nvidiashieldcontrollerremap-{}", slot + 1));
         let props = dict(&[
             ("ReportDescriptor", &desc),
             ("VendorID", &vid),
@@ -113,7 +113,8 @@ impl UserDevicePad {
         // reference alive for the lifetime of the process (a few bytes per virtual pad).
         let refcon = Arc::into_raw(rumble.clone()) as *mut c_void;
         unsafe {
-            let queue = dispatch_queue_create(c"com.shieldasxbox.virtual-hid".as_ptr(), std::ptr::null());
+            let queue =
+                dispatch_queue_create(c"com.nvidiashieldcontrollerremap.virtual-hid".as_ptr(), std::ptr::null());
             IOHIDUserDeviceSetDispatchQueue(dev, queue);
             IOHIDUserDeviceRegisterSetReportCallback(dev, set_report_cb, refcon);
             IOHIDUserDeviceActivate(dev);

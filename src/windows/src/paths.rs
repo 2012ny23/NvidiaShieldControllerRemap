@@ -4,20 +4,22 @@ use crate::wstr::{from_wide, wide, OwnedHandle};
 use std::path::PathBuf;
 use windows_sys::Win32::Storage::FileSystem::*;
 
-/// `%ProgramData%\ShieldAsXbox`
+/// `%ProgramData%\NvidiaShieldControllerRemap`
 pub fn data_dir() -> PathBuf {
     std::env::var_os("ProgramData")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from(r"C:\ProgramData"))
-        .join("ShieldAsXbox")
+        .join("NvidiaShieldControllerRemap")
 }
 
 pub fn config_path() -> PathBuf {
-    std::env::var_os("SHIELDASXBOX_CONFIG").map(PathBuf::from).unwrap_or_else(|| data_dir().join("config.toml"))
+    std::env::var_os("NVIDIASHIELDCONTROLLERREMAP_CONFIG")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| data_dir().join("config.toml"))
 }
 
 pub fn log_path() -> PathBuf {
-    data_dir().join("logs").join("shieldasxbox.log")
+    data_dir().join("logs").join("nvidiashieldcontrollerremap.log")
 }
 
 pub fn hidhide_record_path() -> PathBuf {

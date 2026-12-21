@@ -1,20 +1,20 @@
-; ShieldAsXbox – Windows installer (Inno Setup 6)
+; NvidiaShieldControllerRemap – Windows installer (Inno Setup 6)
 ;
 ; Build (see .github/workflows/release.yml):
 ;   pwsh scripts/fetch-windows-deps.ps1            ; downloads + verifies ViGEmBus/HidHide
-;   iscc /DAppVersion=1.0.2 /DBinDir=<dir with shieldasxbox.exe> /DDepsDir=build\windows-deps ^
-;        installers\windows\ShieldAsXbox.iss
+;   iscc /DAppVersion=1.0.2 /DBinDir=<dir with nvidiashieldcontrollerremap.exe> /DDepsDir=build\windows-deps ^
+;        installers\windows\NvidiaShieldControllerRemap.iss
 ;
 ; What it does, in order:
-;   1. PrepareToInstall: stops an existing ShieldAsXbox service (upgrade); installs ViGEmBus
+;   1. PrepareToInstall: stops an existing NvidiaShieldControllerRemap service (upgrade); installs ViGEmBus
 ;      and HidHide silently *only if they are not installed yet* (other tools may already use
-;      them). A failure here aborts Setup before any ShieldAsXbox file is copied.
-;   2. Copies shieldasxbox.exe; AfterInstall registers the Windows service (automatic start,
+;      them). A failure here aborts Setup before any NvidiaShieldControllerRemap file is copied.
+;   2. Copies nvidiashieldcontrollerremap.exe; AfterInstall registers the Windows service (automatic start,
 ;      LocalSystem, SCM recovery actions) and starts it. The service whitelists its own,
 ;      installed path in HidHide at every start. If registration fails, the partial service
 ;      is removed and Setup aborts with rollback.
-;   3. Uninstall: `shieldasxbox uninstall-service` stops/deletes the service and removes only
-;      the HidHide entries ShieldAsXbox created; %ProgramData%\ShieldAsXbox is deleted.
+;   3. Uninstall: `nvidiashieldcontrollerremap uninstall-service` stops/deletes the service and removes only
+;      the HidHide entries NvidiaShieldControllerRemap created; %ProgramData%\NvidiaShieldControllerRemap is deleted.
 ;      ViGEmBus/HidHide are left installed (shared drivers; see docs/installation.md).
 
 #ifndef AppVersion
@@ -30,12 +30,12 @@
 
 [Setup]
 AppId={{8F3C2B1A-5D2E-4C7B-9A41-3E6D0B7C9F12}
-AppName=ShieldAsXbox
+AppName=NvidiaShieldControllerRemap
 AppVersion={#AppVersion}
-AppVerName=ShieldAsXbox {#AppVersion}
-AppPublisher=ShieldAsXbox contributors
-AppSupportURL=https://github.com/yekkarneil-coder/ShieldAsXbox
-DefaultDirName={autopf}\ShieldAsXbox
+AppVerName=NvidiaShieldControllerRemap {#AppVersion}
+AppPublisher=NvidiaShieldControllerRemap contributors
+AppSupportURL=https://github.com/yekkarneil-coder/NvidiaShieldControllerRemap
+DefaultDirName={autopf}\NvidiaShieldControllerRemap
 DisableProgramGroupPage=yes
 DisableDirPage=auto
 PrivilegesRequired=admin
@@ -43,18 +43,18 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
 OutputDir=..\..\dist
-OutputBaseFilename=ShieldAsXbox-Setup-{#AppVersion}-x64
+OutputBaseFilename=NvidiaShieldControllerRemap-Setup-{#AppVersion}-x64
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
-SetupMutex=ShieldAsXboxSetupMutex
+SetupMutex=NvidiaShieldControllerRemapSetupMutex
 CloseApplications=yes
 RestartApplications=no
-UninstallDisplayName=ShieldAsXbox
-UninstallDisplayIcon={app}\shieldasxbox.exe
+UninstallDisplayName=NvidiaShieldControllerRemap
+UninstallDisplayIcon={app}\nvidiashieldcontrollerremap.exe
 LicenseFile=..\..\LICENSE
 VersionInfoVersion={#AppVersion}
-VersionInfoProductName=ShieldAsXbox
+VersionInfoProductName=NvidiaShieldControllerRemap
 #ifdef SignToolName
 SignTool={#SignToolName}
 SignedUninstaller=yes
@@ -72,13 +72,13 @@ Source: "THIRD-PARTY-NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\README.md"; DestDir: "{app}\docs"; Flags: ignoreversion
 Source: "..\..\docs\*.md"; DestDir: "{app}\docs"; Flags: ignoreversion
 ; Must stay last: registers and starts the service once the files are in place.
-Source: "{#BinDir}\shieldasxbox.exe"; DestDir: "{app}"; Flags: ignoreversion; AfterInstall: RegisterService
+Source: "{#BinDir}\nvidiashieldcontrollerremap.exe"; DestDir: "{app}"; Flags: ignoreversion; AfterInstall: RegisterService
 
 [UninstallRun]
-Filename: "{app}\shieldasxbox.exe"; Parameters: "uninstall-service"; Flags: runhidden waituntilterminated; RunOnceId: "RemoveShieldAsXboxService"
+Filename: "{app}\nvidiashieldcontrollerremap.exe"; Parameters: "uninstall-service"; Flags: runhidden waituntilterminated; RunOnceId: "RemoveNvidiaShieldControllerRemapService"
 
 [UninstallDelete]
-Type: filesandordirs; Name: "{commonappdata}\ShieldAsXbox"
+Type: filesandordirs; Name: "{commonappdata}\NvidiaShieldControllerRemap"
 
 [Code]
 var
@@ -119,12 +119,12 @@ procedure StopOldService();
 var
   Code, I: Integer;
 begin
-  if not ServiceInstalled('ShieldAsXbox') then
+  if not ServiceInstalled('NvidiaShieldControllerRemap') then
     exit;
-  Exec(ExpandConstant('{sys}\sc.exe'), 'stop ShieldAsXbox', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  Exec(ExpandConstant('{sys}\sc.exe'), 'stop NvidiaShieldControllerRemap', '', SW_HIDE, ewWaitUntilTerminated, Code);
   for I := 1 to 30 do
   begin
-    Exec(ExpandConstant('{cmd}'), '/C sc query ShieldAsXbox | find "STOPPED"', '', SW_HIDE, ewWaitUntilTerminated, Code);
+    Exec(ExpandConstant('{cmd}'), '/C sc query NvidiaShieldControllerRemap | find "STOPPED"', '', SW_HIDE, ewWaitUntilTerminated, Code);
     if Code = 0 then
       break;
     Sleep(500);
@@ -145,7 +145,7 @@ begin
       Result := Msg;
       exit;
     end;
-    RegWriteDWordValue(HKLM, 'Software\ShieldAsXbox', 'InstalledViGEmBus', 1);
+    RegWriteDWordValue(HKLM, 'Software\NvidiaShieldControllerRemap', 'InstalledViGEmBus', 1);
   end;
   if not ServiceInstalled('{#HidHideService}') then
   begin
@@ -155,7 +155,7 @@ begin
       Result := Msg;
       exit;
     end;
-    RegWriteDWordValue(HKLM, 'Software\ShieldAsXbox', 'InstalledHidHide', 1);
+    RegWriteDWordValue(HKLM, 'Software\NvidiaShieldControllerRemap', 'InstalledHidHide', 1);
     // HidHide's filter attaches to existing devices after a restart.
     RebootNeeded := True;
   end;
@@ -166,12 +166,12 @@ var
   Code: Integer;
   Exe: String;
 begin
-  Exe := ExpandConstant('{app}\shieldasxbox.exe');
+  Exe := ExpandConstant('{app}\nvidiashieldcontrollerremap.exe');
   if (not Exec(Exe, 'install-service', '', SW_HIDE, ewWaitUntilTerminated, Code)) or (Code <> 0) then
   begin
     Exec(Exe, 'uninstall-service', '', SW_HIDE, ewWaitUntilTerminated, Code);
-    RaiseException('The ShieldAsXbox service could not be registered or started. ' +
-      'Setup will be rolled back. Details: %ProgramData%\ShieldAsXbox\logs\shieldasxbox.log');
+    RaiseException('The NvidiaShieldControllerRemap service could not be registered or started. ' +
+      'Setup will be rolled back. Details: %ProgramData%\NvidiaShieldControllerRemap\logs\nvidiashieldcontrollerremap.log');
   end;
 end;
 

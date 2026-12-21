@@ -1,6 +1,6 @@
 [package]
-name = "shieldasxbox-windows"
-description = "ShieldAsXbox Windows backend: HID input, ViGEmBus virtual Xbox 360 pad, HidHide hiding, Windows service"
+name = "nvidiashieldcontrollerremap-windows"
+description = "NvidiaShieldControllerRemap Windows backend: HID input, ViGEmBus virtual Xbox 360 pad, HidHide hiding, Windows service"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,7 +8,7 @@ rust-version.workspace = true
 authors.workspace = true
 
 [target.'cfg(windows)'.dependencies]
-shieldasxbox-core.workspace = true
+nvidiashieldcontrollerremap-core.workspace = true
 log.workspace = true
 # Pure-Rust ViGEmBus client (MIT): no ViGEmClient.dll to bundle.
 vigem-client = { version = "0.1.4", features = ["unstable_xtarget_notification"] }

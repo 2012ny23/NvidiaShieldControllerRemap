@@ -1,4 +1,4 @@
-use shieldasxbox_tests::R;
+use nvidiashieldcontrollerremap_tests::R;
 
 #[test]
 fn centre_maps_to_zero() {
@@ -11,13 +11,13 @@ fn left_stick_axes_use_bytes_9_to_12() {
     // Offsets 9-10 (LX) and 11-12 (LY), little endian.
     let mut b = R::default().bytes();
     b[9..11].copy_from_slice(&65535u16.to_le_bytes());
-    let s = shieldasxbox_tests::map_bytes(&b).unwrap();
+    let s = nvidiashieldcontrollerremap_tests::map_bytes(&b).unwrap();
     assert_eq!(s.lx, 32767);
     assert_eq!((s.ly, s.rx, s.ry), (0, 0, 0));
 
     let mut b = R::default().bytes();
     b[11..13].copy_from_slice(&0u16.to_le_bytes());
-    let s = shieldasxbox_tests::map_bytes(&b).unwrap();
+    let s = nvidiashieldcontrollerremap_tests::map_bytes(&b).unwrap();
     assert_eq!(s.ly, 32767, "raw LY 0 (up) must be positive (up) in Xbox convention");
     assert_eq!((s.lx, s.rx, s.ry), (0, 0, 0));
 }
@@ -27,7 +27,7 @@ fn right_stick_axes_use_bytes_13_to_16() {
     let mut b = R::default().bytes();
     b[13..15].copy_from_slice(&0u16.to_le_bytes());
     b[15..17].copy_from_slice(&65535u16.to_le_bytes());
-    let s = shieldasxbox_tests::map_bytes(&b).unwrap();
+    let s = nvidiashieldcontrollerremap_tests::map_bytes(&b).unwrap();
     assert_eq!(s.rx, -32768);
     assert_eq!(s.ry, -32768, "raw RY 65535 (down) must be negative (down)");
     assert_eq!((s.lx, s.ly), (0, 0));
@@ -79,7 +79,7 @@ fn direction_and_monotonicity_full_sweep() {
 
 #[test]
 fn deadzone_is_configurable() {
-    use shieldasxbox_core::{config::Config, parse_report, Mapper, ParsedReport};
+    use nvidiashieldcontrollerremap_core::{config::Config, parse_report, Mapper, ParsedReport};
     let mut cfg = Config::default();
     cfg.sticks.deadzone = 0;
     let bytes = R { lx: 32768 + 100, ..R::default() }.bytes();

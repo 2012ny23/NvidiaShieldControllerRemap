@@ -1,9 +1,9 @@
 //! HidHide client (IOCTLs on `\\.\HidHide`), with ownership tracking so that only entries
-//! created by ShieldAsXbox are ever removed.
+//! created by NvidiaShieldControllerRemap are ever removed.
 
 use crate::hid::Suppressor;
 use crate::wstr::{last_error_string, wide, OwnedHandle};
-use shieldasxbox_core::hidhide::*;
+use nvidiashieldcontrollerremap_core::hidhide::*;
 use std::path::PathBuf;
 use std::sync::Mutex;
 use windows_sys::Win32::Foundation::GENERIC_READ;

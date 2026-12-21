@@ -6,10 +6,10 @@
 //!   `tests/fixtures/`, it is replayed automatically and checked for invariants. It was not
 //!   available when this suite was written, so the test reports itself as skipped otherwise.
 
-use shieldasxbox_core::config::Config;
-use shieldasxbox_core::replay::{parse_capture, CaptureLine};
-use shieldasxbox_core::session::{Health, Session};
-use shieldasxbox_core::xbox::{buttons, XboxState};
+use nvidiashieldcontrollerremap_core::config::Config;
+use nvidiashieldcontrollerremap_core::replay::{parse_capture, CaptureLine};
+use nvidiashieldcontrollerremap_core::session::{Health, Session};
+use nvidiashieldcontrollerremap_core::xbox::{buttons, XboxState};
 use std::path::PathBuf;
 
 fn fixture(name: &str) -> PathBuf {

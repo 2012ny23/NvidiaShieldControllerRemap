@@ -45,12 +45,12 @@ pub const ABS_HAT0Y: u16 = 0x11;
 
 /// Identity of the virtual pad: Microsoft Xbox 360 wired controller IDs, as used by xpad
 /// (`bcdDevice` 0x0114 is the common revision present in SDL's controller database). The
-/// device *name* identifies it as a ShieldAsXbox virtual device.
+/// device *name* identifies it as a NvidiaShieldControllerRemap virtual device.
 pub const VIRTUAL_VENDOR: u16 = 0x045e;
 pub const VIRTUAL_PRODUCT: u16 = 0x028e;
 pub const VIRTUAL_VERSION: u16 = 0x0114;
 
-use shieldasxbox_core::xbox::buttons as xb;
+use nvidiashieldcontrollerremap_core::xbox::buttons as xb;
 
 /// (XInput mask, evdev key code) in xpad's registration order.
 pub const BUTTON_MAP: [(u16, u16); 11] = [
@@ -79,10 +79,10 @@ pub const AXES: [(u16, i32, i32, i32, i32); 8] = [
     (ABS_HAT0Y, -1, 1, 0, 0),
 ];
 
-/// Converts an [`XboxState`](shieldasxbox_core::XboxState) into evdev absolute values in
+/// Converts an [`XboxState`](nvidiashieldcontrollerremap_core::XboxState) into evdev absolute values in
 /// xpad convention, in the order of [`AXES`].
-pub fn abs_values(s: &shieldasxbox_core::XboxState) -> [i32; 8] {
-    use shieldasxbox_core::xbox::flip_y;
+pub fn abs_values(s: &nvidiashieldcontrollerremap_core::XboxState) -> [i32; 8] {
+    use nvidiashieldcontrollerremap_core::xbox::flip_y;
     let (dx, dy) = s.dpad_xy();
     [
         s.lx as i32,
@@ -99,7 +99,7 @@ pub fn abs_values(s: &shieldasxbox_core::XboxState) -> [i32; 8] {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use shieldasxbox_core::XboxState;
+    use nvidiashieldcontrollerremap_core::XboxState;
 
     #[test]
     fn xpad_conventions() {

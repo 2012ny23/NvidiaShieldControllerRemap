@@ -1,9 +1,9 @@
 //! An in-memory OS backend for lifecycle tests.
 
-use shieldasxbox_core::config::Config;
-use shieldasxbox_core::engine::*;
-use shieldasxbox_core::ids::Transport;
-use shieldasxbox_core::XboxState;
+use nvidiashieldcontrollerremap_core::config::Config;
+use nvidiashieldcontrollerremap_core::engine::*;
+use nvidiashieldcontrollerremap_core::ids::Transport;
+use nvidiashieldcontrollerremap_core::XboxState;
 use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};

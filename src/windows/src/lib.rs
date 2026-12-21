@@ -1,4 +1,4 @@
-//! Windows backend for ShieldAsXbox.
+//! Windows backend for NvidiaShieldControllerRemap.
 //!
 //! * Physical input: HID top-level collections opened with overlapped I/O (pure Rust,
 //!   no hidapi DLL).
@@ -26,11 +26,11 @@ pub mod vigem;
 pub mod wstr;
 
 /// Service (SCM) name.
-pub const SERVICE_NAME: &str = "ShieldAsXbox";
-pub const SERVICE_DISPLAY_NAME: &str = "ShieldAsXbox Controller Service";
+pub const SERVICE_NAME: &str = "NvidiaShieldControllerRemap";
+pub const SERVICE_DISPLAY_NAME: &str = "NvidiaShieldControllerRemap Controller Service";
 pub const SERVICE_DESCRIPTION: &str =
     "Presents NVIDIA SHIELD controllers as Xbox 360-compatible controllers (ViGEmBus) and hides the physical device (HidHide).";
 /// Control pipe.
-pub const PIPE_NAME: &str = r"\\.\pipe\ShieldAsXbox";
+pub const PIPE_NAME: &str = r"\\.\pipe\NvidiaShieldControllerRemap";
 /// Single-instance mutex.
-pub const INSTANCE_MUTEX: &str = r"Global\ShieldAsXbox.Daemon";
+pub const INSTANCE_MUTEX: &str = r"Global\NvidiaShieldControllerRemap.Daemon";

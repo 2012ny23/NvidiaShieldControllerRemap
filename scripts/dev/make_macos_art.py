@@ -136,7 +136,7 @@ def background(kind, scale):
     # Header: icon + title + subtitle.
     ic = icon().resize((60 * k, 60 * k), Image.LANCZOS)
     img.alpha_composite(ic, (30 * k, 22 * k))
-    d.text((98 * k, 26 * k), "ShieldAsXbox", font=font("InterDisplay-SemiBold.otf", 30 * k), fill=(246, 248, 247))
+    d.text((98 * k, 26 * k), "NvidiaShieldControllerRemap", font=font("InterDisplay-SemiBold.otf", 30 * k), fill=(246, 248, 247))
     d.text((99 * k, 64 * k), "NVIDIA SHIELD controller  →  Xbox controller", font=font("Inter-Regular.otf", 14 * k), fill=(174, 186, 179))
     # Panel behind the three icons and their Finder labels.
     d.rounded_rectangle((24 * k, 106 * k, 636 * k, 292 * k), 16 * k, fill=PANEL)
@@ -154,7 +154,7 @@ def background(kind, scale):
     else:
         lines = [
             ("Double-click Install, then connect your SHIELD controller.", "Inter-SemiBold.otf", (232, 238, 234)),
-            ("Open ShieldAsXbox in your Applications folder any time to check it.", "Inter-Regular.otf", (196, 205, 200)),
+            ("Open NvidiaShieldControllerRemap in your Applications folder any time to check it.", "Inter-Regular.otf", (196, 205, 200)),
         ]
     y = (292 + (108 - (20 * len(lines) - 6)) // 2) * k  # centred between panel and window bottom
     for text, face, colour in lines:

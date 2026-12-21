@@ -1,4 +1,4 @@
-//! Linux backend for ShieldAsXbox.
+//! Linux backend for NvidiaShieldControllerRemap.
 //!
 //! * Physical input: `/dev/hidrawN` (raw reports, identical layout to Windows hidapi).
 //! * Virtual output: a `uinput` device that mirrors the kernel `xpad` driver's Xbox 360 pad
@@ -26,19 +26,19 @@ pub mod sysfs;
 pub mod uevent;
 pub mod uinput;
 
-/// Runtime directory created by systemd (`RuntimeDirectory=shieldasxbox`).
-pub const RUNTIME_DIR: &str = "/run/shieldasxbox";
+/// Runtime directory created by systemd (`RuntimeDirectory=nvidiashieldcontrollerremap`).
+pub const RUNTIME_DIR: &str = "/run/nvidiashieldcontrollerremap";
 /// Flag: the service is active; udev hands the controller's nodes to the service user.
-pub const FLAG_ACTIVE: &str = "/run/shieldasxbox/active";
+pub const FLAG_ACTIVE: &str = "/run/nvidiashieldcontrollerremap/active";
 /// Flag: additionally hide the nodes from everybody else.
-pub const FLAG_HIDE: &str = "/run/shieldasxbox/hide-physical";
+pub const FLAG_HIDE: &str = "/run/nvidiashieldcontrollerremap/hide-physical";
 /// Control socket.
-pub const CONTROL_SOCKET: &str = "/run/shieldasxbox/control.sock";
+pub const CONTROL_SOCKET: &str = "/run/nvidiashieldcontrollerremap/control.sock";
 /// System configuration file.
-pub const CONFIG_PATH: &str = "/etc/shieldasxbox/config.toml";
-/// Log directory (systemd `LogsDirectory=shieldasxbox`).
-pub const LOG_DIR: &str = "/var/log/shieldasxbox";
+pub const CONFIG_PATH: &str = "/etc/nvidiashieldcontrollerremap/config.toml";
+/// Log directory (systemd `LogsDirectory=nvidiashieldcontrollerremap`).
+pub const LOG_DIR: &str = "/var/log/nvidiashieldcontrollerremap";
 /// Dedicated unprivileged service account.
-pub const SERVICE_USER: &str = "shieldasxbox";
+pub const SERVICE_USER: &str = "nvidiashieldcontrollerremap";
 /// Exit status for "virtual controller backend unavailable" (systemd: no restart).
 pub const EXIT_BACKEND_UNAVAILABLE: i32 = 78;

@@ -2,10 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>Label</key><string>com.shieldasxbox.agent</string>
+    <key>Label</key><string>com.nvidiashieldcontrollerremap.agent</string>
     <key>ProgramArguments</key>
     <array>
-        <string>/Library/Application Support/ShieldAsXbox/ShieldAsXbox.app/Contents/MacOS/shieldasxbox</string>
+        <string>/Library/Application Support/NvidiaShieldControllerRemap/NvidiaShieldControllerRemap.app/Contents/MacOS/nvidiashieldcontrollerremap</string>
         <string>run</string>
     </array>
     <!-- Per-user agent in the graphical session: no root privileges needed. -->

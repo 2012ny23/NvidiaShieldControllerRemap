@@ -8,8 +8,8 @@
 //! All functions take the sysfs and /dev roots as parameters so they are unit-tested against
 //! a synthetic tree.
 
-use shieldasxbox_core::engine::DeviceInfo;
-use shieldasxbox_core::ids::{self, Transport};
+use nvidiashieldcontrollerremap_core::engine::DeviceInfo;
+use nvidiashieldcontrollerremap_core::ids::{self, Transport};
 use std::fs;
 use std::path::{Path, PathBuf};
 

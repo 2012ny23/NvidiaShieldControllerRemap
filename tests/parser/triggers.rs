@@ -1,9 +1,9 @@
-use shieldasxbox_core::config::Config;
-use shieldasxbox_core::trigger::TriggerProfileName;
-use shieldasxbox_core::{parse_report, Mapper, ParsedReport};
-use shieldasxbox_tests::R;
+use nvidiashieldcontrollerremap_core::config::Config;
+use nvidiashieldcontrollerremap_core::trigger::TriggerProfileName;
+use nvidiashieldcontrollerremap_core::{parse_report, Mapper, ParsedReport};
+use nvidiashieldcontrollerremap_tests::R;
 
-fn map_with(cfg: &Config, r: R) -> shieldasxbox_core::XboxState {
+fn map_with(cfg: &Config, r: R) -> nvidiashieldcontrollerremap_core::XboxState {
     let ParsedReport::State(raw) = parse_report(&r.bytes()).unwrap() else { panic!() };
     Mapper::from_config(cfg).map(&raw)
 }
@@ -12,12 +12,12 @@ fn map_with(cfg: &Config, r: R) -> shieldasxbox_core::XboxState {
 fn lt_is_bytes_5_6_and_rt_is_bytes_7_8_not_swapped() {
     let mut b = R::default().bytes();
     b[5..7].copy_from_slice(&65535u16.to_le_bytes());
-    let s = shieldasxbox_tests::map_bytes(&b).unwrap();
+    let s = nvidiashieldcontrollerremap_tests::map_bytes(&b).unwrap();
     assert_eq!((s.left_trigger, s.right_trigger), (255, 0), "bytes 5-6 drive LT only");
 
     let mut b = R::default().bytes();
     b[7..9].copy_from_slice(&65535u16.to_le_bytes());
-    let s = shieldasxbox_tests::map_bytes(&b).unwrap();
+    let s = nvidiashieldcontrollerremap_tests::map_bytes(&b).unwrap();
     assert_eq!((s.left_trigger, s.right_trigger), (0, 255), "bytes 7-8 drive RT only");
 }
 
@@ -125,7 +125,7 @@ fn custom_curve_profile() {
 
 #[test]
 fn alternate_trigger_source_falls_back_on_short_reports() {
-    use shieldasxbox_core::config::TriggerSource;
+    use nvidiashieldcontrollerremap_core::config::TriggerSource;
     let mut cfg = Config::default();
     cfg.triggers.source = TriggerSource::Bytes19To22;
     // 18-byte report: no bytes 19-22, verified bytes are used.

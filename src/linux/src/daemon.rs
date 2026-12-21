@@ -3,8 +3,8 @@
 use crate::control::{self, ConfigLoader};
 use crate::platform::LinuxPlatform;
 use crate::{sleepwatch, uevent, CONFIG_PATH, CONTROL_SOCKET, EXIT_BACKEND_UNAVAILABLE, LOG_DIR, RUNTIME_DIR};
-use shieldasxbox_core::config::Config;
-use shieldasxbox_core::engine::{Daemon, Event, StopKind};
+use nvidiashieldcontrollerremap_core::config::Config;
+use nvidiashieldcontrollerremap_core::engine::{Daemon, Event, StopKind};
 use std::os::fd::AsRawFd;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -20,9 +20,9 @@ pub fn runtime_dir() -> PathBuf {
         return sys.to_path_buf();
     }
     if let Some(x) = std::env::var_os("XDG_RUNTIME_DIR") {
-        return PathBuf::from(x).join("shieldasxbox");
+        return PathBuf::from(x).join("nvidiashieldcontrollerremap");
     }
-    std::env::temp_dir().join(format!("shieldasxbox-{}", unsafe { libc::getuid() }))
+    std::env::temp_dir().join(format!("nvidiashieldcontrollerremap-{}", unsafe { libc::getuid() }))
 }
 
 fn is_writable_dir(p: &Path) -> bool {
@@ -40,7 +40,9 @@ pub fn control_socket_path() -> PathBuf {
 }
 
 pub fn config_path() -> PathBuf {
-    std::env::var_os("SHIELDASXBOX_CONFIG").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(CONFIG_PATH))
+    std::env::var_os("NVIDIASHIELDCONTROLLERREMAP_CONFIG")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(CONFIG_PATH))
 }
 
 /// Holds an exclusive `flock` for the lifetime of the process (single instance).
@@ -56,7 +58,7 @@ pub fn acquire_instance_lock(dir: &Path) -> Result<InstanceLock, String> {
         .open(&path)
         .map_err(|e| format!("{}: {e}", path.display()))?;
     if unsafe { libc::flock(f.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
-        return Err("another ShieldAsXbox instance is already running".into());
+        return Err("another NvidiaShieldControllerRemap instance is already running".into());
     }
     Ok(InstanceLock(f))
 }
@@ -77,9 +79,9 @@ fn block_signals() -> libc::sigset_t {
 pub fn run() -> i32 {
     let cfg_path = config_path();
     let (cfg, cfg_err) = Config::load_or_default(&cfg_path);
-    let log_file = Path::new(LOG_DIR).is_dir().then(|| Path::new(LOG_DIR).join("shieldasxbox.log"));
+    let log_file = Path::new(LOG_DIR).is_dir().then(|| Path::new(LOG_DIR).join("nvidiashieldcontrollerremap.log"));
     let log_file = log_file.filter(|p| is_writable_dir(p.parent().unwrap()));
-    shieldasxbox_core::logging::init(log_file.as_deref(), true, &cfg.general.log_level);
+    nvidiashieldcontrollerremap_core::logging::init(log_file.as_deref(), true, &cfg.general.log_level);
     if let Some(e) = cfg_err {
         log::error!("configuration: {e}");
     }

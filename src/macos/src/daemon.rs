@@ -2,9 +2,9 @@
 
 use crate::platform::MacPlatform;
 use crate::{notify, sleepwatch};
-use shieldasxbox_core::config::Config;
-use shieldasxbox_core::control::unix::{serve, ConfigLoader};
-use shieldasxbox_core::engine::{Daemon, Event, StopKind};
+use nvidiashieldcontrollerremap_core::config::Config;
+use nvidiashieldcontrollerremap_core::control::unix::{serve, ConfigLoader};
+use nvidiashieldcontrollerremap_core::engine::{Daemon, Event, StopKind};
 use std::os::fd::AsRawFd;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -15,21 +15,21 @@ fn home() -> PathBuf {
     std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/tmp"))
 }
 
-/// `~/Library/Application Support/ShieldAsXbox`
+/// `~/Library/Application Support/NvidiaShieldControllerRemap`
 pub fn user_dir() -> PathBuf {
-    home().join("Library/Application Support/ShieldAsXbox")
+    home().join("Library/Application Support/NvidiaShieldControllerRemap")
 }
 
 /// User configuration if present, otherwise the system-wide one installed by the package.
 pub fn config_path() -> PathBuf {
-    if let Some(p) = std::env::var_os("SHIELDASXBOX_CONFIG") {
+    if let Some(p) = std::env::var_os("NVIDIASHIELDCONTROLLERREMAP_CONFIG") {
         return PathBuf::from(p);
     }
     let user = user_dir().join("config.toml");
     if user.exists() {
         user
     } else {
-        PathBuf::from("/Library/Application Support/ShieldAsXbox/config.toml")
+        PathBuf::from("/Library/Application Support/NvidiaShieldControllerRemap/config.toml")
     }
 }
 
@@ -38,13 +38,13 @@ pub fn control_socket_path() -> PathBuf {
 }
 
 pub fn log_path() -> PathBuf {
-    home().join("Library/Logs/ShieldAsXbox/shieldasxbox.log")
+    home().join("Library/Logs/NvidiaShieldControllerRemap/nvidiashieldcontrollerremap.log")
 }
 
 pub fn run() -> i32 {
     let cfg_path = config_path();
     let (cfg, cfg_err) = Config::load_or_default(&cfg_path);
-    shieldasxbox_core::logging::init(Some(&log_path()), true, &cfg.general.log_level);
+    nvidiashieldcontrollerremap_core::logging::init(Some(&log_path()), true, &cfg.general.log_level);
     if let Some(e) = cfg_err {
         log::error!("configuration: {e}");
     }
@@ -58,7 +58,7 @@ pub fn run() -> i32 {
         }
     };
     if unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
-        log::error!("another ShieldAsXbox instance is already running for this user");
+        log::error!("another NvidiaShieldControllerRemap instance is already running for this user");
         return 1;
     }
 

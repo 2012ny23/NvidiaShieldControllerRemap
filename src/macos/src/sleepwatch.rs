@@ -1,7 +1,7 @@
 //! Sleep/wake detection: on macOS `CLOCK_MONOTONIC` includes time asleep while
 //! `CLOCK_UPTIME_RAW` does not.
 
-use shieldasxbox_core::engine::Event;
+use nvidiashieldcontrollerremap_core::engine::Event;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::Arc;

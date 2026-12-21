@@ -24,7 +24,7 @@ pub const SHIELD_2015_PRODUCT_ID: u16 = 0x7210;
 /// Product IDs that the earlier implementation probed but that have not been validated.
 pub const UNVALIDATED_PRODUCT_IDS: [u16; 3] = [0x7210, 0x7212, 0x7213];
 
-/// Returns true if `(vendor_id, product_id)` should be claimed by ShieldAsXbox.
+/// Returns true if `(vendor_id, product_id)` should be claimed by NvidiaShieldControllerRemap.
 ///
 /// `extra_product_ids` comes from the configuration and is empty by default.
 pub fn is_supported(vendor_id: u16, product_id: u16, extra_product_ids: &[u16]) -> bool {

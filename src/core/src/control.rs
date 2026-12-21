@@ -113,7 +113,7 @@ mod tests {
         let ok = || (Config::default(), None);
         assert!(handle_line("pause", &tx, &shared, &ok).starts_with("ok"));
         assert!(matches!(rx.try_recv(), Ok(Event::Pause)));
-        assert!(handle_line("status", &tx, &shared, &ok).contains("ShieldAsXbox"));
+        assert!(handle_line("status", &tx, &shared, &ok).contains("NvidiaShieldControllerRemap"));
         assert!(handle_line("summary", &tx, &shared, &ok).contains("No SHIELD controller is connected."));
         let bad = || (Config::default(), Some("broken".to_string()));
         assert!(handle_line("reload", &tx, &shared, &bad).starts_with("error"));
@@ -182,7 +182,7 @@ pub mod unix {
         (&stream).write_all(reply.as_bytes())
     }
 
-    /// Client side, used by `shieldasxbox status|pause|resume|reload`.
+    /// Client side, used by `nvidiashieldcontrollerremap status|pause|resume|reload`.
     pub fn request(path: &Path, command: &str) -> Result<String, String> {
         let mut s =
             UnixStream::connect(path).map_err(|e| format!("cannot reach the service at {}: {e}", path.display()))?;

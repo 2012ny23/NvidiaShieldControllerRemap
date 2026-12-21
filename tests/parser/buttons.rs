@@ -1,4 +1,4 @@
-use shieldasxbox_tests::{with_byte, xi, R, SPEC_BUTTONS};
+use nvidiashieldcontrollerremap_tests::{with_byte, xi, R, SPEC_BUTTONS};
 
 #[test]
 fn neutral_report_maps_to_neutral_state() {
@@ -12,7 +12,7 @@ fn neutral_report_maps_to_neutral_state() {
 fn every_individual_button() {
     for (name, offset, mask, expected) in SPEC_BUTTONS {
         let bytes = with_byte(offset, mask);
-        let s = shieldasxbox_tests::map_bytes(&bytes).unwrap();
+        let s = nvidiashieldcontrollerremap_tests::map_bytes(&bytes).unwrap();
         assert_eq!(s.buttons, expected, "{name}: byte {offset} mask {mask:#04x}");
     }
 }
@@ -24,7 +24,7 @@ fn every_pair_of_buttons_simultaneously() {
             let mut bytes = R::default().bytes();
             bytes[a.1] |= a.2;
             bytes[b.1] |= b.2;
-            let s = shieldasxbox_tests::map_bytes(&bytes).unwrap();
+            let s = nvidiashieldcontrollerremap_tests::map_bytes(&bytes).unwrap();
             assert_eq!(s.buttons, a.3 | b.3, "{} + {}", a.0, b.0);
         }
     }
@@ -79,7 +79,7 @@ fn counter_byte_never_affects_output() {
 
 #[test]
 fn nvidia_button_guide_is_opt_in() {
-    use shieldasxbox_core::{config::Config, parse_report, Mapper, ParsedReport};
+    use nvidiashieldcontrollerremap_core::{config::Config, parse_report, Mapper, ParsedReport};
     let bytes = R { b17: 0x01, ..R::default() }.bytes();
     let ParsedReport::State(raw) = parse_report(&bytes).unwrap() else { panic!() };
     assert_eq!(Mapper::default().map(&raw).buttons, 0);

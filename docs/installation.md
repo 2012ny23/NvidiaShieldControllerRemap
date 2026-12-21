@@ -1,20 +1,20 @@
 # Installation
 
-You install ShieldAsXbox once. It then starts automatically at every boot or login, and nothing
+You install NvidiaShieldControllerRemap once. It then starts automatically at every boot or login, and nothing
 needs to be run by hand. Once it is installed, connect the SHIELD controller over USB, or pair it
 over Bluetooth in your system's Bluetooth settings.
 
 ## Windows 10 / 11 (x64)
 
-1. Run `ShieldAsXbox-Setup-<version>-x64.exe` and accept the administrator prompt.
+1. Run `NvidiaShieldControllerRemap-Setup-<version>-x64.exe` and accept the administrator prompt.
 2. Setup installs the driver dependencies **only if they are missing**:
    * **ViGEmBus 1.22.0**: the virtual Xbox 360 controller bus.
    * **HidHide**: hides the physical controller from games.
 
    Both are the publisher's signed installers. They are pinned by SHA-256 and their signatures
    are verified when Setup is built. Nothing is downloaded on your PC.
-3. Setup installs `shieldasxbox.exe` into `C:\Program Files\ShieldAsXbox`, then registers and
-   starts the **ShieldAsXbox Controller Service**.
+3. Setup installs `nvidiashieldcontrollerremap.exe` into `C:\Program Files\NvidiaShieldControllerRemap`, then registers and
+   starts the **NvidiaShieldControllerRemap Controller Service**.
 4. If HidHide was installed for the first time, **restart Windows** when Setup asks. HidHide's
    filter attaches to devices at boot.
 
@@ -22,16 +22,16 @@ Result in a controller tester (for example joy.cpl or a web gamepad tester): the
 controller is not listed, and one "Xbox 360 Controller for Windows" is. Device Manager still
 shows the physical controller, which is expected.
 
-**Uninstall:** Settings → Apps → ShieldAsXbox → Uninstall. This removes the service, the
-HidHide entries ShieldAsXbox created (and nothing else), and `%ProgramData%\ShieldAsXbox`.
+**Uninstall:** Settings → Apps → NvidiaShieldControllerRemap → Uninstall. This removes the service, the
+HidHide entries NvidiaShieldControllerRemap created (and nothing else), and `%ProgramData%\NvidiaShieldControllerRemap`.
 ViGEmBus and HidHide stay installed because other tools may use them. If you want them gone too,
 uninstall them separately in Settings → Apps.
 
-Unattended install: `ShieldAsXbox-Setup-<ver>-x64.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART`.
+Unattended install: `NvidiaShieldControllerRemap-Setup-<ver>-x64.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART`.
 
 ### Signing
 
-The release workflow signs `shieldasxbox.exe` and Setup when a code-signing certificate is
+The release workflow signs `nvidiashieldcontrollerremap.exe` and Setup when a code-signing certificate is
 configured (`WINDOWS_CERT_PFX_BASE64`, `WINDOWS_CERT_PASSWORD`). Unsigned builds work, but
 SmartScreen will warn when they are first run. No kernel driver of ours is involved: the only
 drivers are ViGEmBus and HidHide, which are signed by their publisher. Secure Boot, antivirus
@@ -41,48 +41,48 @@ and driver signature enforcement stay as they are.
 
 | Distribution | Command |
 |---|---|
-| Ubuntu / Debian / Pop!_OS / Mint | `sudo apt install ./shieldasxbox_<ver>_amd64.deb` |
-| Fedora / openSUSE / RHEL-likes | `sudo dnf install ./shieldasxbox-<ver>-1.x86_64.rpm` (`zypper install` on openSUSE) |
-| Arch / Manjaro / EndeavourOS | `sudo pacman -U shieldasxbox-<ver>-1-x86_64.pkg.tar.zst`, or build `installers/linux/arch/PKGBUILD` with `makepkg -si` |
+| Ubuntu / Debian / Pop!_OS / Mint | `sudo apt install ./nvidiashieldcontrollerremap_<ver>_amd64.deb` |
+| Fedora / openSUSE / RHEL-likes | `sudo dnf install ./nvidiashieldcontrollerremap-<ver>-1.x86_64.rpm` (`zypper install` on openSUSE) |
+| Arch / Manjaro / EndeavourOS | `sudo pacman -U nvidiashieldcontrollerremap-<ver>-1-x86_64.pkg.tar.zst`, or build `installers/linux/arch/PKGBUILD` with `makepkg -si` |
 | Other systemd distributions | the SteamOS tarball below |
 
 The package:
 
-* creates the system user `shieldasxbox` (sysusers.d);
-* installs `/usr/bin/shieldasxbox`, the systemd unit, the udev rules `69-shieldasxbox.rules` and
-  `99-shieldasxbox-late.rules`,
-  `modules-load.d/shieldasxbox.conf` (loads `uinput`) and `modprobe.d/shieldasxbox.conf`
+* creates the system user `nvidiashieldcontrollerremap` (sysusers.d);
+* installs `/usr/bin/nvidiashieldcontrollerremap`, the systemd unit, the udev rules `69-nvidiashieldcontrollerremap.rules` and
+  `99-nvidiashieldcontrollerremap-late.rules`,
+  `modules-load.d/nvidiashieldcontrollerremap.conf` (loads `uinput`) and `modprobe.d/nvidiashieldcontrollerremap.conf`
   (blacklists `hid_nvidia_shield`, see below);
-* enables and starts `shieldasxbox.service`.
+* enables and starts `nvidiashieldcontrollerremap.service`.
 
 The binary is statically linked (musl), so the same build runs on every distribution.
 
 **About `hid_nvidia_shield`.** Linux 6.6 added a driver for this controller. That driver does not
-create the raw HID node that ShieldAsXbox reads, so the package keeps it from loading, and the
+create the raw HID node that NvidiaShieldControllerRemap reads, so the package keeps it from loading, and the
 service unloads it if it has already claimed a controller. Removing the package removes the
-blacklist again. While ShieldAsXbox is installed, rumble and battery come from ShieldAsXbox
+blacklist again. While NvidiaShieldControllerRemap is installed, rumble and battery come from NvidiaShieldControllerRemap
 rather than from that driver.
 
-**Uninstall:** `sudo apt remove shieldasxbox` (or `dnf remove` / `pacman -R`). Stopping the
+**Uninstall:** `sudo apt remove nvidiashieldcontrollerremap` (or `dnf remove` / `pacman -R`). Stopping the
 service restores the distribution's default device permissions straight away.
 
 ## SteamOS (Steam Deck) and generic Linux
 
 SteamOS replaces its read-only `/usr` on every OS update, so the installer puts everything under
-`/var/lib/shieldasxbox` and `/etc`, which persist across updates. It never disables the read-only
+`/var/lib/nvidiashieldcontrollerremap` and `/etc`, which persist across updates. It never disables the read-only
 root.
 
 1. Switch to **Desktop Mode** and open **Konsole**.
 2. If you have never used `sudo` on the Deck, set a password once with `passwd`.
-3. Extract `shieldasxbox-<ver>-linux-x86_64.tar.gz`, then run:
+3. Extract `nvidiashieldcontrollerremap-<ver>-linux-x86_64.tar.gz`, then run:
    ```sh
-   cd shieldasxbox-<ver>-linux-x86_64
+   cd nvidiashieldcontrollerremap-<ver>-linux-x86_64
    sudo ./install.sh
    ```
 4. Return to Gaming Mode. Steam Input sees an "Xbox 360 Controller".
 
 Uninstall with `sudo ./install.sh --uninstall`. If a major SteamOS update ever removes the
-service, run the installer again; your configuration in `/etc/shieldasxbox` is kept.
+service, run the installer again; your configuration in `/etc/nvidiashieldcontrollerremap` is kept.
 
 ## macOS
 
@@ -96,7 +96,7 @@ scripts/build-macos-dmg.sh               # Apple Silicon
 scripts/build-macos-dmg.sh --universal   # Apple Silicon + Intel
 ```
 
-The result is `dist/macos/ShieldAsXbox-<ver>-macOS-AppleSilicon.dmg` (or `-Universal`). The
+The result is `dist/macos/NvidiaShieldControllerRemap-<ver>-macOS-AppleSilicon.dmg` (or `-Universal`). The
 script builds the program, the installer package, the status app and the uninstaller, then lays
 out the disk image window with `dmgbuild` 1.6.5. `dmgbuild` is installed into a temporary Python
 environment, pinned by hash (`installers/macos/dmg/requirements.txt`). Without Python 3 or
@@ -105,16 +105,16 @@ the universal version.
 
 ### Install
 
-1. Open the disk image and double-click **Install ShieldAsXbox**. It installs:
-   * the background agent in `/Library/Application Support/ShieldAsXbox`, started at every login by
-     `/Library/LaunchAgents/com.shieldasxbox.agent.plist`. It runs as you, not as root;
-   * **ShieldAsXbox** in Applications. Open it to see what the agent is doing, pause or resume it,
+1. Open the disk image and double-click **Install NvidiaShieldControllerRemap**. It installs:
+   * the background agent in `/Library/Application Support/NvidiaShieldControllerRemap`, started at every login by
+     `/Library/LaunchAgents/com.nvidiashieldcontrollerremap.agent.plist`. It runs as you, not as root;
+   * **NvidiaShieldControllerRemap** in Applications. Open it to see what the agent is doing, pause or resume it,
      or open the logs;
-   * the `shieldasxbox` command in `/usr/local/bin`.
+   * the `nvidiashieldcontrollerremap` command in `/usr/local/bin`.
 2. Connect the controller (USB, or pair it in System Settings → Bluetooth).
 
-**Uninstall:** double-click **Uninstall ShieldAsXbox** in the disk image, or run
-`sudo sh "/Library/Application Support/ShieldAsXbox/uninstall.sh"`. Settings and logs in
+**Uninstall:** double-click **Uninstall NvidiaShieldControllerRemap** in the disk image, or run
+`sudo sh "/Library/Application Support/NvidiaShieldControllerRemap/uninstall.sh"`. Settings and logs in
 `~/Library` are kept.
 
 A disk image built on one Mac and opened on another is blocked by Gatekeeper unless it is signed
@@ -149,8 +149,8 @@ entitlement. Optional: `MACOS_INSTALLER_IDENTITY` (Developer ID Installer) signs
 `MACOS_NOTARY_PROFILE` (a `notarytool` keychain profile) notarizes the package and the disk image.
 
 Without the entitlement, the agent cannot create the virtual controller. It then lists the SHIELD
-controller as "connected, left untouched", leaves it alone, and says why in the ShieldAsXbox app
-and in `shieldasxbox status`. Games built on SDL 2.26+ support the SHIELD controller directly. No
+controller as "connected, left untouched", leaves it alone, and says why in the NvidiaShieldControllerRemap app
+and in `nvidiashieldcontrollerremap status`. Games built on SDL 2.26+ support the SHIELD controller directly. No
 kernel extension is installed, and SIP and other protections stay on.
 
 Even with the entitlement, these limits apply:
@@ -167,7 +167,7 @@ Even with the entitlement, these limits apply:
 
 ## Chrome, Edge, Brave, Arc (web games on macOS)
 
-`ShieldAsXbox-Chrome-<ver>.zip` (built by `scripts/build-chrome-extension.sh`) is a browser
+`NvidiaShieldControllerRemap-Chrome-<ver>.zip` (built by `scripts/build-chrome-extension.sh`) is a browser
 extension. It works on its own, without the program above.
 
 1. Unzip it and keep the folder.
@@ -184,10 +184,10 @@ limits: [browser/chrome/README.md](../browser/chrome/README.md).
 The defaults are the verified mapping, so you don't need a configuration file. To adjust
 deadzones, trigger response or rumble, edit:
 
-* Windows: `%ProgramData%\ShieldAsXbox\config.toml`
-* Linux / SteamOS: `/etc/shieldasxbox/config.toml`
-* macOS: `~/Library/Application Support/ShieldAsXbox/config.toml` (copy from
-  `/Library/Application Support/ShieldAsXbox/config.toml`)
+* Windows: `%ProgramData%\NvidiaShieldControllerRemap\config.toml`
+* Linux / SteamOS: `/etc/nvidiashieldcontrollerremap/config.toml`
+* macOS: `~/Library/Application Support/NvidiaShieldControllerRemap/config.toml` (copy from
+  `/Library/Application Support/NvidiaShieldControllerRemap/config.toml`)
 
-Then run `shieldasxbox reload`. To validate a file first, use `shieldasxbox check-config <file>`.
-Print the documented defaults with `shieldasxbox print-default-config`.
+Then run `nvidiashieldcontrollerremap reload`. To validate a file first, use `nvidiashieldcontrollerremap check-config <file>`.
+Print the documented defaults with `nvidiashieldcontrollerremap print-default-config`.

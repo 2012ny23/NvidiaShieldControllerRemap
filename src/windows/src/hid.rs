@@ -1,8 +1,8 @@
 //! HID enumeration and overlapped I/O.
 
 use crate::wstr::{from_wide, last_error, wide, OwnedHandle};
-use shieldasxbox_core::engine::{DeviceError, ExitReason, PhysicalDevice, ReadOutcome};
-use shieldasxbox_core::ids;
+use nvidiashieldcontrollerremap_core::engine::{DeviceError, ExitReason, PhysicalDevice, ReadOutcome};
+use nvidiashieldcontrollerremap_core::ids;
 use std::sync::Arc;
 use std::time::Duration;
 use windows_sys::Win32::Devices::DeviceAndDriverInstallation::*;
@@ -331,7 +331,7 @@ impl PhysicalDevice for HidDevice {
     }
 
     fn can_write_output(&self) -> bool {
-        self.output_len >= shieldasxbox_core::protocol::COMMAND_REPORT_LEN
+        self.output_len >= nvidiashieldcontrollerremap_core::protocol::COMMAND_REPORT_LEN
     }
 
     fn suppress(&mut self) -> Result<bool, DeviceError> {

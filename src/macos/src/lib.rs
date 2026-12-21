@@ -1,4 +1,4 @@
-//! macOS backend for ShieldAsXbox.
+//! macOS backend for NvidiaShieldControllerRemap.
 //!
 //! * Physical input: IOKit `IOHIDDevice` input-report callbacks (raw reports, same layout as
 //!   on Windows/Linux). Each controller worker runs its own `CFRunLoop`.
@@ -10,14 +10,14 @@
 //!
 //! **Restricted entitlement.** Creating a virtual HID device requires Apple's
 //! `com.apple.developer.hid.virtual.device` entitlement in a provisioning profile. Without it
-//! the call returns NULL; ShieldAsXbox then reports the backend as unavailable and never seizes
+//! the call returns NULL; NvidiaShieldControllerRemap then reports the backend as unavailable and never seizes
 //! the physical controller (SDL 2.26+/SDL 3 games and Steam already support SHIELD controllers
 //! natively on macOS). See docs/installation.md.
 //!
 //! Rumble and battery queries are not sent on macOS: SDL documents that output reports to this
 //! controller hang for several seconds on macOS.
 //!
-//! [`x360_hid`]: shieldasxbox_core::x360_hid
+//! [`x360_hid`]: nvidiashieldcontrollerremap_core::x360_hid
 
 #![cfg(target_os = "macos")]
 
@@ -29,4 +29,4 @@ pub mod platform;
 pub mod sleepwatch;
 pub mod virtual_pad;
 
-pub const AGENT_LABEL: &str = "com.shieldasxbox.agent";
+pub const AGENT_LABEL: &str = "com.nvidiashieldcontrollerremap.agent";

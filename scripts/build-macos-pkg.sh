@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Builds ShieldAsXbox-<version>-macOS.pkg from a macOS binary (arm64, x86_64 or universal).
+# Builds NvidiaShieldControllerRemap-<version>-macOS.pkg from a macOS binary (arm64, x86_64 or universal).
 #   usage: scripts/build-macos-pkg.sh <binary> <version> <outdir>
 # macOS only. scripts/build-macos-dmg.sh runs this and wraps the result in a disk image.
 #
 # The package installs:
-#   /Library/Application Support/ShieldAsXbox/ShieldAsXbox.app   background agent (the binary)
-#   /Library/LaunchAgents/com.shieldasxbox.agent.plist           starts it at every login
-#   /Applications/ShieldAsXbox.app                                status window (AppleScript)
+#   /Library/Application Support/NvidiaShieldControllerRemap/NvidiaShieldControllerRemap.app   background agent (the binary)
+#   /Library/LaunchAgents/com.nvidiashieldcontrollerremap.agent.plist           starts it at every login
+#   /Applications/NvidiaShieldControllerRemap.app                                status window (AppleScript)
 #
 # Optional environment (needed for a distributable build and for the virtual controller):
 #   MACOS_SIGN_IDENTITY        "Developer ID Application: …" (or "Apple Development: …")
@@ -29,12 +29,12 @@ M="$ROOT/installers/macos"
 PB=/usr/libexec/PlistBuddy
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
-APPDIR="$WORK/root/Library/Application Support/ShieldAsXbox"
-APP="$APPDIR/ShieldAsXbox.app"
+APPDIR="$WORK/root/Library/Application Support/NvidiaShieldControllerRemap"
+APP="$APPDIR/NvidiaShieldControllerRemap.app"
 
 # The virtual-controller entitlement is only usable with a provisioning profile that grants it.
 KIND=limited
-BUNDLE_ID=com.shieldasxbox.agent
+BUNDLE_ID=com.nvidiashieldcontrollerremap.agent
 ENT="$M/entitlements-basic.plist"
 if [ -n "${MACOS_PROVISIONING_PROFILE:-}" ]; then
   if [ -z "${MACOS_SIGN_IDENTITY:-}" ]; then
@@ -65,19 +65,19 @@ fi
 
 # Background agent bundle.
 install -d "$APP/Contents/MacOS" "$APP/Contents/Resources" "$WORK/root/Library/LaunchAgents" "$WORK/root/Applications"
-install -m 755 "$BIN" "$APP/Contents/MacOS/shieldasxbox"
+install -m 755 "$BIN" "$APP/Contents/MacOS/nvidiashieldcontrollerremap"
 sed -e "s/@VERSION@/$VERSION/g" -e "s/@BUNDLE_ID@/$BUNDLE_ID/g" "$M/Info.plist" > "$APP/Contents/Info.plist"
 cp "$M/art/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 if [ "$KIND" = full ]; then cp "$MACOS_PROVISIONING_PROFILE" "$APP/Contents/embedded.provisionprofile"; fi
-install -m 644 "$M/com.shieldasxbox.agent.plist" "$WORK/root/Library/LaunchAgents/"
+install -m 644 "$M/com.nvidiashieldcontrollerremap.agent.plist" "$WORK/root/Library/LaunchAgents/"
 install -m 755 "$M/uninstall.sh" "$APPDIR/uninstall.sh"
 "$BIN" print-default-config > "$APPDIR/config.toml"
 cp "$ROOT/LICENSE" "$ROOT/README.md" "$APPDIR/"
 sign_bundle "$APP" "$ENT"
 
 # Status window in /Applications.
-make_applet "$M/applets/status.applescript" "$WORK/root/Applications/ShieldAsXbox.app" \
-  com.shieldasxbox.status "$VERSION" "$M/art/AppIcon.icns"
+make_applet "$M/applets/status.applescript" "$WORK/root/Applications/NvidiaShieldControllerRemap.app" \
+  com.nvidiashieldcontrollerremap.status "$VERSION" "$M/art/AppIcon.icns"
 
 # Never let Installer "relocate" a bundle to another copy with the same identifier.
 pkgbuild --analyze --root "$WORK/root" "$WORK/components.plist" >/dev/null
@@ -89,7 +89,7 @@ while [ "$i" -lt "$n" ]; do
 done
 
 pkgbuild --root "$WORK/root" --component-plist "$WORK/components.plist" \
-         --identifier com.shieldasxbox.pkg --version "$VERSION" \
+         --identifier com.nvidiashieldcontrollerremap.pkg --version "$VERSION" \
          --scripts "$M/scripts" --install-location / "$WORK/component.pkg"
 install -d "$WORK/resources"
 render_variant "$M/resources/welcome.html" "$KIND" "$VERSION" > "$WORK/resources/welcome.html"
@@ -97,7 +97,7 @@ render_variant "$M/resources/conclusion.html" "$KIND" "$VERSION" > "$WORK/resour
 cp "$ROOT/LICENSE" "$WORK/resources/LICENSE.txt"
 sed "s/@VERSION@/$VERSION/g" "$M/distribution.xml" > "$WORK/distribution.xml"
 mkdir -p "$OUT"
-PKG="$OUT/ShieldAsXbox-$VERSION-macOS.pkg"
+PKG="$OUT/NvidiaShieldControllerRemap-$VERSION-macOS.pkg"
 SIGN_ARGS=()
 if [ -n "${MACOS_INSTALLER_IDENTITY:-}" ]; then SIGN_ARGS=(--sign "$MACOS_INSTALLER_IDENTITY"); fi
 productbuild --distribution "$WORK/distribution.xml" --package-path "$WORK" \

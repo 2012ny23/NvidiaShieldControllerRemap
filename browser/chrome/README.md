@@ -1,4 +1,4 @@
-# ShieldAsXbox for Chrome
+# NvidiaShieldControllerRemap for Chrome
 
 Makes the NVIDIA SHIELD controller (2017, model P2920) work as a standard Xbox-style controller
 in web games: browser games, and cloud gaming sites that use the browser's Gamepad API. Works in
@@ -15,10 +15,10 @@ controller isn't hidden from anything else.
 
 ## Install
 
-1. Unzip `ShieldAsXbox-Chrome-<version>.zip`. You get a folder of the same name.
+1. Unzip `NvidiaShieldControllerRemap-Chrome-<version>.zip`. You get a folder of the same name.
 2. Open `chrome://extensions` (Edge: `edge://extensions`, Brave: `brave://extensions`).
 3. Turn on **Developer mode** (top right), click **Load unpacked**, and choose the folder.
-4. Optional: pin ShieldAsXbox from the puzzle-piece menu.
+4. Optional: pin NvidiaShieldControllerRemap from the puzzle-piece menu.
 
 Keep the folder: Chrome loads the extension from it. To update, replace the folder's
 contents and click the reload arrow on the extension's card.
@@ -39,7 +39,7 @@ contents and click the reload arrow on the extension's card.
 
 | | Exact mapping (WebHID) | Chrome layout (automatic) |
 |---|---|---|
-| Source | the controller's own report 0x01, decoded exactly like the ShieldAsXbox program (v4 byte layout, 1800-unit stick deadzone, linear triggers) | Chrome's own button and axis numbers, translated to the same meanings |
+| Source | the controller's own report 0x01, decoded exactly like the NvidiaShieldControllerRemap program (v4 byte layout, 1800-unit stick deadzone, linear triggers) | Chrome's own button and axis numbers, translated to the same meanings |
 | Setup | one click and a pick from Chrome's list, once per site | none |
 | Certainty | same decoder as the program, tested against the shared fixture | numbering derived from Chromium's source and the Linux driver, not yet seen on a real Mac |
 
@@ -54,7 +54,7 @@ Start on an extra button; this extension keeps the v4 meanings.
 * No rumble: web pages get no vibration support for this controller.
 * Exact mapping works only in the top-level page of a site, not inside embedded frames from
   other sites. In those, the Chrome-layout mode is used.
-* "Not now" is remembered in that site's local storage under `shieldAsXbox.exactPrompt`.
+* "Not now" is remembered in that site's local storage under `nvidiaShieldControllerRemap.exactPrompt`.
 * Safari and Firefox are not supported.
 
 ## Privacy
@@ -70,4 +70,4 @@ lets it fix the gamepad there.
 * `python3 browser/chrome/test/e2e_chromium.py`: loads the unpacked extension in Chromium with a
   simulated controller (`test/fakes.js`) and checks both modes, events, the prompt (including
   on a page with Trusted Types and a strict CSP), the tester page and the popup.
-* `scripts/build-chrome-extension.sh`: builds `dist/browser/ShieldAsXbox-Chrome-<version>.zip`.
+* `scripts/build-chrome-extension.sh`: builds `dist/browser/NvidiaShieldControllerRemap-Chrome-<version>.zip`.

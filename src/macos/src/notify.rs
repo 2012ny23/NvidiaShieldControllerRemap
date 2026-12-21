@@ -1,8 +1,8 @@
 //! Hot-plug notifications via an IOHIDManager on a dedicated run-loop thread.
 
 use crate::ffi::*;
-use shieldasxbox_core::engine::Event;
-use shieldasxbox_core::ids;
+use nvidiashieldcontrollerremap_core::engine::Event;
+use nvidiashieldcontrollerremap_core::ids;
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Sender;

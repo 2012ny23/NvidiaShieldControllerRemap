@@ -83,9 +83,9 @@ Observed in the Terminal output the user shared:
 | `cargo build --release` for `aarch64-apple-darwin` and `x86_64-apple-darwin` (Rust 1.100.0) | both built; `lipo` produced a universal binary (`x86_64 arm64`) |
 | `scripts/build-macos-pkg.sh` | built and ad-hoc signed the package (it failed first on a path given without `./`; fixed in 1.0.1) |
 | `sudo installer -pkg …` | "The install was successful." |
-| `launchctl print gui/501/com.shieldasxbox.agent` | `state = running`, from `/Library/Application Support/ShieldAsXbox/…` |
-| `shieldasxbox status` | answered over the control socket: running, virtual controller backend UNAVAILABLE (no entitlement), as expected. It also said "controllers: none connected" while the controller was paired; fixed in 1.0.1 |
-| `shieldasxbox diagnose` | found `NVIDIA Controller v01.04 (Bluetooth)`, VID 0x0955, PID 0x7214, over Bluetooth |
+| `launchctl print gui/501/com.nvidiashieldcontrollerremap.agent` | `state = running`, from `/Library/Application Support/NvidiaShieldControllerRemap/…` |
+| `nvidiashieldcontrollerremap status` | answered over the control socket: running, virtual controller backend UNAVAILABLE (no entitlement), as expected. It also said "controllers: none connected" while the controller was paired; fixed in 1.0.1 |
+| `nvidiashieldcontrollerremap diagnose` | found `NVIDIA Controller v01.04 (Bluetooth)`, VID 0x0955, PID 0x7214, over Bluetooth |
 
 This confirms that the macOS build, package, install, LaunchAgent, control socket and IOKit
 detection over Bluetooth work. The button and stick readout from `diagnose` was not captured, so
@@ -114,7 +114,7 @@ input decoding on macOS is still unconfirmed.
 
 * **macOS:** the virtual controller needs Apple's restricted entitlement
   (`com.apple.developer.hid.virtual.device`): a paid Apple Developer Program membership plus
-  Apple's approval. Root does not help; the kernel checks it. Without it, ShieldAsXbox lists the
+  Apple's approval. Root does not help; the kernel checks it. Without it, NvidiaShieldControllerRemap lists the
   controller and leaves it untouched. With it, macOS still marks the pad as virtual, and Apple's
   Game Controller framework ignores virtual devices, so only SDL/IOKit games can see it. No
   rumble on macOS.
@@ -132,13 +132,13 @@ input decoding on macOS is still unconfirmed.
   report-length histogram, and an alternate trigger source exists (`bytes-19-22`) in case they
   differ.
 * **No tray or menu-bar UI** yet. macOS has a simple status app; elsewhere control is via
-  `shieldasxbox summary|status|pause|resume|reload`.
+  `nvidiashieldcontrollerremap summary|status|pause|resume|reload`.
 
 ## Suggested hardware acceptance test (about 10 minutes per OS)
 
-1. Install. Connect over USB, then over Bluetooth. `shieldasxbox status` → `active`,
+1. Install. Connect over USB, then over Bluetooth. `nvidiashieldcontrollerremap status` → `active`,
    `physical hidden: yes`.
-2. `shieldasxbox diagnose 30` with the service paused (Windows/macOS) or stopped (Linux): press
+2. `nvidiashieldcontrollerremap diagnose 30` with the service paused (Windows/macOS) or stopped (Linux): press
    every button, roll the D-pad, move both sticks to every end-stop, slowly squeeze each trigger
    to the end and hold for 5 s. Check `LTraw`/`RTraw` reach about 65535 and the output stays at
    1.000. Note whether `alt19_22` moves too.
@@ -148,5 +148,5 @@ input decoding on macOS is still unconfirmed.
 5. Optional: `rumble.enabled = true`, `reload`, test rumble in a game.
 6. Uninstall → the SHIELD controller is visible again in the tester.
 
-Please [open an issue](https://github.com/yekkarneil-coder/ShieldAsXbox/issues/new/choose) with `shieldasxbox diagnose` output from a USB and a Bluetooth session. With that, the
+Please [open an issue](https://github.com/yekkarneil-coder/NvidiaShieldControllerRemap/issues/new/choose) with `nvidiashieldcontrollerremap diagnose` output from a USB and a Bluetooth session. With that, the
 remaining "not tested" items can be closed.

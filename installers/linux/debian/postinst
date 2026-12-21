@@ -1,13 +1,13 @@
 #!/bin/sh
-# ShieldAsXbox post-installation
+# NvidiaShieldControllerRemap post-installation
 set -e
 if [ "$1" = "configure" ]; then
     if command -v systemd-sysusers >/dev/null 2>&1; then
-        systemd-sysusers /usr/lib/sysusers.d/shieldasxbox.conf || true
+        systemd-sysusers /usr/lib/sysusers.d/nvidiashieldcontrollerremap.conf || true
     fi
-    if ! getent passwd shieldasxbox >/dev/null 2>&1; then
+    if ! getent passwd nvidiashieldcontrollerremap >/dev/null 2>&1; then
         useradd --system --user-group --no-create-home --home-dir /nonexistent \
-            --shell /usr/sbin/nologin --comment "ShieldAsXbox controller service" shieldasxbox
+            --shell /usr/sbin/nologin --comment "NvidiaShieldControllerRemap controller service" nvidiashieldcontrollerremap
     fi
     modprobe uinput >/dev/null 2>&1 || true
     if command -v udevadm >/dev/null 2>&1; then
@@ -15,8 +15,8 @@ if [ "$1" = "configure" ]; then
     fi
     if [ -d /run/systemd/system ]; then
         systemctl daemon-reload >/dev/null 2>&1 || true
-        systemctl enable shieldasxbox.service >/dev/null 2>&1 || true
-        systemctl restart shieldasxbox.service || true
+        systemctl enable nvidiashieldcontrollerremap.service >/dev/null 2>&1 || true
+        systemctl restart nvidiashieldcontrollerremap.service || true
     fi
 fi
 exit 0

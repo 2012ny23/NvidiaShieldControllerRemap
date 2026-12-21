@@ -8,7 +8,7 @@ body:
   - type: input
     id: system
     attributes:
-      label: System and ShieldAsXbox version
+      label: System and NvidiaShieldControllerRemap version
     validations: { required: true }
   - type: textarea
     id: what
@@ -18,5 +18,5 @@ body:
   - type: textarea
     id: status
     attributes:
-      label: Output of `shieldasxbox status`
+      label: Output of `nvidiashieldcontrollerremap status`
       render: text

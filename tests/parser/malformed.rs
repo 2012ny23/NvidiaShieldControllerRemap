@@ -1,7 +1,7 @@
-use shieldasxbox_core::config::Config;
-use shieldasxbox_core::session::{Health, Session, LAYOUT_PROBE_REPORTS};
-use shieldasxbox_core::{parse_report, ParsedReport, ReportError};
-use shieldasxbox_tests::R;
+use nvidiashieldcontrollerremap_core::config::Config;
+use nvidiashieldcontrollerremap_core::session::{Health, Session, LAYOUT_PROBE_REPORTS};
+use nvidiashieldcontrollerremap_core::{parse_report, ParsedReport, ReportError};
+use nvidiashieldcontrollerremap_tests::R;
 
 #[test]
 fn truncated_reports_are_rejected_not_misread() {

@@ -1,29 +1,29 @@
 [Unit]
-Description=ShieldAsXbox - NVIDIA SHIELD controller as an Xbox-compatible controller
-Documentation=file:///usr/share/doc/shieldasxbox/README.md
+Description=NvidiaShieldControllerRemap - NVIDIA SHIELD controller as an Xbox-compatible controller
+Documentation=file:///usr/share/doc/nvidiashieldcontrollerremap/README.md
 After=systemd-udevd.service systemd-modules-load.service
 Wants=systemd-udevd.service
 
 [Service]
 Type=simple
-User=shieldasxbox
-Group=shieldasxbox
+User=nvidiashieldcontrollerremap
+Group=nvidiashieldcontrollerremap
 # Privileged steps ("+" = run as root, outside the sandbox below):
 #  prepare: uinput access for the service user, unload hid_nvidia_shield if it claimed a
 #           controller, raise the udev flags and re-apply rules to the controller's nodes.
 #  restore: drop the flags and re-apply the distribution's default rules (controller usable
 #           by applications again). Runs after every stop, crash or failed start.
-ExecStartPre=+/usr/bin/shieldasxbox linux-prepare
-ExecStart=/usr/bin/shieldasxbox run
-ExecStopPost=+/usr/bin/shieldasxbox linux-restore
+ExecStartPre=+/usr/bin/nvidiashieldcontrollerremap linux-prepare
+ExecStart=/usr/bin/nvidiashieldcontrollerremap run
+ExecStopPost=+/usr/bin/nvidiashieldcontrollerremap linux-restore
 ExecReload=/bin/kill -HUP $MAINPID
 Restart=on-failure
 RestartSec=2
 # 78 = virtual controller backend (uinput) unavailable: do not loop, leave the controller usable.
 RestartPreventExitStatus=78
-RuntimeDirectory=shieldasxbox
+RuntimeDirectory=nvidiashieldcontrollerremap
 RuntimeDirectoryMode=0750
-LogsDirectory=shieldasxbox
+LogsDirectory=nvidiashieldcontrollerremap
 LogsDirectoryMode=0750
 UMask=0077
 

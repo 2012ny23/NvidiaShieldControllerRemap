@@ -14,15 +14,15 @@ version = "1.0.2"
 edition = "2021"
 license = "MIT"
 rust-version = "1.82"
-authors = ["ShieldAsXbox contributors"]
+authors = ["NvidiaShieldControllerRemap contributors"]
 description = "NVIDIA SHIELD (2017, P2920) controller to Xbox-compatible virtual controller driver"
-repository = "https://github.com/yekkarneil-coder/ShieldAsXbox"
+repository = "https://github.com/yekkarneil-coder/NvidiaShieldControllerRemap"
 
 [workspace.dependencies]
-shieldasxbox-core = { path = "src/core" }
-shieldasxbox-linux = { path = "src/linux" }
-shieldasxbox-windows = { path = "src/windows" }
-shieldasxbox-macos = { path = "src/macos" }
+nvidiashieldcontrollerremap-core = { path = "src/core" }
+nvidiashieldcontrollerremap-linux = { path = "src/linux" }
+nvidiashieldcontrollerremap-windows = { path = "src/windows" }
+nvidiashieldcontrollerremap-macos = { path = "src/macos" }
 log = "0.4"
 serde = { version = "1", features = ["derive"] }
 toml = "0.9"

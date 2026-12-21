@@ -2,8 +2,8 @@
 
 use crate::hid::{self, MacDevice};
 use crate::virtual_pad::{self, UserDevicePad};
-use shieldasxbox_core::config::Config;
-use shieldasxbox_core::engine::{DeviceError, DeviceInfo, Platform};
+use nvidiashieldcontrollerremap_core::config::Config;
+use nvidiashieldcontrollerremap_core::engine::{DeviceError, DeviceInfo, Platform};
 use std::time::Duration;
 
 #[derive(Default)]

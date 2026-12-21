@@ -11,16 +11,16 @@
 //!
 //! The virtual device uses BUS_VIRTUAL so the in-kernel hid-nvidia-shield driver (USB/BT only)
 //! does not claim it. Requires root, uhid and uinput: CI runs it with sudo. Skips otherwise
-//! (fails instead when SHIELDASXBOX_REQUIRE_UINPUT is set).
+//! (fails instead when NVIDIASHIELDCONTROLLERREMAP_REQUIRE_UINPUT is set).
 
 #![cfg(target_os = "linux")]
 
-use shieldasxbox_core::config::Config;
-use shieldasxbox_core::engine::{Daemon, Event, StopKind};
-use shieldasxbox_core::report::build_state_report;
-use shieldasxbox_linux::codes::*;
-use shieldasxbox_linux::ioctl::iow;
-use shieldasxbox_linux::platform::LinuxPlatform;
+use nvidiashieldcontrollerremap_core::config::Config;
+use nvidiashieldcontrollerremap_core::engine::{Daemon, Event, StopKind};
+use nvidiashieldcontrollerremap_core::report::build_state_report;
+use nvidiashieldcontrollerremap_linux::codes::*;
+use nvidiashieldcontrollerremap_linux::ioctl::iow;
+use nvidiashieldcontrollerremap_linux::platform::LinuxPlatform;
 use std::io::{Read, Write};
 use std::os::fd::AsRawFd;
 use std::os::unix::fs::OpenOptionsExt;
@@ -51,7 +51,7 @@ fn uhid_create(f: &mut std::fs::File) {
     ev[0..4].copy_from_slice(&UHID_CREATE2.to_ne_bytes());
     let name = b"NVIDIA Controller v01.04 (uhid test)";
     ev[4..4 + name.len()].copy_from_slice(name);
-    let phys = b"shieldasxbox-test";
+    let phys = b"nvidiashieldcontrollerremap-test";
     ev[132..132 + phys.len()].copy_from_slice(phys);
     let uniq = b"00:11:22:33:44:55";
     ev[196..196 + uniq.len()].copy_from_slice(uniq);
@@ -83,7 +83,7 @@ fn find_virtual_pad(hidraw_name: &str) -> Option<std::path::PathBuf> {
             continue;
         }
         let phys = std::fs::read_to_string(e.path().join("device/phys")).unwrap_or_default();
-        if phys.contains(hidraw_name) && phys.starts_with("shieldasxbox/") {
+        if phys.contains(hidraw_name) && phys.starts_with("nvidiashieldcontrollerremap/") {
             return Some(std::path::PathBuf::from("/dev/input").join(n));
         }
     }
@@ -123,9 +123,9 @@ fn wait<T>(timeout: Duration, mut f: impl FnMut() -> Option<T>) -> Option<T> {
 
 #[test]
 fn software_shield_controller_end_to_end() {
-    let need = std::env::var_os("SHIELDASXBOX_REQUIRE_UINPUT").is_some();
+    let need = std::env::var_os("NVIDIASHIELDCONTROLLERREMAP_REQUIRE_UINPUT").is_some();
     let uhid = std::fs::OpenOptions::new().read(true).write(true).custom_flags(libc::O_NONBLOCK).open("/dev/uhid");
-    let (mut uhid, ok_uinput) = match (uhid, shieldasxbox_linux::uinput::check_available()) {
+    let (mut uhid, ok_uinput) = match (uhid, nvidiashieldcontrollerremap_linux::uinput::check_available()) {
         (Ok(f), Ok(())) => (f, true),
         (u, i) => {
             let msg = format!("uhid: {:?}, uinput: {:?}", u.err().map(|e| e.to_string()), i.err());
@@ -147,7 +147,7 @@ fn software_shield_controller_end_to_end() {
         c
     };
     let info = wait(Duration::from_secs(5), || {
-        use shieldasxbox_core::engine::Platform;
+        use nvidiashieldcontrollerremap_core::engine::Platform;
         platform.enumerate(&cfg).into_iter().find(|d| d.serial.as_deref() == Some("00:11:22:33:44:55"))
     })
     .expect("hidraw node for the uhid SHIELD controller");

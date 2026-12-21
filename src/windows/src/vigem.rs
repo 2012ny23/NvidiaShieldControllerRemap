@@ -5,8 +5,8 @@
 //! same buttons, axes and two rumble motors (Xbox One impulse triggers are not available
 //! through XInput anyway).
 
-use shieldasxbox_core::engine::VirtualPad;
-use shieldasxbox_core::XboxState;
+use nvidiashieldcontrollerremap_core::engine::VirtualPad;
+use nvidiashieldcontrollerremap_core::XboxState;
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use vigem_client::{Client, TargetId, XButtons, XGamepad, Xbox360Wired};

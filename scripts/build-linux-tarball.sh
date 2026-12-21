@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Builds the generic / SteamOS tarball.
-#   usage: scripts/build-linux-tarball.sh <shieldasxbox-binary> <arch> <version> <outdir>
+#   usage: scripts/build-linux-tarball.sh <nvidiashieldcontrollerremap-binary> <arch> <version> <outdir>
 set -euo pipefail
 BIN="$1"; ARCH="$2"; VERSION="$3"; OUT="$4"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-NAME="shieldasxbox-${VERSION}-linux-${ARCH}"
+NAME="nvidiashieldcontrollerremap-${VERSION}-linux-${ARCH}"
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 D="$WORK/$NAME"
-install -Dm755 "$BIN" "$D/shieldasxbox"
+install -Dm755 "$BIN" "$D/nvidiashieldcontrollerremap"
 install -Dm755 "$ROOT/installers/linux/steamos/install.sh" "$D/install.sh"
 cp -r "$ROOT/installers/linux/common" "$D/common"
 cp "$ROOT/README.md" "$ROOT/LICENSE" "$D/"

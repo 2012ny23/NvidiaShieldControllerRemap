@@ -28,8 +28,8 @@ controller usable instead of hiding it.
 | Version bundled | 1.5.212 (`HidHide_1.5.212_x64.exe`, SHA-256 `2093D542…1EDE38`), installed only if HidHide is not already present. |
 | Maintenance | **Active.** Release tags continue into 2026 (v1.7.x), with MSI packaging and ARM64 builds. |
 | Compatibility | Windows 10/11 x64 (ARM64 in the newer releases). |
-| Integration | ShieldAsXbox talks to HidHide's documented IOCTL contract (`Shared/HidHideIoctlContract.h`): it reads and modifies the lists rather than overwriting them, respects inverse mode, and records which entries it owns. |
-| Network | The 1.5.x setup installs Nefarius's update checker (`vicius.api.nefarius.systems`). ShieldAsXbox itself makes no network connections. |
+| Integration | NvidiaShieldControllerRemap talks to HidHide's documented IOCTL contract (`Shared/HidHideIoctlContract.h`): it reads and modifies the lists rather than overwriting them, respects inverse mode, and records which entries it owns. |
+| Network | The 1.5.x setup installs Nefarius's update checker (`vicius.api.nefarius.systems`). NvidiaShieldControllerRemap itself makes no network connections. |
 
 **Why 1.5.212 rather than 1.7.x:** its installer hash is independently published (winget and
 Chocolatey), so the build can verify exactly what it ships. To move to a 1.7.x MSI release, change

@@ -1,6 +1,6 @@
 [package]
-name = "shieldasxbox"
-description = "ShieldAsXbox service and command-line tool"
+name = "nvidiashieldcontrollerremap"
+description = "NvidiaShieldControllerRemap service and command-line tool"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -9,18 +9,18 @@ authors.workspace = true
 build = "build.rs"
 
 [[bin]]
-name = "shieldasxbox"
+name = "nvidiashieldcontrollerremap"
 path = "src/main.rs"
 
 [dependencies]
-shieldasxbox-core.workspace = true
+nvidiashieldcontrollerremap-core.workspace = true
 log.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]
-shieldasxbox-linux.workspace = true
+nvidiashieldcontrollerremap-linux.workspace = true
 
 [target.'cfg(windows)'.dependencies]
-shieldasxbox-windows.workspace = true
+nvidiashieldcontrollerremap-windows.workspace = true
 
 [target.'cfg(target_os = "macos")'.dependencies]
-shieldasxbox-macos.workspace = true
+nvidiashieldcontrollerremap-macos.workspace = true

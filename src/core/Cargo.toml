@@ -1,6 +1,6 @@
 [package]
-name = "shieldasxbox-core"
-description = "Platform-independent HID parsing, mapping and device lifecycle engine for ShieldAsXbox"
+name = "nvidiashieldcontrollerremap-core"
+description = "Platform-independent HID parsing, mapping and device lifecycle engine for NvidiaShieldControllerRemap"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

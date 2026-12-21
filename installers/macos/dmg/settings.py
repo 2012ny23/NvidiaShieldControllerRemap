@@ -1,14 +1,14 @@
-# dmgbuild settings for the ShieldAsXbox disk image (scripts/build-macos-dmg.sh).
-# Run as: dmgbuild -s settings.py -D stage=<dir> -D art=<dir> "ShieldAsXbox" out.dmg
+# dmgbuild settings for the NvidiaShieldControllerRemap disk image (scripts/build-macos-dmg.sh).
+# Run as: dmgbuild -s settings.py -D stage=<dir> -D art=<dir> "NvidiaShieldControllerRemap" out.dmg
 # `defines` is provided by dmgbuild.
 import os.path
 
 stage = defines["stage"]  # noqa: F821 - holds the three items below
 art = defines["art"]  # noqa: F821 - background.png, background@2x.png, VolumeIcon.icns
 
-INSTALL = "Install ShieldAsXbox.pkg"
+INSTALL = "Install NvidiaShieldControllerRemap.pkg"
 README = "Read Me.html"
-UNINSTALL = "Uninstall ShieldAsXbox.app"
+UNINSTALL = "Uninstall NvidiaShieldControllerRemap.app"
 
 format = "UDZO"
 filesystem = "HFS+"

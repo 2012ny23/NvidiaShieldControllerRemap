@@ -1,7 +1,7 @@
 //! Physical controller access via hidraw, plus evdev grabbing and ACL hygiene.
 
 use crate::ioctl::EVIOCGRAB;
-use shieldasxbox_core::engine::{DeviceError, ExitReason, PhysicalDevice, ReadOutcome};
+use nvidiashieldcontrollerremap_core::engine::{DeviceError, ExitReason, PhysicalDevice, ReadOutcome};
 use std::ffi::CString;
 use std::fs::{File, OpenOptions};
 use std::io::{Read, Write};

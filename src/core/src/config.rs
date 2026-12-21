@@ -232,10 +232,10 @@ impl Config {
 }
 
 /// The commented default configuration shipped by the installers.
-pub const DEFAULT_CONFIG_TOML: &str = r#"# ShieldAsXbox configuration
+pub const DEFAULT_CONFIG_TOML: &str = r#"# NvidiaShieldControllerRemap configuration
 #
 # The defaults below are the verified mapping. You do not need to edit this file.
-# After editing, run `shieldasxbox reload` (or restart the service).
+# After editing, run `nvidiashieldcontrollerremap reload` (or restart the service).
 
 [general]
 log_level = "info"          # error | warn | info | debug | trace
@@ -268,7 +268,7 @@ enabled = false             # experimental: forward game rumble to the controlle
 strength = 1.0              # 0.0 - 1.0
 
 [experimental]
-battery_query = false       # query battery/charger state for `shieldasxbox status`
+battery_query = false       # query battery/charger state for `nvidiashieldcontrollerremap status`
 
 [windows]
 restart_device_on_first_hide = true

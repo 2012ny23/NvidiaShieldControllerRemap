@@ -1,11 +1,11 @@
-# ShieldAsXbox, late part (runs after 73-seat-late.rules).
+# NvidiaShieldControllerRemap, late part (runs after 73-seat-late.rules).
 #
 # While the physical SHIELD controller is hidden, remove any access ACL that the seat/uaccess
 # machinery applied to its nodes (for example to the hidraw node, which Steam's
-# 60-steam-input.rules tags "uaccess"). The service user owns the nodes (69-shieldasxbox.rules)
+# 60-steam-input.rules tags "uaccess"). The service user owns the nodes (69-nvidiashieldcontrollerremap.rules)
 # and additionally strips ACLs that logind may re-apply on session changes.
-ACTION=="remove", GOTO="shieldasxbox_late_end"
-TEST!="/run/shieldasxbox/hide-physical", GOTO="shieldasxbox_late_end"
+ACTION=="remove", GOTO="nvidiashieldcontrollerremap_late_end"
+TEST!="/run/nvidiashieldcontrollerremap/hide-physical", GOTO="nvidiashieldcontrollerremap_late_end"
 SUBSYSTEM=="hidraw", KERNELS=="????:0955:7214.*", RUN+="/usr/bin/setfacl -b $devnode"
 SUBSYSTEM=="input", KERNEL=="event*|js*", KERNELS=="????:0955:7214.*", RUN+="/usr/bin/setfacl -b $devnode"
-LABEL="shieldasxbox_late_end"
+LABEL="nvidiashieldcontrollerremap_late_end"

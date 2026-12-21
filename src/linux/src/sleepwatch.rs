@@ -4,7 +4,7 @@
 //! in their difference means the system was asleep. On resume the daemon releases all virtual
 //! inputs, re-checks the backend and rescans (Bluetooth controllers usually reconnect).
 
-use shieldasxbox_core::engine::Event;
+use nvidiashieldcontrollerremap_core::engine::Event;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::Arc;

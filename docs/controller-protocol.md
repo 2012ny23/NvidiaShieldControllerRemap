@@ -38,7 +38,7 @@ USB reports may be longer.
 ### The trigger bug and its fix
 
 The earlier implementation read bytes 5–8 as **signed** 16-bit values. A fully pressed trigger
-(`FF FF`) became −1 and counted as released. ShieldAsXbox reads these bytes directly as
+(`FF FF`) became −1 and counted as released. NvidiaShieldControllerRemap reads these bytes directly as
 `u16::from_le_bytes`, so no signed value ever exists. The legacy conversion
 (`raw + 65536` for negatives) remains as a tested helper, used only to replay old debug logs such
 as `LXraw=32768 … LTraw=0 RTraw=-1`.
@@ -51,7 +51,7 @@ opt-in setting so it can be checked on real hardware:
 
 1. **Trigger bytes.** SDL reads the analogue triggers from bytes **19–22** and requires reports of
    at least 23 bytes. Your mapping uses bytes **5–8**. The controller most likely reports the
-   triggers in both places. `shieldasxbox diagnose` prints both pairs (`alt19_22=(…)`), and
+   triggers in both places. `nvidiashieldcontrollerremap diagnose` prints both pairs (`alt19_22=(…)`), and
    `triggers.source = "bytes-19-22"` switches to SDL's location (falling back to 5–8 on short
    reports).
 2. **Guide button.** SDL maps the **NVIDIA logo** button (byte 17, bit 0) to Guide; your mapping
@@ -63,7 +63,7 @@ opt-in setting so it can be checked on real hardware:
    If you add one through `general.extra_product_ids`, the engine checks the report layout and
    releases the device (unhidden) when its state reports are shorter than 18 bytes.
 
-USB and Bluetooth layouts could not be compared on hardware here. `shieldasxbox diagnose`
+USB and Bluetooth layouts could not be compared on hardware here. `nvidiashieldcontrollerremap diagnose`
 prints a histogram of (report ID, length) so each transport can be verified quickly.
 
 ## Output mapping
@@ -94,18 +94,18 @@ Both SDL and the kernel driver agree on this framing: a 33-byte output report
 `[0x04, command, byte2, payload…]`, answered by input report `[0x03, command, …]`. Report 0x03
 **never** changes the controller state (this is tested).
 
-| Command | Purpose | Payload | Status in ShieldAsXbox |
+| Command | Purpose | Payload | Status in NvidiaShieldControllerRemap |
 |---|---|---|---|
 | `0x39` | Haptics (rumble) | `[0x01, left 0–32, right 0–32]` | Implemented; **opt-in** (`rumble.enabled`). Re-sent every 400 ms while active, because the controller stops its motors on its own (SDL does the same every 500 ms) |
 | `0x07` | Battery | see below | Status output only, **opt-in**, experimental |
 | `0x3A` | Charger | byte 3 connected, 4 type, 5 state | Status output only |
 
-Byte 2: SDL puts a sequence number here, the kernel driver puts 0. ShieldAsXbox sends 0, as the
+Byte 2: SDL puts a sequence number here, the kernel driver puts 0. NvidiaShieldControllerRemap sends 0, as the
 NVIDIA-authored driver does.
 
 **Battery: the two sources disagree.** SDL reads report byte 5 as a level from 0 to 5 (×20 %).
 The kernel driver calls byte 5 reserved and reads a percentage at report byte 14. Neither could be
-verified here, so `shieldasxbox status` shows both interpretations, labelled experimental. Nothing
+verified here, so `nvidiashieldcontrollerremap status` shows both interpretations, labelled experimental. Nothing
 is reported to games.
 
 **macOS:** SDL notes that output reports to this controller hang for several seconds on macOS, so
@@ -116,8 +116,8 @@ the macOS backend never sends commands. That means no rumble on macOS.
 | Platform | Identity | Notes |
 |---|---|---|
 | Windows | ViGEmBus Xbox 360 wired target (045E:028E) | XInput user index assigned by Windows |
-| Linux | uinput, BUS_USB 045E:028E version 0x0114, name "ShieldAsXbox Virtual X-Box 360 Pad" | Same key codes (BTN_A, BTN_B, BTN_X=0x133, BTN_Y=0x134, …), axis ranges (sticks ±32768, triggers 0–255, hat ±1) and Y convention (up = negative) as `xpad`, so stock SDL, Steam and Wine mappings apply. FF_RUMBLE is supported |
+| Linux | uinput, BUS_USB 045E:028E version 0x0114, name "NvidiaShieldControllerRemap Virtual X-Box 360 Pad" | Same key codes (BTN_A, BTN_B, BTN_X=0x133, BTN_Y=0x134, …), axis ranges (sticks ±32768, triggers 0–255, hat ±1) and Y convention (up = negative) as `xpad`, so stock SDL, Steam and Wine mappings apply. FF_RUMBLE is supported |
 | macOS | IOHIDUserDevice 045E:028E **version 0**, Xbox 360 20-byte report layout, Y up = negative | Descriptor written for this project from the HID Usage Tables (see `src/core/src/x360_hid.rs`). Version 0 is the identity SDL's Xbox 360 driver accepts on macOS (the one Steam's virtual gamepad uses); macOS forces the transport to `Virtual` |
 
 The Microsoft vendor and product IDs are used only because games recognise the controller *type*
-by them. Every user-visible name identifies the device as a ShieldAsXbox virtual controller.
+by them. Every user-visible name identifies the device as a NvidiaShieldControllerRemap virtual controller.

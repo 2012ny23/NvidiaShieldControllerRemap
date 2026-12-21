@@ -2,8 +2,8 @@
 //! removal, and console mode.
 
 use crate::{daemon, paths, SERVICE_DESCRIPTION, SERVICE_DISPLAY_NAME, SERVICE_NAME};
-use shieldasxbox_core::config::Config;
-use shieldasxbox_core::engine::{Event, StopKind};
+use nvidiashieldcontrollerremap_core::config::Config;
+use nvidiashieldcontrollerremap_core::engine::{Event, StopKind};
 use std::ffi::{OsStr, OsString};
 use std::sync::mpsc::{channel, Sender};
 use std::sync::{Mutex, OnceLock};
@@ -15,7 +15,7 @@ use windows_service::{define_windows_service, service_dispatcher};
 
 define_windows_service!(ffi_service_main, service_main);
 
-/// Called by `shieldasxbox.exe service` (the command line registered with the SCM).
+/// Called by `nvidiashieldcontrollerremap.exe service` (the command line registered with the SCM).
 pub fn run_dispatcher() -> Result<(), String> {
     service_dispatcher::start(SERVICE_NAME, ffi_service_main).map_err(|e| format!("service dispatcher: {e}"))
 }
@@ -104,7 +104,7 @@ unsafe extern "system" fn ctrl_handler(_ctrl: u32) -> windows_sys::core::BOOL {
     1
 }
 
-/// Foreground mode for diagnostics (`shieldasxbox run`). Ctrl+C stops and restores access.
+/// Foreground mode for diagnostics (`nvidiashieldcontrollerremap run`). Ctrl+C stops and restores access.
 pub fn run_console() -> i32 {
     let (cfg, cfg_err) = Config::load_or_default(&paths::config_path());
     daemon::init_logging(&cfg, true);
@@ -114,7 +114,9 @@ pub fn run_console() -> i32 {
     let _guard = match daemon::acquire_instance() {
         Ok(g) => g,
         Err(e) => {
-            log::error!("{e} (stop the ShieldAsXbox service first: `sc stop ShieldAsXbox`)");
+            log::error!(
+                "{e} (stop the NvidiaShieldControllerRemap service first: `sc stop NvidiaShieldControllerRemap`)"
+            );
             return 1;
         }
     };
@@ -188,7 +190,7 @@ pub fn install() -> Result<(), String> {
 
     let _ = std::fs::create_dir_all(paths::data_dir());
     if !paths::config_path().exists() {
-        let _ = std::fs::write(paths::config_path(), shieldasxbox_core::config::DEFAULT_CONFIG_TOML);
+        let _ = std::fs::write(paths::config_path(), nvidiashieldcontrollerremap_core::config::DEFAULT_CONFIG_TOML);
     }
     match service.query_status() {
         Ok(s) if s.current_state == ServiceState::Running => {
@@ -222,7 +224,7 @@ pub fn uninstall() -> Result<(), String> {
     restore_access(true)
 }
 
-/// Removes HidHide entries created by ShieldAsXbox. Also run by the SCM after repeated crashes.
+/// Removes HidHide entries created by NvidiaShieldControllerRemap. Also run by the SCM after repeated crashes.
 pub fn restore_access(including_whitelist: bool) -> Result<(), String> {
     match crate::hidhide::HidHide::connect(paths::hidhide_record_path(), false) {
         Some(h) => h.restore_all(including_whitelist),

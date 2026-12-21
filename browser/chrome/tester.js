@@ -1,8 +1,8 @@
 'use strict';
 // Controller tester (extension page). page.js is loaded here too, so navigator.getGamepads()
 // returns exactly what web pages get.
-const core = globalThis.__shieldAsXboxCore;
-const page = globalThis.__shieldAsXboxPage;
+const core = globalThis.__nvidiaShieldControllerRemapCore;
+const page = globalThis.__nvidiaShieldControllerRemapPage;
 const $ = (id) => document.getElementById(id);
 const NAMES = [...core.STANDARD_NAMES, 'NVIDIA'];
 
@@ -23,7 +23,7 @@ async function watchHid() {
 }
 $('exact').addEventListener('click', async () => {
   try {
-    const n = await globalThis.__shieldAsXboxRequestExact();
+    const n = await globalThis.__nvidiaShieldControllerRemapRequestExact();
     if (!n) $('hidraw').textContent = 'No controller was picked.';
     await watchHid();
   } catch (err) {
@@ -44,7 +44,7 @@ function frame() {
     $('status').textContent = 'Connect your SHIELD controller and press any button.';
     $('ids').textContent = '';
   } else {
-    const mode = g.shieldAsXbox;
+    const mode = g.nvidiaShieldControllerRemap;
     $('badge').className = 'badge ' + (mode === 'exact' ? 'exact' : mode ? 'chrome' : '');
     $('badge').textContent = mode === 'exact' ? 'Exact mapping' : mode ? 'Chrome layout' : 'Not a SHIELD controller';
     $('status').textContent = mode === 'exact'

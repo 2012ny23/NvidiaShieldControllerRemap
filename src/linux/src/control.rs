@@ -1,3 +1,3 @@
-//! Control channel: the Unix-socket transport lives in `shieldasxbox_core::control::unix`.
+//! Control channel: the Unix-socket transport lives in `nvidiashieldcontrollerremap_core::control::unix`.
 
-pub use shieldasxbox_core::control::unix::{request, serve, ConfigLoader};
+pub use nvidiashieldcontrollerremap_core::control::unix::{request, serve, ConfigLoader};

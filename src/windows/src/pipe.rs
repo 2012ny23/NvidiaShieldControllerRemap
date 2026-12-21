@@ -4,9 +4,9 @@
 //! pause, resume, reload). Remote clients are rejected.
 
 use crate::wstr::{last_error, wide, OwnedHandle};
-use shieldasxbox_core::config::Config;
-use shieldasxbox_core::control::handle_line;
-use shieldasxbox_core::engine::{Event, Shared};
+use nvidiashieldcontrollerremap_core::config::Config;
+use nvidiashieldcontrollerremap_core::control::handle_line;
+use nvidiashieldcontrollerremap_core::engine::{Event, Shared};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::Arc;
@@ -120,7 +120,10 @@ pub fn request(command: &str) -> Result<String, String> {
         )
     });
     if !h.is_valid() {
-        return Err(format!("cannot reach the ShieldAsXbox service: {}", crate::wstr::last_error_string()));
+        return Err(format!(
+            "cannot reach the NvidiaShieldControllerRemap service: {}",
+            crate::wstr::last_error_string()
+        ));
     }
     write_all(h.0, format!("{command}\n").as_bytes());
     let mut out = Vec::new();

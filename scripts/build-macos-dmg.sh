@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# One command on a Mac: builds ShieldAsXbox and packs it into a styled disk image.
+# One command on a Mac: builds NvidiaShieldControllerRemap and packs it into a styled disk image.
 #
 #   scripts/build-macos-dmg.sh              Apple Silicon build
 #   scripts/build-macos-dmg.sh --universal  Apple Silicon + Intel in one binary
 #
-# Result: dist/macos/ShieldAsXbox-<version>-macOS-<AppleSilicon|Universal>.dmg
+# Result: dist/macos/NvidiaShieldControllerRemap-<version>-macOS-<AppleSilicon|Universal>.dmg
 # Needs: Xcode Command Line Tools and Rust (https://rustup.rs). Python 3 + internet are used
 # for the window layout (dmgbuild, pinned by hash); without them you get a plain disk image.
 # Signing, notarization and the virtual-controller entitlement use the environment variables
@@ -40,23 +40,23 @@ trap 'rm -rf "$WORK"' EXIT
 TARGETS="aarch64-apple-darwin"
 FLAVOUR=AppleSilicon
 if [ "$UNIVERSAL" = 1 ]; then TARGETS="aarch64-apple-darwin x86_64-apple-darwin"; FLAVOUR=Universal; fi
-echo "==> Building ShieldAsXbox $VERSION ($FLAVOUR)"
+echo "==> Building NvidiaShieldControllerRemap $VERSION ($FLAVOUR)"
 if command -v rustup >/dev/null 2>&1; then
   # shellcheck disable=SC2086
   rustup target add $TARGETS >/dev/null
 fi
 for t in $TARGETS; do
-  cargo build --release --locked -p shieldasxbox --target "$t"
+  cargo build --release --locked -p nvidiashieldcontrollerremap --target "$t"
 done
 if [ "$UNIVERSAL" = 1 ]; then
-  lipo -create -output "$WORK/shieldasxbox" \
-    target/aarch64-apple-darwin/release/shieldasxbox target/x86_64-apple-darwin/release/shieldasxbox
+  lipo -create -output "$WORK/nvidiashieldcontrollerremap" \
+    target/aarch64-apple-darwin/release/nvidiashieldcontrollerremap target/x86_64-apple-darwin/release/nvidiashieldcontrollerremap
 else
-  cp target/aarch64-apple-darwin/release/shieldasxbox "$WORK/shieldasxbox"
+  cp target/aarch64-apple-darwin/release/nvidiashieldcontrollerremap "$WORK/nvidiashieldcontrollerremap"
 fi
 
 echo "==> Building the installer package"
-"$ROOT/scripts/build-macos-pkg.sh" "$WORK/shieldasxbox" "$VERSION" "$WORK/pkg"
+"$ROOT/scripts/build-macos-pkg.sh" "$WORK/nvidiashieldcontrollerremap" "$VERSION" "$WORK/pkg"
 KIND=limited
 if [ -n "${MACOS_PROVISIONING_PROFILE:-}" ]; then KIND=full; fi
 
@@ -64,16 +64,16 @@ echo "==> Preparing the disk image"
 STAGE="$WORK/stage"
 ART="$WORK/art"
 mkdir -p "$STAGE" "$ART"
-cp "$WORK/pkg/ShieldAsXbox-$VERSION-macOS.pkg" "$STAGE/Install ShieldAsXbox.pkg"
+cp "$WORK/pkg/NvidiaShieldControllerRemap-$VERSION-macOS.pkg" "$STAGE/Install NvidiaShieldControllerRemap.pkg"
 render_variant installers/macos/dmg/ReadMe.html "$KIND" "$VERSION" > "$STAGE/Read Me.html"
-make_applet installers/macos/applets/uninstall.applescript "$STAGE/Uninstall ShieldAsXbox.app" \
-  com.shieldasxbox.uninstall "$VERSION" installers/macos/art/UninstallIcon.icns installers/macos/uninstall.sh
+make_applet installers/macos/applets/uninstall.applescript "$STAGE/Uninstall NvidiaShieldControllerRemap.app" \
+  com.nvidiashieldcontrollerremap.uninstall "$VERSION" installers/macos/art/UninstallIcon.icns installers/macos/uninstall.sh
 cp "installers/macos/dmg/background-$KIND.png" "$ART/background.png"
 cp "installers/macos/dmg/background-$KIND@2x.png" "$ART/background@2x.png"
 cp installers/macos/art/AppIcon.icns "$ART/VolumeIcon.icns"
 
 OUT="$ROOT/dist/macos"
-DMG="$OUT/ShieldAsXbox-$VERSION-macOS-$FLAVOUR.dmg"
+DMG="$OUT/NvidiaShieldControllerRemap-$VERSION-macOS-$FLAVOUR.dmg"
 mkdir -p "$OUT"
 rm -f "$DMG"
 styled=0
@@ -81,14 +81,14 @@ if command -v python3 >/dev/null 2>&1 && python3 -m venv "$WORK/venv" >/dev/null
    && "$WORK/venv/bin/python" -m pip install --quiet --disable-pip-version-check --require-hashes \
         -r installers/macos/dmg/requirements.txt; then
   if "$WORK/venv/bin/python" -m dmgbuild -s installers/macos/dmg/settings.py \
-       -D stage="$STAGE" -D art="$ART" "ShieldAsXbox" "$DMG"; then
+       -D stage="$STAGE" -D art="$ART" "NvidiaShieldControllerRemap" "$DMG"; then
     styled=1
   fi
 fi
 if [ "$styled" = 0 ]; then
   echo "WARNING: the window layout tool was not available; creating a plain disk image instead." >&2
   rm -f "$DMG"
-  hdiutil create -volname ShieldAsXbox -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
+  hdiutil create -volname NvidiaShieldControllerRemap -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
 fi
 if [ -n "${MACOS_SIGN_IDENTITY:-}" ]; then
   codesign --force --timestamp --sign "$MACOS_SIGN_IDENTITY" "$DMG"

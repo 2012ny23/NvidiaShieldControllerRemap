@@ -3,7 +3,7 @@
 //! Kernel uevents arrive *before* udev has applied permissions; the engine's open/retry
 //! back-off handles that window.
 
-use shieldasxbox_core::engine::Event;
+use nvidiashieldcontrollerremap_core::engine::Event;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::Arc;

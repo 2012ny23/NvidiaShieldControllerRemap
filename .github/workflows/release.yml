@@ -47,11 +47,11 @@ jobs:
       - name: Test
         run: cargo test --workspace --locked --target ${{ matrix.target }}
       - name: Build (static, runs on any glibc or musl distribution incl. SteamOS)
-        run: cargo build --release --locked -p shieldasxbox --target ${{ matrix.target }}
+        run: cargo build --release --locked -p nvidiashieldcontrollerremap --target ${{ matrix.target }}
       - name: Package
         run: |
           V=${{ needs.version.outputs.v }}
-          B=target/${{ matrix.target }}/release/shieldasxbox
+          B=target/${{ matrix.target }}/release/nvidiashieldcontrollerremap
           scripts/build-deb.sh "$B" ${{ matrix.deb }} "$V" dist
           scripts/build-rpm.sh "$B" ${{ matrix.rpm }} "$V" dist
           scripts/build-linux-tarball.sh "$B" ${{ matrix.tar }} "$V" dist
@@ -72,12 +72,12 @@ jobs:
           V=${{ needs.version.outputs.v }}
           useradd -m builder
           mkdir -p /tmp/build && cp installers/linux/arch/* /tmp/build/
-          tar --transform "s,^\.,ShieldAsXbox-$V," --exclude=./target --exclude=./.git -czf /tmp/build/ShieldAsXbox-$V.tar.gz .
+          tar --transform "s,^\.,NvidiaShieldControllerRemap-$V," --exclude=./target --exclude=./.git -czf /tmp/build/NvidiaShieldControllerRemap-$V.tar.gz .
           cd /tmp/build
-          sed -i "s/^pkgver=.*/pkgver=$V/; s|^source=.*|source=(\"ShieldAsXbox-\${pkgver}.tar.gz\")|" PKGBUILD
+          sed -i "s/^pkgver=.*/pkgver=$V/; s|^source=.*|source=(\"NvidiaShieldControllerRemap-\${pkgver}.tar.gz\")|" PKGBUILD
           chown -R builder /tmp/build
           sudo -u builder makepkg --noconfirm -f
-          mkdir -p "$GITHUB_WORKSPACE/dist" && cp *.pkg.tar.zst PKGBUILD shieldasxbox.install "$GITHUB_WORKSPACE/dist/"
+          mkdir -p "$GITHUB_WORKSPACE/dist" && cp *.pkg.tar.zst PKGBUILD nvidiashieldcontrollerremap.install "$GITHUB_WORKSPACE/dist/"
       - uses: actions/upload-artifact@v4
         with:
           name: arch
@@ -95,7 +95,7 @@ jobs:
       - name: Test
         run: cargo test --workspace --locked
       - name: Build
-        run: cargo build --release --locked -p shieldasxbox --target x86_64-pc-windows-msvc
+        run: cargo build --release --locked -p nvidiashieldcontrollerremap --target x86_64-pc-windows-msvc
       - name: Fetch and verify driver dependencies (pinned SHA-256 + Authenticode)
         shell: pwsh
         run: ./scripts/fetch-windows-deps.ps1
@@ -108,16 +108,16 @@ jobs:
         run: |
           [IO.File]::WriteAllBytes("$env:RUNNER_TEMP\cert.pfx", [Convert]::FromBase64String($env:WINDOWS_CERT_PFX_BASE64))
           $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Select-Object -Last 1
-          & $signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /f "$env:RUNNER_TEMP\cert.pfx" /p $env:WINDOWS_CERT_PASSWORD target\x86_64-pc-windows-msvc\release\shieldasxbox.exe
+          & $signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /f "$env:RUNNER_TEMP\cert.pfx" /p $env:WINDOWS_CERT_PASSWORD target\x86_64-pc-windows-msvc\release\nvidiashieldcontrollerremap.exe
       - name: Install Inno Setup
         run: choco install innosetup --no-progress -y
       - name: Build Setup.exe
         shell: pwsh
         run: |
           $v = "${{ needs.version.outputs.v }}"
-          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DAppVersion=$v" "/DBinDir=$PWD\target\x86_64-pc-windows-msvc\release" "/DDepsDir=$PWD\build\windows-deps" installers\windows\ShieldAsXbox.iss
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DAppVersion=$v" "/DBinDir=$PWD\target\x86_64-pc-windows-msvc\release" "/DDepsDir=$PWD\build\windows-deps" installers\windows\NvidiaShieldControllerRemap.iss
           New-Item -ItemType Directory -Force dist | Out-Null
-          Compress-Archive -Path target\x86_64-pc-windows-msvc\release\shieldasxbox.exe -DestinationPath "dist\shieldasxbox-$v-windows-x64-portable.zip"
+          Compress-Archive -Path target\x86_64-pc-windows-msvc\release\nvidiashieldcontrollerremap.exe -DestinationPath "dist\nvidiashieldcontrollerremap-$v-windows-x64-portable.zip"
       - uses: actions/upload-artifact@v4
         with:
           name: windows
@@ -137,12 +137,12 @@ jobs:
         run: cargo test --workspace --locked
       - name: Build universal binary
         run: |
-          cargo build --release --locked -p shieldasxbox --target aarch64-apple-darwin
-          cargo build --release --locked -p shieldasxbox --target x86_64-apple-darwin
+          cargo build --release --locked -p nvidiashieldcontrollerremap --target aarch64-apple-darwin
+          cargo build --release --locked -p nvidiashieldcontrollerremap --target x86_64-apple-darwin
           mkdir -p build
-          lipo -create -output build/shieldasxbox \
-            target/aarch64-apple-darwin/release/shieldasxbox target/x86_64-apple-darwin/release/shieldasxbox
-          lipo -info build/shieldasxbox
+          lipo -create -output build/nvidiashieldcontrollerremap \
+            target/aarch64-apple-darwin/release/nvidiashieldcontrollerremap target/x86_64-apple-darwin/release/nvidiashieldcontrollerremap
+          lipo -info build/nvidiashieldcontrollerremap
       - name: Import signing material (if configured)
         if: env.HAS_MACOS_CERT == 'true'
         env:
@@ -173,7 +173,7 @@ jobs:
         env:
           MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
           MACOS_INSTALLER_IDENTITY: ${{ secrets.MACOS_INSTALLER_IDENTITY }}
-        run: scripts/build-macos-pkg.sh build/shieldasxbox "${{ needs.version.outputs.v }}" dist
+        run: scripts/build-macos-pkg.sh build/nvidiashieldcontrollerremap "${{ needs.version.outputs.v }}" dist
       - name: Build .dmg (installer, status app, uninstaller)
         env:
           MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
@@ -216,6 +216,6 @@ jobs:
         with:
           draft: true
           prerelease: true
-          name: ShieldAsXbox ${{ needs.version.outputs.v }} (beta)
+          name: NvidiaShieldControllerRemap ${{ needs.version.outputs.v }} (beta)
           tag_name: v${{ needs.version.outputs.v }}
           files: artifacts/*

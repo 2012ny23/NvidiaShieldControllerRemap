@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# ShieldAsXbox installer for SteamOS and any other systemd-based Linux without a package.
+# NvidiaShieldControllerRemap installer for SteamOS and any other systemd-based Linux without a package.
 #
 # SteamOS keeps /usr read-only and replaces it on every OS update, so this installer puts
 # everything in locations that persist across updates:
-#   binary  -> /var/lib/shieldasxbox/bin/shieldasxbox
-#   unit    -> /etc/systemd/system/shieldasxbox.service
+#   binary  -> /var/lib/nvidiashieldcontrollerremap/bin/nvidiashieldcontrollerremap
+#   unit    -> /etc/systemd/system/nvidiashieldcontrollerremap.service
 #   rules   -> /etc/udev/rules.d, /etc/modprobe.d, /etc/modules-load.d, /etc/sysusers.d
 # It never disables SteamOS's read-only root (steamos-readonly).
 #
@@ -16,8 +16,8 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
-PREFIX=/var/lib/shieldasxbox
-BIN="$PREFIX/bin/shieldasxbox"
+PREFIX=/var/lib/nvidiashieldcontrollerremap
+BIN="$PREFIX/bin/nvidiashieldcontrollerremap"
 
 if [ "$(id -u)" -ne 0 ]; then
   echo "Please run with sudo: sudo $0 $*" >&2
@@ -25,20 +25,20 @@ if [ "$(id -u)" -ne 0 ]; then
 fi
 
 uninstall() {
-  echo "Removing ShieldAsXbox..."
-  systemctl disable --now shieldasxbox.service 2>/dev/null || true   # restores controller access
-  rm -f /etc/systemd/system/shieldasxbox.service \
-        /etc/udev/rules.d/69-shieldasxbox.rules \
-        /etc/udev/rules.d/99-shieldasxbox-late.rules \
-        /etc/modprobe.d/shieldasxbox.conf \
-        /etc/modules-load.d/shieldasxbox.conf \
-        /etc/sysusers.d/shieldasxbox.conf
+  echo "Removing NvidiaShieldControllerRemap..."
+  systemctl disable --now nvidiashieldcontrollerremap.service 2>/dev/null || true   # restores controller access
+  rm -f /etc/systemd/system/nvidiashieldcontrollerremap.service \
+        /etc/udev/rules.d/69-nvidiashieldcontrollerremap.rules \
+        /etc/udev/rules.d/99-nvidiashieldcontrollerremap-late.rules \
+        /etc/modprobe.d/nvidiashieldcontrollerremap.conf \
+        /etc/modules-load.d/nvidiashieldcontrollerremap.conf \
+        /etc/sysusers.d/nvidiashieldcontrollerremap.conf
   systemctl daemon-reload || true
   udevadm control --reload-rules || true
   udevadm trigger --action=change --subsystem-match=hidraw --subsystem-match=input || true
-  setfacl -x u:shieldasxbox /dev/uinput 2>/dev/null || true
-  rm -rf "$PREFIX" /var/log/shieldasxbox
-  echo "Configuration kept in /etc/shieldasxbox (delete it manually if you wish)."
+  setfacl -x u:nvidiashieldcontrollerremap /dev/uinput 2>/dev/null || true
+  rm -rf "$PREFIX" /var/log/nvidiashieldcontrollerremap
+  echo "Configuration kept in /etc/nvidiashieldcontrollerremap (delete it manually if you wish)."
   echo "Done."
 }
 
@@ -47,34 +47,34 @@ if [ "${1:-}" = "--uninstall" ]; then
   exit 0
 fi
 
-SRC_BIN="$HERE/shieldasxbox"
-[ -x "$SRC_BIN" ] || { echo "shieldasxbox binary not found next to install.sh" >&2; exit 1; }
+SRC_BIN="$HERE/nvidiashieldcontrollerremap"
+[ -x "$SRC_BIN" ] || { echo "nvidiashieldcontrollerremap binary not found next to install.sh" >&2; exit 1; }
 COMMON="$HERE/common"
 [ -d "$COMMON" ] || { echo "missing 'common' folder with service/udev files" >&2; exit 1; }
 
-echo "Installing ShieldAsXbox to $PREFIX ..."
-systemctl stop shieldasxbox.service 2>/dev/null || true
+echo "Installing NvidiaShieldControllerRemap to $PREFIX ..."
+systemctl stop nvidiashieldcontrollerremap.service 2>/dev/null || true
 install -Dm755 "$SRC_BIN" "$BIN"
-sed "s#/usr/bin/shieldasxbox#$BIN#g" "$COMMON/shieldasxbox.service" > /etc/systemd/system/shieldasxbox.service
-chmod 644 /etc/systemd/system/shieldasxbox.service
-install -Dm644 "$COMMON/69-shieldasxbox.rules" /etc/udev/rules.d/69-shieldasxbox.rules
-install -Dm644 "$COMMON/99-shieldasxbox-late.rules" /etc/udev/rules.d/99-shieldasxbox-late.rules
-install -Dm644 "$COMMON/modprobe-shieldasxbox.conf" /etc/modprobe.d/shieldasxbox.conf
-install -Dm644 "$COMMON/modules-load-shieldasxbox.conf" /etc/modules-load.d/shieldasxbox.conf
-install -Dm644 "$COMMON/sysusers-shieldasxbox.conf" /etc/sysusers.d/shieldasxbox.conf
-if [ ! -f /etc/shieldasxbox/config.toml ]; then
-  install -d /etc/shieldasxbox
-  "$BIN" print-default-config > /etc/shieldasxbox/config.toml
+sed "s#/usr/bin/nvidiashieldcontrollerremap#$BIN#g" "$COMMON/nvidiashieldcontrollerremap.service" > /etc/systemd/system/nvidiashieldcontrollerremap.service
+chmod 644 /etc/systemd/system/nvidiashieldcontrollerremap.service
+install -Dm644 "$COMMON/69-nvidiashieldcontrollerremap.rules" /etc/udev/rules.d/69-nvidiashieldcontrollerremap.rules
+install -Dm644 "$COMMON/99-nvidiashieldcontrollerremap-late.rules" /etc/udev/rules.d/99-nvidiashieldcontrollerremap-late.rules
+install -Dm644 "$COMMON/modprobe-nvidiashieldcontrollerremap.conf" /etc/modprobe.d/nvidiashieldcontrollerremap.conf
+install -Dm644 "$COMMON/modules-load-nvidiashieldcontrollerremap.conf" /etc/modules-load.d/nvidiashieldcontrollerremap.conf
+install -Dm644 "$COMMON/sysusers-nvidiashieldcontrollerremap.conf" /etc/sysusers.d/nvidiashieldcontrollerremap.conf
+if [ ! -f /etc/nvidiashieldcontrollerremap/config.toml ]; then
+  install -d /etc/nvidiashieldcontrollerremap
+  "$BIN" print-default-config > /etc/nvidiashieldcontrollerremap/config.toml
 fi
 
-systemd-sysusers /etc/sysusers.d/shieldasxbox.conf
+systemd-sysusers /etc/sysusers.d/nvidiashieldcontrollerremap.conf
 modprobe uinput 2>/dev/null || true
 udevadm control --reload-rules
 systemctl daemon-reload
-systemctl enable --now shieldasxbox.service
+systemctl enable --now nvidiashieldcontrollerremap.service
 
 echo
 "$BIN" version
-echo "ShieldAsXbox is installed and running. Connect your SHIELD controller."
+echo "NvidiaShieldControllerRemap is installed and running. Connect your SHIELD controller."
 echo "Check with:  $BIN status"
 echo "If a SteamOS update ever removes it, run this installer again."

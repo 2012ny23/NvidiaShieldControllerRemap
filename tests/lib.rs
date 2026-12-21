@@ -1,11 +1,11 @@
-//! Shared helpers for the ShieldAsXbox test-suite.
+//! Shared helpers for the NvidiaShieldControllerRemap test-suite.
 //!
 //! The expectations in these tests are written **literally from the specification tables**
-//! (docs/controller-protocol.md), not from the constants in `shieldasxbox-core`, so a refactor
+//! (docs/controller-protocol.md), not from the constants in `nvidiashieldcontrollerremap-core`, so a refactor
 //! that accidentally changes the verified mapping makes the tests fail.
 
-use shieldasxbox_core::report::build_state_report;
-use shieldasxbox_core::{Mapper, XboxState};
+use nvidiashieldcontrollerremap_core::report::build_state_report;
+use nvidiashieldcontrollerremap_core::{Mapper, XboxState};
 
 /// A fluent builder for synthetic v01.04 reports.
 #[derive(Clone, Copy)]
@@ -46,8 +46,8 @@ impl R {
 }
 
 pub fn map_bytes(bytes: &[u8]) -> Option<XboxState> {
-    match shieldasxbox_core::parse_report(bytes) {
-        Ok(shieldasxbox_core::ParsedReport::State(raw)) => Some(Mapper::default().map(&raw)),
+    match nvidiashieldcontrollerremap_core::parse_report(bytes) {
+        Ok(nvidiashieldcontrollerremap_core::ParsedReport::State(raw)) => Some(Mapper::default().map(&raw)),
         _ => None,
     }
 }

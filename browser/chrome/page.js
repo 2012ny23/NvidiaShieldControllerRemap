@@ -1,5 +1,5 @@
 /*
- * ShieldAsXbox for Chrome - runs inside every web page (MAIN world, document_start).
+ * NvidiaShieldControllerRemap for Chrome - runs inside every web page (MAIN world, document_start).
  *
  * Replaces the NVIDIA SHIELD controller (2017, 0955:7214), which Chrome on macOS lists as a
  * "non-standard" gamepad, with a standard-mapping Xbox-style gamepad in
@@ -12,12 +12,12 @@
  */
 (function () {
   'use strict';
-  const core = globalThis.__shieldAsXboxCore;
-  if (!core || globalThis.__shieldAsXboxPage) return;
+  const core = globalThis.__nvidiaShieldControllerRemapCore;
+  if (!core || globalThis.__nvidiaShieldControllerRemapPage) return;
   const NavigatorProto = globalThis.Navigator && Navigator.prototype;
   const originalGetGamepads = NavigatorProto && NavigatorProto.getGamepads;
   if (typeof originalGetGamepads !== 'function') return;
-  Object.defineProperty(globalThis, '__shieldAsXboxPage', {
+  Object.defineProperty(globalThis, '__nvidiaShieldControllerRemapPage', {
     value: Object.freeze({
       version: core.VERSION,
       rawGamepads: () => originalGetGamepads.call(navigator), // what Chrome itself reports
@@ -49,7 +49,7 @@
       axes: { value: Object.freeze(data.axes.slice()), enumerable: true },
       buttons: { value: Object.freeze(data.buttons.map(makeButton)), enumerable: true },
       vibrationActuator: { value: null, enumerable: true },
-      shieldAsXbox: { value: mode, enumerable: false }, // "exact" | "chrome-layout"
+      nvidiaShieldControllerRemap: { value: mode, enumerable: false }, // "exact" | "chrome-layout"
     });
   }
 
@@ -126,7 +126,7 @@
       if (!device.opened) await device.open();
     } catch (err) {
       hidStates.splice(hidStates.indexOf(state), 1);
-      console.info('[ShieldAsXbox] exact mapping unavailable:', err && err.message);
+      console.info('[NvidiaShieldControllerRemap] exact mapping unavailable:', err && err.message);
     }
   }
 
@@ -146,7 +146,7 @@
     for (const d of devices) await attach(d);
     return devices.length;
   }
-  Object.defineProperty(globalThis, '__shieldAsXboxRequestExact', { // used by the tester page
+  Object.defineProperty(globalThis, '__nvidiaShieldControllerRemapRequestExact', { // used by the tester page
     value: () => (hid ? requestExactMapping() : Promise.resolve(0)), enumerable: false,
   });
 
@@ -154,7 +154,7 @@
   // Shown at most once per page, only in the top frame, only after a SHIELD controller is
   // actually used on a site that has no WebHID access yet. "Not now" is remembered per site.
 
-  const PROMPT_KEY = 'shieldAsXbox.exactPrompt';
+  const PROMPT_KEY = 'nvidiaShieldControllerRemap.exactPrompt';
   let promptShown = false;
 
   function promptDismissed() {
@@ -190,7 +190,7 @@
       return n;
     };
     const host = el('div');
-    host.setAttribute('data-shieldasxbox', '');
+    host.setAttribute('data-nvidiashieldcontrollerremap', '');
     host.style.cssText = 'all: initial; position: fixed; z-index: 2147483647; right: 16px; bottom: 16px;';
     const shadow = host.attachShadow({ mode: 'open' });
     try {
@@ -201,18 +201,18 @@
     const no = el('button', { className: 'no', textContent: 'Not now' });
     const go = el('button', { className: 'go', textContent: 'Use exact mapping' });
     shadow.append(el('div', { className: 'card' },
-      el('b', { textContent: 'ShieldAsXbox' }),
+      el('b', { textContent: 'NvidiaShieldControllerRemap' }),
       'Use your SHIELD controller\'s exact button mapping on this site? Chrome will ask you to pick the controller once.',
       el('div', { className: 'row' }, no, go)));
     shadow.firstChild.setAttribute('role', 'dialog');
-    shadow.firstChild.setAttribute('aria-label', 'ShieldAsXbox');
+    shadow.firstChild.setAttribute('aria-label', 'NvidiaShieldControllerRemap');
     const close = () => host.remove();
     no.addEventListener('click', () => {
       try { localStorage.setItem(PROMPT_KEY, 'dismissed'); } catch (_) {}
       close();
     });
     go.addEventListener('click', () => {
-      requestExactMapping().catch((err) => console.info('[ShieldAsXbox]', err && err.message)).finally(close);
+      requestExactMapping().catch((err) => console.info('[NvidiaShieldControllerRemap]', err && err.message)).finally(close);
     });
     document.documentElement.appendChild(host);
     setTimeout(close, 20000);

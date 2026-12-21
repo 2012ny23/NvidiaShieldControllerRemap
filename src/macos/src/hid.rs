@@ -1,8 +1,8 @@
 //! Physical controller access through IOKit.
 
 use crate::ffi::*;
-use shieldasxbox_core::engine::{DeviceError, DeviceInfo, ExitReason, PhysicalDevice, ReadOutcome};
-use shieldasxbox_core::ids::{self, Transport};
+use nvidiashieldcontrollerremap_core::engine::{DeviceError, DeviceInfo, ExitReason, PhysicalDevice, ReadOutcome};
+use nvidiashieldcontrollerremap_core::ids::{self, Transport};
 use std::collections::VecDeque;
 use std::ffi::c_void;
 use std::time::Duration;

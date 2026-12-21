@@ -1,5 +1,5 @@
 //! Privileged preparation and restoration, run as root by systemd around the unprivileged
-//! service (`ExecStartPre=+shieldasxbox linux-prepare`, `ExecStopPost=+shieldasxbox linux-restore`).
+//! service (`ExecStartPre=+nvidiashieldcontrollerremap linux-prepare`, `ExecStopPost=+nvidiashieldcontrollerremap linux-restore`).
 //!
 //! `prepare`:
 //! 1. makes `/dev/uinput` available to the service user only (ACL entry for that user);
@@ -14,8 +14,8 @@
 
 use crate::sysfs;
 use crate::{FLAG_ACTIVE, FLAG_HIDE, RUNTIME_DIR, SERVICE_USER};
-use shieldasxbox_core::config::Config;
-use shieldasxbox_core::ids;
+use nvidiashieldcontrollerremap_core::config::Config;
+use nvidiashieldcontrollerremap_core::ids;
 use std::ffi::CString;
 use std::path::{Path, PathBuf};
 use std::process::Command;

@@ -3,9 +3,9 @@
 use crate::hid::{self, HidDevice, HidInterface, Suppressor};
 use crate::hidhide::HidHide;
 use crate::vigem::{self, VigemPad};
-use shieldasxbox_core::config::Config;
-use shieldasxbox_core::engine::{DeviceError, DeviceInfo, Platform, StopKind};
-use shieldasxbox_core::ids::Transport;
+use nvidiashieldcontrollerremap_core::config::Config;
+use nvidiashieldcontrollerremap_core::engine::{DeviceError, DeviceInfo, Platform, StopKind};
+use nvidiashieldcontrollerremap_core::ids::Transport;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -27,7 +27,7 @@ impl WindowsPlatform {
         WindowsPlatform { hidhide, groups: Mutex::new(HashMap::new()) }
     }
 
-    /// Removes every device entry ShieldAsXbox added to HidHide.
+    /// Removes every device entry NvidiaShieldControllerRemap added to HidHide.
     pub fn restore_access(&self) {
         if let Some(h) = &self.hidhide {
             if let Err(e) = h.restore_all(false) {

@@ -1,6 +1,6 @@
 //! HID arrival/removal notifications without a window (`CM_Register_Notification`).
 
-use shieldasxbox_core::engine::Event;
+use nvidiashieldcontrollerremap_core::engine::Event;
 use std::sync::mpsc::Sender;
 use std::sync::Mutex;
 use windows_sys::Win32::Devices::DeviceAndDriverInstallation::*;

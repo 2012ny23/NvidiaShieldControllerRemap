@@ -1,4 +1,4 @@
-use shieldasxbox_tests::{xi, R};
+use nvidiashieldcontrollerremap_tests::{xi, R};
 
 #[test]
 fn all_dpad_directions_including_diagonals() {

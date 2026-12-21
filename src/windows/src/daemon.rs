@@ -5,8 +5,8 @@ use crate::paths;
 use crate::pipe::{self, ConfigLoader};
 use crate::platform::WindowsPlatform;
 use crate::wstr::{last_error, wide, OwnedHandle};
-use shieldasxbox_core::config::Config;
-use shieldasxbox_core::engine::{Daemon, Event, StopKind};
+use nvidiashieldcontrollerremap_core::config::Config;
+use nvidiashieldcontrollerremap_core::engine::{Daemon, Event, StopKind};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender};
 use std::sync::Arc;
@@ -23,14 +23,14 @@ pub fn acquire_instance() -> Result<InstanceGuard, String> {
         return Err(format!("CreateMutex: {}", crate::wstr::last_error_string()));
     }
     if last_error() == ERROR_ALREADY_EXISTS {
-        return Err("another ShieldAsXbox instance is already running".into());
+        return Err("another NvidiaShieldControllerRemap instance is already running".into());
     }
     Ok(InstanceGuard(h))
 }
 
 pub fn init_logging(cfg: &Config, console: bool) {
     let log = paths::log_path();
-    shieldasxbox_core::logging::init(Some(&log), console, &cfg.general.log_level);
+    nvidiashieldcontrollerremap_core::logging::init(Some(&log), console, &cfg.general.log_level);
 }
 
 /// Builds the platform (HidHide client + whitelisting of this exact executable).

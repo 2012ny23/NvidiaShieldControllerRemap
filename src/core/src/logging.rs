@@ -1,6 +1,6 @@
 //! Minimal, dependency-free logger with size-based log rotation.
 //!
-//! * `shieldasxbox.log` is rotated at [`MAX_LOG_BYTES`]; [`KEEP_FILES`] old files are kept
+//! * `nvidiashieldcontrollerremap.log` is rotated at [`MAX_LOG_BYTES`]; [`KEEP_FILES`] old files are kept
 //!   (`.1` newest … `.5` oldest), so disk usage is bounded (~6 MiB).
 //! * Optionally mirrors to stderr (systemd journal / foreground runs).
 //! * The level can be changed at runtime (configuration reload).

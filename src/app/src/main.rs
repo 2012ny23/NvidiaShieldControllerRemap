@@ -1,24 +1,24 @@
-//! `shieldasxbox` – service and command-line tool.
+//! `nvidiashieldcontrollerremap` – service and command-line tool.
 //!
 //! The same executable is the background service (Windows service, systemd unit, launchd
 //! agent) and the administration tool. Normal operation needs no commands at all; these exist
 //! for installers, diagnostics and support.
 
-use shieldasxbox_core::config::{Config, DEFAULT_CONFIG_TOML};
-use shieldasxbox_core::engine::{PhysicalDevice, Platform, ReadOutcome};
-use shieldasxbox_core::replay::{parse_capture, CaptureLine};
-use shieldasxbox_core::report::{parse_report, ParsedReport};
-use shieldasxbox_core::session::{diagnostic_line, Session};
+use nvidiashieldcontrollerremap_core::config::{Config, DEFAULT_CONFIG_TOML};
+use nvidiashieldcontrollerremap_core::engine::{PhysicalDevice, Platform, ReadOutcome};
+use nvidiashieldcontrollerremap_core::replay::{parse_capture, CaptureLine};
+use nvidiashieldcontrollerremap_core::report::{parse_report, ParsedReport};
+use nvidiashieldcontrollerremap_core::session::{diagnostic_line, Session};
 use std::time::{Duration, Instant};
 
 const HELP: &str = "\
-ShieldAsXbox – NVIDIA SHIELD controller as an Xbox-compatible controller
+NvidiaShieldControllerRemap – NVIDIA SHIELD controller as an Xbox-compatible controller
 
-USAGE: shieldasxbox <command> [options]
+USAGE: nvidiashieldcontrollerremap <command> [options]
 
 Everyday commands
   status                 Show the service state and connected controllers
-  summary                The same in plain language (used by the macOS ShieldAsXbox app)
+  summary                The same in plain language (used by the macOS NvidiaShieldControllerRemap app)
   pause                  Stop remapping (Windows/macOS: the physical controller is returned
                          to applications; Linux: see docs/troubleshooting.md)
   resume                 Resume remapping
@@ -36,7 +36,7 @@ Service management (used by the installers)
   service                Windows: entry point used by the Service Control Manager
   install-service        Windows: install/update and start the service (admin)
   uninstall-service      Windows: stop and remove the service, remove HidHide entries (admin)
-  restore-access         Windows: remove ShieldAsXbox's HidHide device entries (admin)
+  restore-access         Windows: remove NvidiaShieldControllerRemap's HidHide device entries (admin)
   linux-prepare          Linux: privileged pre-start step run by systemd (root)
   linux-restore          Linux: privileged post-stop step run by systemd (root)
 ";
@@ -51,7 +51,11 @@ fn main() {
             0
         }
         "version" | "-V" | "--version" => {
-            println!("{} {}", shieldasxbox_core::PRODUCT_NAME, shieldasxbox_core::VERSION);
+            println!(
+                "{} {}",
+                nvidiashieldcontrollerremap_core::PRODUCT_NAME,
+                nvidiashieldcontrollerremap_core::VERSION
+            );
             0
         }
         "print-default-config" => {
@@ -62,7 +66,7 @@ fn main() {
         "replay" => match rest.first() {
             Some(p) => replay(p),
             None => {
-                eprintln!("usage: shieldasxbox replay <capture.txt>");
+                eprintln!("usage: nvidiashieldcontrollerremap replay <capture.txt>");
                 2
             }
         },
@@ -121,7 +125,7 @@ fn control(cmd: &str) -> i32 {
         }
         Err(e) => {
             eprintln!("{e}");
-            eprintln!("Is the ShieldAsXbox service running?");
+            eprintln!("Is the NvidiaShieldControllerRemap service running?");
             1
         }
     }
@@ -199,7 +203,7 @@ fn diagnose_with<P: Platform>(platform: &P, secs: u64) -> i32 {
         Ok(d) => d,
         Err(e) => {
             println!("cannot open {}: {e}", info.name);
-            println!("If the service is running with exclusive access, run `shieldasxbox pause` first.");
+            println!("If the service is running with exclusive access, run `nvidiashieldcontrollerremap pause` first.");
             return 1;
         }
     };
@@ -234,11 +238,11 @@ fn diagnose_with<P: Platform>(platform: &P, secs: u64) -> i32 {
 #[cfg(target_os = "linux")]
 mod os {
     use super::*;
-    use shieldasxbox_linux::{access, daemon};
+    use nvidiashieldcontrollerremap_linux::{access, daemon};
 
     pub const PAUSE_NOTE: Option<&str> = Some(
         "Remapping paused. On Linux the physical controller stays reserved for the service; \
-         to give it back to applications run: sudo systemctl stop shieldasxbox",
+         to give it back to applications run: sudo systemctl stop nvidiashieldcontrollerremap",
     );
 
     pub fn config_path() -> std::path::PathBuf {
@@ -246,18 +250,18 @@ mod os {
     }
 
     pub fn control_request(cmd: &str) -> Result<String, String> {
-        shieldasxbox_linux::control::request(&daemon::control_socket_path(), cmd)
+        nvidiashieldcontrollerremap_linux::control::request(&daemon::control_socket_path(), cmd)
     }
 
     pub fn diagnose(secs: u64) -> i32 {
-        diagnose_with(&shieldasxbox_linux::platform::LinuxPlatform::default(), secs)
+        diagnose_with(&nvidiashieldcontrollerremap_linux::platform::LinuxPlatform::default(), secs)
     }
 
     pub fn command(cmd: &str, _rest: &[String]) -> i32 {
         match cmd {
             "run" => daemon::run(),
             "linux-prepare" => {
-                shieldasxbox_core::logging::init(None, true, "info");
+                nvidiashieldcontrollerremap_core::logging::init(None, true, "info");
                 let cfg = Config::load_or_default(&config_path()).0;
                 match access::prepare(&cfg) {
                     Ok(()) => 0,
@@ -268,7 +272,7 @@ mod os {
                 }
             }
             "linux-restore" | "restore-access" => {
-                shieldasxbox_core::logging::init(None, true, "info");
+                nvidiashieldcontrollerremap_core::logging::init(None, true, "info");
                 match access::restore() {
                     Ok(()) => 0,
                     Err(e) => {
@@ -285,7 +289,7 @@ mod os {
 #[cfg(windows)]
 mod os {
     use super::*;
-    use shieldasxbox_windows::{paths, pipe, platform::WindowsPlatform, service};
+    use nvidiashieldcontrollerremap_windows::{paths, pipe, platform::WindowsPlatform, service};
 
     pub const PAUSE_NOTE: Option<&str> = None;
 
@@ -318,13 +322,16 @@ mod os {
         match cmd {
             "run" => service::run_console(),
             "service" => report(service::run_dispatcher(), "service exited"),
-            "install-service" => report(service::install(), "ShieldAsXbox service installed and started"),
+            "install-service" => {
+                report(service::install(), "NvidiaShieldControllerRemap service installed and started")
+            }
             "uninstall-service" => {
-                report(service::uninstall(), "ShieldAsXbox service removed; HidHide entries restored")
+                report(service::uninstall(), "NvidiaShieldControllerRemap service removed; HidHide entries restored")
             }
-            "restore-access" => {
-                report(service::restore_access(false), "HidHide device entries created by ShieldAsXbox removed")
-            }
+            "restore-access" => report(
+                service::restore_access(false),
+                "HidHide device entries created by NvidiaShieldControllerRemap removed",
+            ),
             _ => unknown(cmd),
         }
     }
@@ -333,7 +340,7 @@ mod os {
 #[cfg(target_os = "macos")]
 mod os {
     use super::*;
-    use shieldasxbox_macos::daemon;
+    use nvidiashieldcontrollerremap_macos::daemon;
 
     pub const PAUSE_NOTE: Option<&str> = None;
 
@@ -342,11 +349,11 @@ mod os {
     }
 
     pub fn control_request(cmd: &str) -> Result<String, String> {
-        shieldasxbox_core::control::unix::request(&daemon::control_socket_path(), cmd)
+        nvidiashieldcontrollerremap_core::control::unix::request(&daemon::control_socket_path(), cmd)
     }
 
     pub fn diagnose(secs: u64) -> i32 {
-        diagnose_with(&shieldasxbox_macos::platform::MacPlatform, secs)
+        diagnose_with(&nvidiashieldcontrollerremap_macos::platform::MacPlatform, secs)
     }
 
     pub fn command(cmd: &str, _rest: &[String]) -> i32 {

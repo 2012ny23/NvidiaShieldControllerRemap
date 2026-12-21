@@ -89,10 +89,10 @@ impl DaemonStatus {
         }
     }
 
-    /// Human readable multi-line rendering used by `shieldasxbox status`.
+    /// Human readable multi-line rendering used by `nvidiashieldcontrollerremap status`.
     pub fn to_text(&self) -> String {
         let mut s = String::new();
-        let _ = writeln!(s, "ShieldAsXbox {} ({})", self.version, self.platform);
+        let _ = writeln!(s, "NvidiaShieldControllerRemap {} ({})", self.version, self.platform);
         let _ = writeln!(s, "state: {}", if self.paused { "paused" } else { "running" });
         let _ = writeln!(
             s,
@@ -139,11 +139,19 @@ impl DaemonStatus {
         s
     }
 
-    /// Plain-language status for people rather than logs (`shieldasxbox summary`; shown by the
-    /// macOS ShieldAsXbox app).
+    /// Plain-language status for people rather than logs (`nvidiashieldcontrollerremap summary`; shown by the
+    /// macOS NvidiaShieldControllerRemap app).
     pub fn to_summary(&self) -> String {
         let mut s = String::new();
-        let _ = writeln!(s, "{}", if self.paused { "ShieldAsXbox is paused." } else { "ShieldAsXbox is running." });
+        let _ = writeln!(
+            s,
+            "{}",
+            if self.paused {
+                "NvidiaShieldControllerRemap is paused."
+            } else {
+                "NvidiaShieldControllerRemap is running."
+            }
+        );
         let _ = writeln!(s);
         if self.controllers.is_empty() {
             let _ = writeln!(s, "No SHIELD controller is connected.");
@@ -195,7 +203,7 @@ mod tests {
     #[test]
     fn summary_is_plain_language() {
         let s = status("active", true, false).to_summary();
-        assert!(s.starts_with("ShieldAsXbox is running."));
+        assert!(s.starts_with("NvidiaShieldControllerRemap is running."));
         assert!(s.contains("NVIDIA Controller v01.04 (Bluetooth): working as Xbox controller 1"));
         assert!(!s.contains("not available"));
 
@@ -204,7 +212,7 @@ mod tests {
         assert!(s.contains("Virtual Xbox controller: not available.\nneeds an entitlement"));
 
         let s = status("paused - left untouched", true, true).to_summary();
-        assert!(s.starts_with("ShieldAsXbox is paused."));
+        assert!(s.starts_with("NvidiaShieldControllerRemap is paused."));
         assert!(s.contains("paused, left untouched"));
 
         let mut st = status("active", true, false);

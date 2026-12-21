@@ -6,12 +6,12 @@
 
 #![cfg(target_os = "linux")]
 
-use shieldasxbox_core::engine::VirtualPad;
-use shieldasxbox_core::xbox::buttons;
-use shieldasxbox_core::XboxState;
-use shieldasxbox_linux::codes::*;
-use shieldasxbox_linux::ioctl::{ioc, iow, IOC_READ};
-use shieldasxbox_linux::uinput::{check_available, UinputPad};
+use nvidiashieldcontrollerremap_core::engine::VirtualPad;
+use nvidiashieldcontrollerremap_core::xbox::buttons;
+use nvidiashieldcontrollerremap_core::XboxState;
+use nvidiashieldcontrollerremap_linux::codes::*;
+use nvidiashieldcontrollerremap_linux::ioctl::{ioc, iow, IOC_READ};
+use nvidiashieldcontrollerremap_linux::uinput::{check_available, UinputPad};
 use std::os::fd::AsRawFd;
 use std::os::unix::fs::OpenOptionsExt;
 use std::time::{Duration, Instant};
@@ -54,15 +54,16 @@ fn read_events(fd: i32, timeout: Duration) -> Vec<libc::input_event> {
 #[test]
 fn uinput_virtual_pad_roundtrip() {
     if let Err(e) = check_available() {
-        // CI sets SHIELDASXBOX_REQUIRE_UINPUT=1 so a missing uinput fails instead of skipping.
-        if std::env::var_os("SHIELDASXBOX_REQUIRE_UINPUT").is_some() {
+        // CI sets NVIDIASHIELDCONTROLLERREMAP_REQUIRE_UINPUT=1 so a missing uinput fails instead of skipping.
+        if std::env::var_os("NVIDIASHIELDCONTROLLERREMAP_REQUIRE_UINPUT").is_some() {
             panic!("uinput required but unavailable: {e}");
         }
         eprintln!("SKIPPED: {e}");
         return;
     }
-    let phys = format!("shieldasxbox-test/{}", std::process::id());
-    let mut pad = UinputPad::create("ShieldAsXbox Virtual X-Box 360 Pad", &phys).expect("create uinput pad");
+    let phys = format!("nvidiashieldcontrollerremap-test/{}", std::process::id());
+    let mut pad =
+        UinputPad::create("NvidiaShieldControllerRemap Virtual X-Box 360 Pad", &phys).expect("create uinput pad");
 
     let mut node = None;
     let end = Instant::now() + Duration::from_secs(3);

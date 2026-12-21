@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Packs browser/chrome into dist/browser/ShieldAsXbox-Chrome-<version>.zip. It unzips to a
+# Packs browser/chrome into dist/browser/NvidiaShieldControllerRemap-Chrome-<version>.zip. It unzips to a
 # folder that Chrome, Edge, Brave or Arc load with "Load unpacked" (developer mode).
 # Fails if the extension's version does not match Cargo.toml.
 set -euo pipefail
@@ -13,7 +13,7 @@ if [ "$MANIFEST_VERSION" != "$VERSION" ] || [ "$CORE_VERSION" != "$VERSION" ]; t
   exit 1
 fi
 OUT="$ROOT/dist/browser"
-NAME="ShieldAsXbox-Chrome-$VERSION"
+NAME="NvidiaShieldControllerRemap-Chrome-$VERSION"
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 mkdir -p "$STAGE/$NAME" "$OUT"

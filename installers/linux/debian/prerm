@@ -1,12 +1,12 @@
 #!/bin/sh
-# ShieldAsXbox pre-removal: stopping the service restores normal access to the controller
-# (ExecStopPost=shieldasxbox linux-restore).
+# NvidiaShieldControllerRemap pre-removal: stopping the service restores normal access to the controller
+# (ExecStopPost=nvidiashieldcontrollerremap linux-restore).
 set -e
 if [ -d /run/systemd/system ]; then
     if [ "$1" = "remove" ] || [ "$1" = "deconfigure" ]; then
-        systemctl disable --now shieldasxbox.service >/dev/null 2>&1 || true
+        systemctl disable --now nvidiashieldcontrollerremap.service >/dev/null 2>&1 || true
     elif [ "$1" = "upgrade" ]; then
-        systemctl stop shieldasxbox.service >/dev/null 2>&1 || true
+        systemctl stop nvidiashieldcontrollerremap.service >/dev/null 2>&1 || true
     fi
 fi
 exit 0

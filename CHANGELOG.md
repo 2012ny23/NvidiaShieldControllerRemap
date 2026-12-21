@@ -2,10 +2,20 @@
 
 All versions so far are **beta**; see [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
+## Unreleased
+
+### Changed
+- **Renamed** from ShieldAsXbox to **NvidiaShieldControllerRemap**, including the program, service,
+  packages, settings folder and extension. An older ShieldAsXbox install is not upgraded: remove
+  it first. The original specification and the 1.0.2 test log keep the old name.
+
+### Fixed
+- CI: find the kernel test programs with newer Cargo versions.
+
 ## 1.0.2 – 2026-11-25
 
 ### Added
-- **ShieldAsXbox for Chrome** (`browser/chrome`): a browser extension for Chrome, Edge, Brave
+- **NvidiaShieldControllerRemap for Chrome** (`browser/chrome`): a browser extension for Chrome, Edge, Brave
   and Arc. In every web page, it replaces the SHIELD controller, which Chrome on macOS lists as a
   "non-standard" gamepad, with a standard-mapping Xbox-style gamepad. Nothing outside the browser
   changes, and no driver, hiding or Apple entitlement is needed.
@@ -21,12 +31,12 @@ All versions so far are **beta**; see [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
 ### Added
 - **macOS disk image:** `scripts/build-macos-dmg.sh` builds everything on a Mac with one command
-  and produces a styled disk image with **Install ShieldAsXbox**, **Read Me** and **Uninstall
-  ShieldAsXbox**. The window layout uses `dmgbuild` 1.6.5, pinned by hash.
-- **macOS status app:** the installer adds **ShieldAsXbox** to Applications. It shows the
+  and produces a styled disk image with **Install NvidiaShieldControllerRemap**, **Read Me** and **Uninstall
+  NvidiaShieldControllerRemap**. The window layout uses `dmgbuild` 1.6.5, pinned by hash.
+- **macOS status app:** the installer adds **NvidiaShieldControllerRemap** to Applications. It shows the
   status in plain language and can pause, resume or start the agent and open the logs.
 - **macOS uninstaller app** with an administrator prompt; the installer gets a conclusion page.
-- `shieldasxbox summary` (all platforms): the status in plain language.
+- `nvidiashieldcontrollerremap summary` (all platforms): the status in plain language.
 - CI job that builds the disk image on a macOS runner, installs the package, checks that the agent
   answers, and uninstalls it again.
 

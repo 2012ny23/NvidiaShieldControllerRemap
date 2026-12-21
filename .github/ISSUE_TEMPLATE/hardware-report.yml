@@ -27,6 +27,6 @@ body:
   - type: textarea
     id: diagnose
     attributes:
-      label: Output of `shieldasxbox diagnose 30`, or the extension's tester page
+      label: Output of `nvidiashieldcontrollerremap diagnose 30`, or the extension's tester page
       description: Remove the controller's serial number or Bluetooth address if one is shown.
       render: text

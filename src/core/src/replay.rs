@@ -1,6 +1,6 @@
 //! Tolerant parser for captured HID traffic.
 //!
-//! Used by the regression tests (`tests/parser`) and by `shieldasxbox replay <file>`.
+//! Used by the regression tests (`tests/parser`) and by `nvidiashieldcontrollerremap replay <file>`.
 //! Each non-empty line is classified as one of:
 //!
 //! * **Raw report** – a Python/JSON list of decimal or `0x` bytes (`[1, 23, 128, …]`, what

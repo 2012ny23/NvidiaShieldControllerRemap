@@ -3,8 +3,8 @@
 use crate::hidraw::HidrawDevice;
 use crate::sysfs::{self, HidrawNode};
 use crate::uinput::{self, UinputPad};
-use shieldasxbox_core::config::Config;
-use shieldasxbox_core::engine::{DeviceError, DeviceInfo, Platform};
+use nvidiashieldcontrollerremap_core::config::Config;
+use nvidiashieldcontrollerremap_core::engine::{DeviceError, DeviceInfo, Platform};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -45,7 +45,7 @@ impl Platform for LinuxPlatform {
                 *warned = true;
                 for u in &unbound {
                     log::warn!(
-                        "SHIELD controller at {} has no hidraw node (driver: {}). ShieldAsXbox needs the generic \
+                        "SHIELD controller at {} has no hidraw node (driver: {}). NvidiaShieldControllerRemap needs the generic \
                          HID driver; restart the service to unload hid_nvidia_shield.",
                         u.hid_dir.display(),
                         u.driver.as_deref().unwrap_or("none")
@@ -80,7 +80,10 @@ impl Platform for LinuxPlatform {
 
     fn create_pad(&self, info: &DeviceInfo, slot: usize) -> Result<UinputPad, String> {
         let node = info.path.rsplit('/').next().unwrap_or("hidraw");
-        UinputPad::create("ShieldAsXbox Virtual X-Box 360 Pad", &format!("shieldasxbox/{node}/pad{}", slot + 1))
+        UinputPad::create(
+            "NvidiaShieldControllerRemap Virtual X-Box 360 Pad",
+            &format!("nvidiashieldcontrollerremap/{node}/pad{}", slot + 1),
+        )
     }
 
     fn preflight(&self, _cfg: &Config) -> Result<String, String> {

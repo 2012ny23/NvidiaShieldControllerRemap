@@ -1,6 +1,6 @@
 #!/bin/sh
 # Stop a running agent before files are replaced (upgrade).
 for uid in $(ps -axo uid=,comm= | awk '/loginwindow/ {print $1}' | sort -u); do
-    launchctl bootout "gui/$uid/com.shieldasxbox.agent" 2>/dev/null || true
+    launchctl bootout "gui/$uid/com.nvidiashieldcontrollerremap.agent" 2>/dev/null || true
 done
 exit 0

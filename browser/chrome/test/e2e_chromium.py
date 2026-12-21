@@ -91,13 +91,13 @@ def main():
             page = ctx.new_page()
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.goto(url + "/index.html")
-            page.wait_for_function("() => !!window.__shieldAsXboxPage")
+            page.wait_for_function("() => !!window.__nvidiaShieldControllerRemapPage")
 
-            check("content script runs in the page (MAIN world)", page.evaluate("() => window.__shieldAsXboxPage.version") == "1.0.2")
+            check("content script runs in the page (MAIN world)", page.evaluate("() => window.__nvidiaShieldControllerRemapPage.version") == "1.0.2")
             frame = page.frames[1]
             frame.wait_for_load_state()
-            check("content script runs in iframes", frame.evaluate("() => !!window.__shieldAsXboxPage"))
-            check("installed before ShieldAsXbox (test harness order)",
+            check("content script runs in iframes", frame.evaluate("() => !!window.__nvidiaShieldControllerRemapPage"))
+            check("installed before NvidiaShieldControllerRemap (test harness order)",
                   page.evaluate("() => typeof __fake === 'object' && navigator.getGamepads.toString().includes('remap')"))
 
             # Chrome layout (no WebHID access yet): raw button 11 = Start, 5 = Home, 2 = NVIDIA.
@@ -113,7 +113,7 @@ def main():
               __fake.press({axes});
               const g = navigator.getGamepads()[0];
               out.axes = g.axes; out.lt = g.buttons[6].value; out.up = g.buttons[12].pressed;
-              out.mapping = g.mapping; out.id = g.id; out.len = g.buttons.length; out.mode = g.shieldAsXbox;
+              out.mapping = g.mapping; out.id = g.id; out.len = g.buttons.length; out.mode = g.nvidiaShieldControllerRemap;
               out.isGamepad = g instanceof Gamepad; out.isButton = g.buttons[0] instanceof GamepadButton;
               out.frozen = Object.isFrozen(g.axes);
               const other = {id: 'Some Pad (Vendor: 1234 Product: 5678)', index: 1, connected: true, mapping: '', axes: [], buttons: []};
@@ -136,7 +136,7 @@ def main():
             # Events: listeners added by the page see the remapped gamepad.
             seen = page.evaluate("""() => {
               const e = new Event('gamepadconnected');
-              Object.defineProperty(e, 'gamepad', {value: __shieldAsXboxPage.rawGamepads()[0], configurable: true});
+              Object.defineProperty(e, 'gamepad', {value: __nvidiaShieldControllerRemapPage.rawGamepads()[0], configurable: true});
               dispatchEvent(e);
               return window.seen;
             }""")
@@ -144,11 +144,11 @@ def main():
 
             # Prompt: appears once a SHIELD button is pressed and the site has no WebHID access.
             page.evaluate("""() => { const b = Array.from({length: 15}, (_, i) => ({pressed: i === 0, touched: i === 0, value: i === 0 ? 1 : 0})); __fake.press({buttons: b}); navigator.getGamepads(); }""")
-            page.wait_for_selector("[data-shieldasxbox]", timeout=3000)
+            page.wait_for_selector("[data-nvidiashieldcontrollerremap]", timeout=3000)
             check("exact-mapping prompt appears after a button press", True)
             if args.shots:
                 page.screenshot(path=os.path.join(args.shots, "prompt.png"))
-            page.click("[data-shieldasxbox] >> text=Use exact mapping")
+            page.click("[data-nvidiashieldcontrollerremap] >> text=Use exact mapping")
             page.wait_for_function("() => __fake.device.opened")
             check("prompt asks Chrome for the controller and opens it", True)
 
@@ -159,7 +159,7 @@ def main():
               const rep = [1, 0, 128, 0x01, 0, 0xff, 0xff, 0, 0, 0, 128, 0, 0, 0, 128, 0, 128, 0x04];
               __fake.report(rep);                     // ...the controller says A + LT full + LY up + Home
               const g = navigator.getGamepads()[0];
-              return {mode: g.shieldAsXbox, pressed: g.buttons.map((x, i) => x.pressed ? i : -1).filter(i => i >= 0),
+              return {mode: g.nvidiaShieldControllerRemap, pressed: g.buttons.map((x, i) => x.pressed ? i : -1).filter(i => i >= 0),
                       lt: g.buttons[6].value, axes: g.axes, ts: g.timestamp > 1};
             }""")
             check("exact mode takes over once the controller reports", r["mode"] == "exact", r)
@@ -170,30 +170,30 @@ def main():
             # "Not now" is remembered for the site.
             page2 = ctx.new_page()
             page2.goto(url + "/index.html")
-            page2.wait_for_function("() => !!window.__shieldAsXboxPage")
-            page2.evaluate("() => { localStorage.removeItem('shieldAsXbox.exactPrompt'); }")
+            page2.wait_for_function("() => !!window.__nvidiaShieldControllerRemapPage")
+            page2.evaluate("() => { localStorage.removeItem('nvidiaShieldControllerRemap.exactPrompt'); }")
             page2.reload()
-            page2.wait_for_function("() => !!window.__shieldAsXboxPage")
+            page2.wait_for_function("() => !!window.__nvidiaShieldControllerRemapPage")
             page2.evaluate("""() => { const b = Array.from({length: 15}, (_, i) => ({pressed: i === 0, touched: i === 0, value: i === 0 ? 1 : 0})); __fake.press({buttons: b}); navigator.getGamepads(); }""")
-            page2.wait_for_selector("[data-shieldasxbox]", timeout=3000)
-            page2.click("[data-shieldasxbox] >> text=Not now")
+            page2.wait_for_selector("[data-nvidiashieldcontrollerremap]", timeout=3000)
+            page2.click("[data-nvidiashieldcontrollerremap] >> text=Not now")
             page2.reload()
-            page2.wait_for_function("() => !!window.__shieldAsXboxPage")
+            page2.wait_for_function("() => !!window.__nvidiaShieldControllerRemapPage")
             page2.evaluate("""() => { const b = Array.from({length: 15}, (_, i) => ({pressed: i === 0, touched: i === 0, value: i === 0 ? 1 : 0})); __fake.press({buttons: b}); navigator.getGamepads(); }""")
             page2.wait_for_timeout(600)
-            check("'Not now' is remembered for the site", page2.query_selector("[data-shieldasxbox]") is None)
+            check("'Not now' is remembered for the site", page2.query_selector("[data-nvidiashieldcontrollerremap]") is None)
 
             # Strict site: Trusted Types + strict CSP must not break the prompt or the remap.
             strict = ctx.new_page()
             strict.on("pageerror", lambda e: errors.append("strict: " + str(e)))
             strict.goto(url + "/strict.html")
-            strict.wait_for_function("() => !!window.__shieldAsXboxPage")
-            strict.evaluate("() => localStorage.removeItem('shieldAsXbox.exactPrompt')")  # same origin as the 'Not now' test
+            strict.wait_for_function("() => !!window.__nvidiaShieldControllerRemapPage")
+            strict.evaluate("() => localStorage.removeItem('nvidiaShieldControllerRemap.exactPrompt')")  # same origin as the 'Not now' test
             strict.reload()
-            strict.wait_for_function("() => !!window.__shieldAsXboxPage")
+            strict.wait_for_function("() => !!window.__nvidiaShieldControllerRemapPage")
             ok = strict.evaluate("""() => { const b = Array.from({length: 15}, (_, i) => ({pressed: i === 11, touched: i === 11, value: i === 11 ? 1 : 0})); __fake.press({buttons: b}); return navigator.getGamepads()[0].buttons[9].pressed; }""")
-            strict.wait_for_selector("[data-shieldasxbox]", timeout=3000)
-            styled = strict.evaluate("() => getComputedStyle(document.querySelector('[data-shieldasxbox]').shadowRoot.querySelector('.go')).backgroundColor")
+            strict.wait_for_selector("[data-nvidiashieldcontrollerremap]", timeout=3000)
+            styled = strict.evaluate("() => getComputedStyle(document.querySelector('[data-nvidiashieldcontrollerremap]').shadowRoot.querySelector('.go')).backgroundColor")
             check("strict site (Trusted Types, strict CSP): remap and styled prompt work", ok and styled == "rgb(124, 194, 66)", styled)
 
             # Cost per call (games poll every frame).
@@ -205,14 +205,14 @@ def main():
             tester = ctx.new_page()
             tester.on("pageerror", lambda e: errors.append("tester: " + str(e)))
             tester.goto(f"chrome-extension://{ext_id}/tester.html")
-            tester.wait_for_function("() => !!window.__shieldAsXboxPage")
+            tester.wait_for_function("() => !!window.__nvidiaShieldControllerRemapPage")
             tester.evaluate("""() => {
               const b = Array.from({length: 15}, (_, i) => ({pressed: [0, 7].includes(i), touched: false, value: [0, 7].includes(i) ? 1 : 0}));
               const axes = __fake.mk().axes; axes[0] = 0.6; axes[1] = -0.5; axes[5] = 0.4; axes[4] = 0.3;
               __fake.press({buttons: b, axes});
             }""")
             tester.wait_for_timeout(300)
-            check("no site prompt on the tester page", tester.query_selector("[data-shieldasxbox]") is None)
+            check("no site prompt on the tester page", tester.query_selector("[data-nvidiashieldcontrollerremap]") is None)
             badge = tester.inner_text("#badge")
             check("tester page shows the remapped controller", badge == "Chrome layout", badge)
             lit = tester.eval_on_selector_all(".btnc.on", "els => els.map(e => e.textContent)")

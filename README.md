@@ -1,6 +1,6 @@
-# ShieldAsXbox (beta)
+# NvidiaShieldControllerRemap (beta)
 
-[![CI](https://github.com/yekkarneil-coder/ShieldAsXbox/actions/workflows/ci.yml/badge.svg)](https://github.com/yekkarneil-coder/ShieldAsXbox/actions/workflows/ci.yml)
+[![CI](https://github.com/yekkarneil-coder/NvidiaShieldControllerRemap/actions/workflows/ci.yml/badge.svg)](https://github.com/yekkarneil-coder/NvidiaShieldControllerRemap/actions/workflows/ci.yml)
 ![Status: beta](https://img.shields.io/badge/status-beta-orange)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
@@ -24,7 +24,7 @@ The goal: install once. After that you just connect the controller (USB or Bluet
 Xbox-compatible controller. The physical SHIELD controller is hidden wherever the operating
 system allows it. You don't need a terminal, prompts or any manual setup.
 
-ShieldAsXbox is a small native Rust program (about 1 MB) that runs as a background service. It uses no
+NvidiaShieldControllerRemap is a small native Rust program (about 1 MB) that runs as a background service. It uses no
 Python, no runtime and no custom kernel modules. It sends no telemetry and makes no network
 connections.
 
@@ -33,22 +33,22 @@ connections.
 ## Quick start
 
 Ready-made files, once published, are on the
-[Releases page](https://github.com/yekkarneil-coder/ShieldAsXbox/releases). Until then, build from
+[Releases page](https://github.com/yekkarneil-coder/NvidiaShieldControllerRemap/releases). Until then, build from
 source (below). The Chrome extension needs no build: download this repository and load the
 `browser/chrome` folder.
 
 | System | Download | Install |
 |---|---|---|
-| Windows 10/11 x64 | `ShieldAsXbox-Setup-<ver>-x64.exe` | Run it. It installs ViGEmBus and HidHide if they are missing, then registers and starts the service. Restart Windows if asked (needed the first time HidHide is installed). |
-| Ubuntu / Debian | `shieldasxbox_<ver>_amd64.deb` (or `arm64`) | `sudo apt install ./shieldasxbox_<ver>_amd64.deb` |
-| Fedora / openSUSE | `shieldasxbox-<ver>-1.x86_64.rpm` | `sudo dnf install ./shieldasxbox-<ver>-1.x86_64.rpm` |
-| Arch Linux | `shieldasxbox-<ver>-1-x86_64.pkg.tar.zst` or the `PKGBUILD` | `sudo pacman -U shieldasxbox-*.pkg.tar.zst` |
-| SteamOS (Steam Deck) / other | `shieldasxbox-<ver>-linux-x86_64.tar.gz` | Desktop Mode → Konsole: extract, then `sudo ./install.sh` |
-| macOS 11+ (Apple Silicon & Intel) | `ShieldAsXbox-<ver>-macOS-AppleSilicon.dmg` (build it on a Mac with `scripts/build-macos-dmg.sh`) | Open the disk image and double-click **Install ShieldAsXbox**, then open **ShieldAsXbox** in Applications to see the status. Read the [macOS note](#macos-note) first. |
-| Web games in Chrome, Edge, Brave or Arc (macOS) | `ShieldAsXbox-Chrome-<ver>.zip` | Unzip, open `chrome://extensions`, turn on Developer mode, **Load unpacked**, pick the folder. See [Web browsers](#web-browsers). |
+| Windows 10/11 x64 | `NvidiaShieldControllerRemap-Setup-<ver>-x64.exe` | Run it. It installs ViGEmBus and HidHide if they are missing, then registers and starts the service. Restart Windows if asked (needed the first time HidHide is installed). |
+| Ubuntu / Debian | `nvidiashieldcontrollerremap_<ver>_amd64.deb` (or `arm64`) | `sudo apt install ./nvidiashieldcontrollerremap_<ver>_amd64.deb` |
+| Fedora / openSUSE | `nvidiashieldcontrollerremap-<ver>-1.x86_64.rpm` | `sudo dnf install ./nvidiashieldcontrollerremap-<ver>-1.x86_64.rpm` |
+| Arch Linux | `nvidiashieldcontrollerremap-<ver>-1-x86_64.pkg.tar.zst` or the `PKGBUILD` | `sudo pacman -U nvidiashieldcontrollerremap-*.pkg.tar.zst` |
+| SteamOS (Steam Deck) / other | `nvidiashieldcontrollerremap-<ver>-linux-x86_64.tar.gz` | Desktop Mode → Konsole: extract, then `sudo ./install.sh` |
+| macOS 11+ (Apple Silicon & Intel) | `NvidiaShieldControllerRemap-<ver>-macOS-AppleSilicon.dmg` (build it on a Mac with `scripts/build-macos-dmg.sh`) | Open the disk image and double-click **Install NvidiaShieldControllerRemap**, then open **NvidiaShieldControllerRemap** in Applications to see the status. Read the [macOS note](#macos-note) first. |
+| Web games in Chrome, Edge, Brave or Arc (macOS) | `NvidiaShieldControllerRemap-Chrome-<ver>.zip` | Unzip, open `chrome://extensions`, turn on Developer mode, **Load unpacked**, pick the folder. See [Web browsers](#web-browsers). |
 
-Then connect the controller. To check what is happening, run `shieldasxbox status` (or
-`shieldasxbox summary` for plain language; on macOS, open the ShieldAsXbox app).
+Then connect the controller. To check what is happening, run `nvidiashieldcontrollerremap status` (or
+`nvidiashieldcontrollerremap summary` for plain language; on macOS, open the NvidiaShieldControllerRemap app).
 
 Full instructions: [docs/installation.md](docs/installation.md). Help:
 [docs/troubleshooting.md](docs/troubleshooting.md).
@@ -59,7 +59,7 @@ Full instructions: [docs/installation.md](docs/installation.md). Help:
 |---|---|---|---|
 | Virtual controller | Xbox 360 controller via **ViGEmBus** (XInput, Windows.Gaming.Input, DirectInput) | Xbox 360 pad via **uinput**, identical to the kernel `xpad` driver (SDL, Steam, Proton/Wine, native games) | HID game pad with the Xbox 360 report layout via **IOHIDUserDevice**, **only with Apple's restricted entitlement** |
 | Physical controller hidden | **HidHide** (only the SHIELD controller's own entries; the service whitelists its exact installed path itself) | udev hands the nodes to the service user only, clears joystick classification before `70-uaccess`, plus `EVIOCGRAB` and an ACL watchdog | Exclusive access (`kIOHIDOptionsTypeSeizeDevice`) |
-| Starts automatically | Windows service (automatic, crash recovery) | systemd service (sandboxed, unprivileged user) | launchd LaunchAgent (per user, no root); **ShieldAsXbox** status app in Applications |
+| Starts automatically | Windows service (automatic, crash recovery) | systemd service (sandboxed, unprivileged user) | launchd LaunchAgent (per user, no root); **NvidiaShieldControllerRemap** status app in Applications |
 | Hot-plug, reconnect, USB + Bluetooth | ✔ | ✔ | ✔ |
 | Sleep / wake recovery | ✔ (service power events) | ✔ | ✔ |
 | Several controllers at once | ✔ independent virtual controllers | ✔ | ✔ |
@@ -77,7 +77,7 @@ games, and an Xbox One (rather than Xbox 360) virtual identity on Windows. See
 On Windows the only signed, redistributable virtual XInput bus is ViGEmBus, and it emulates an
 **Xbox 360** controller. It cannot emulate an Xbox One controller. To games using XInput or
 Windows.Gaming.Input this makes no practical difference: same buttons, same axes, same two rumble
-motors. XInput does not expose Xbox One impulse triggers anyway. ShieldAsXbox never presents
+motors. XInput does not expose Xbox One impulse triggers anyway. NvidiaShieldControllerRemap never presents
 itself as Xbox One hardware.
 
 ### macOS note
@@ -89,7 +89,7 @@ Program membership and Apple's approval of a capability request. Running as root
 the kernel checks the entitlement itself (`IOHIDResourceDeviceUserClient::initWithTask` in
 Apple's IOHIDFamily source).
 
-* **Without the entitlement** (any build you make yourself without Apple's approval), ShieldAsXbox
+* **Without the entitlement** (any build you make yourself without Apple's approval), NvidiaShieldControllerRemap
   lists the SHIELD controller as "connected, left untouched" and does not touch it. Games built on
   SDL 2.26+ support the SHIELD controller directly.
 * **With the entitlement**, the virtual pad is built to be accepted by SDL as an Xbox 360
@@ -104,7 +104,7 @@ Details and the signing steps: [docs/installation.md](docs/installation.md#macos
 For web games and cloud gaming in the browser, the remap can happen inside the browser. That
 needs no driver, no hiding and no Apple approval. Chrome on macOS has no button layout for the
 2017 SHIELD controller (it has one on Windows and Linux), so pages get a "non-standard" gamepad.
-**ShieldAsXbox for Chrome** (`browser/chrome`) replaces it in every page with a standard
+**NvidiaShieldControllerRemap for Chrome** (`browser/chrome`) replaces it in every page with a standard
 Xbox-style gamepad. With one click per site it reads the controller directly (WebHID) and
 applies the exact v4 mapping. Safari and Firefox are not covered. Details:
 [browser/chrome/README.md](browser/chrome/README.md).
@@ -157,7 +157,7 @@ Honest status, see [docs/test-results.md](docs/test-results.md):
 
 ```sh
 cargo test --workspace            # all tests
-cargo build --release -p shieldasxbox
+cargo build --release -p nvidiashieldcontrollerremap
 ```
 
 Packaging scripts are in `scripts/`; CI and release workflows are in `.github/workflows/`. See

@@ -42,7 +42,7 @@ make_applet() {
   plutil -replace CFBundleIdentifier -string "$bid" "$plist"
   plutil -replace CFBundleShortVersionString -string "$ver" "$plist"
   plutil -replace CFBundleVersion -string "$ver" "$plist"
-  plutil -replace NSHumanReadableCopyright -string "ShieldAsXbox contributors, MIT License" "$plist"
+  plutil -replace NSHumanReadableCopyright -string "NvidiaShieldControllerRemap contributors, MIT License" "$plist"
   for r in "$@"; do cp "$r" "$res/"; done
   sign_bundle "$app"
 }

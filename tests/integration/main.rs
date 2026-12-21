@@ -1,6 +1,6 @@
 //! Device lifecycle tests against an in-memory backend (`mock.rs`).
 //!
-//! These exercise the *real* engine (`shieldasxbox_core::engine`) used by every OS backend:
+//! These exercise the *real* engine (`nvidiashieldcontrollerremap_core::engine`) used by every OS backend:
 //! connection, disconnection and reconnection, crash containment and recovery, virtual
 //! controller failure, pause/resume, sleep/wake, configuration reload, duplicate-input
 //! prevention (hiding), multiple controllers and rumble forwarding.
@@ -8,10 +8,10 @@
 mod mock;
 
 use mock::{wait_until, MockPlatform, World};
-use shieldasxbox_core::config::Config;
-use shieldasxbox_core::engine::{Daemon, Event, Shared, StopKind};
-use shieldasxbox_core::xbox::{buttons, XboxState};
-use shieldasxbox_tests::R;
+use nvidiashieldcontrollerremap_core::config::Config;
+use nvidiashieldcontrollerremap_core::engine::{Daemon, Event, Shared, StopKind};
+use nvidiashieldcontrollerremap_core::xbox::{buttons, XboxState};
+use nvidiashieldcontrollerremap_tests::R;
 use std::sync::atomic::Ordering;
 use std::sync::mpsc::{channel, Sender};
 use std::sync::Arc;
@@ -287,7 +287,7 @@ fn reload_applies_new_mapping_without_reconnect() {
     h.world.push("c1", R { lt: 8000, ..R::default() }.bytes());
     assert!(wait_until(T, || h.last_state("c1").is_some_and(|s| s.left_trigger > 0 && s.left_trigger < 255)));
     let mut cfg = Config::default();
-    cfg.triggers.profile = shieldasxbox_core::trigger::TriggerProfileName::LegacyV4;
+    cfg.triggers.profile = nvidiashieldcontrollerremap_core::trigger::TriggerProfileName::LegacyV4;
     h.tx.send(Event::Reload(Box::new(cfg))).unwrap();
     std::thread::sleep(Duration::from_millis(100));
     h.world.push("c1", R { lt: 8000, counter: 9, ..R::default() }.bytes());

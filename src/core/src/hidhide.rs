@@ -86,7 +86,7 @@ pub fn plan_whitelist(current: &[String], our_image: &str, inverse: bool) -> Opt
     }
 }
 
-/// What ShieldAsXbox changed in HidHide's configuration, persisted so that
+/// What NvidiaShieldControllerRemap changed in HidHide's configuration, persisted so that
 /// `restore-access` and the uninstaller remove exactly our entries and nothing else.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -106,7 +106,7 @@ impl OwnershipRecord {
 
     pub fn to_text(&self) -> String {
         format!(
-            "# Written by ShieldAsXbox. Lists the HidHide entries it created so they can be removed\n\
+            "# Written by NvidiaShieldControllerRemap. Lists the HidHide entries it created so they can be removed\n\
              # again without touching entries made by other applications.\n{}",
             toml::to_string(self).unwrap_or_default()
         )
@@ -184,7 +184,7 @@ mod tests {
 
     #[test]
     fn whitelist_respects_inverse_mode() {
-        let img = r"\Device\HarddiskVolume3\Program Files\ShieldAsXbox\shieldasxbox.exe";
+        let img = r"\Device\HarddiskVolume3\Program Files\NvidiaShieldControllerRemap\nvidiashieldcontrollerremap.exe";
         assert_eq!(plan_whitelist(&[], img, false), Some(v(&[img])));
         assert_eq!(plan_whitelist(&v(&[img]), img, false), None);
         assert_eq!(plan_whitelist(&v(&[img, "other"]), img, true), Some(v(&["other"])));

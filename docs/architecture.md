@@ -25,11 +25,11 @@ src/core     platform-independent; fully unit-tested on every OS
   x360_hid.rs     HID descriptor/report for the macOS virtual pad
   control.rs      local control protocol (+ Unix socket transport)
   logging.rs      rotating log files (1 MiB × 6)
-  replay.rs       capture parser for tests and `shieldasxbox replay`
+  replay.rs       capture parser for tests and `nvidiashieldcontrollerremap replay`
 src/linux    hidraw, uinput (+force feedback), netlink hot-plug, udev/systemd helper
 src/windows  HID overlapped I/O, ViGEmBus, HidHide IOCTLs, CM notifications, service
 src/macos    IOKit HID + seize, IOHIDUserDevice, IOHIDManager hot-plug, LaunchAgent
-src/app      the `shieldasxbox` executable (service + CLI)
+src/app      the `nvidiashieldcontrollerremap` executable (service + CLI)
 tests/       regression (parser/), replay fixtures (fixtures/), lifecycle (integration/)
 installers/  Inno Setup (Windows), pkg (macOS), deb/rpm/PKGBUILD/SteamOS (Linux)
 ```
@@ -80,38 +80,38 @@ identical everywhere and are covered by `tests/integration`.
 
 * The service runs as **LocalSystem**, which HidHide configuration requires. It starts
   automatically and has SCM recovery actions: restart after 2 s, restart after 10 s, then run
-  `shieldasxbox.exe restore-access` (un-hide) on the third failure within 24 h.
+  `nvidiashieldcontrollerremap.exe restore-access` (un-hide) on the third failure within 24 h.
 * At every start the service converts **its own running image** to an NT path
   (`GetFinalPathNameByHandle(VOLUME_NAME_NT)`, the form HidHide's driver compares against) and
   whitelists it. A stale or build-directory path is impossible.
-* HidHide entries are read-modify-written. Only entries ShieldAsXbox added are ever removed; they
-  are tracked in `%ProgramData%\ShieldAsXbox\hidhide-ownership.toml`. In HidHide's *inverse*
-  mode, ShieldAsXbox makes sure it is **not** on the application list. Cloaking is switched on
+* HidHide entries are read-modify-written. Only entries NvidiaShieldControllerRemap added are ever removed; they
+  are tracked in `%ProgramData%\NvidiaShieldControllerRemap\hidhide-ownership.toml`. In HidHide's *inverse*
+  mode, NvidiaShieldControllerRemap makes sure it is **not** on the application list. Cloaking is switched on
   only if no other application has device entries, unless `windows.force_enable_hidhide = true`.
 * All collections of the controller (grouped by parent device node) are hidden. Only the game-pad
   collection is read. The first time a controller is hidden, its device nodes are restarted so
   applications that already had it open lose their handles. HidHide itself only blocks new opens.
 * **Single instance:** a global named mutex. A Rust executable is a single process, so the
   PyInstaller bootloader parent/child issue does not exist.
-* Control pipe `\\.\pipe\ShieldAsXbox`: SYSTEM and Administrators have full access, interactive
+* Control pipe `\\.\pipe\NvidiaShieldControllerRemap`: SYSTEM and Administrators have full access, interactive
   users can read and write, remote clients are rejected.
 
 ### Linux
 
-* The service runs as the unprivileged `shieldasxbox` user inside a systemd sandbox: no
+* The service runs as the unprivileged `nvidiashieldcontrollerremap` user inside a systemd sandbox: no
   capabilities, read-only system, no network, device allow-list.
 * Two short privileged steps run as root through systemd's `+` prefix:
   * `linux-prepare` grants the service user an ACL on `/dev/uinput`, unloads
     `hid_nvidia_shield` if it has claimed a controller (that driver creates no hidraw node), raises
-    `/run/shieldasxbox/{active,hide-physical}` and re-triggers udev for the controller's nodes
+    `/run/nvidiashieldcontrollerremap/{active,hide-physical}` and re-triggers udev for the controller's nodes
     only.
   * `linux-restore` reverses this after every stop, crash or failed start.
 * Two udev rule files:
-  * `69-shieldasxbox.rules` runs before `70-uaccess.rules`. It makes the service user the owner
+  * `69-nvidiashieldcontrollerremap.rules` runs before `70-uaccess.rules`. It makes the service user the owner
     and clears `ID_INPUT_JOYSTICK` and related properties, so `70-uaccess` never tags the input
     nodes for the desktop user and SDL no longer classifies them as joysticks. It also sets
     `LIBINPUT_IGNORE_DEVICE`.
-  * `99-shieldasxbox-late.rules` runs after `73-seat-late.rules` and removes any ACL that the
+  * `99-nvidiashieldcontrollerremap-late.rules` runs after `73-seat-late.rules` and removes any ACL that the
     uaccess machinery still applied. This matters for the hidraw node, which Steam's
     `60-steam-input.rules` tags `uaccess`; tags are sticky on systemd ≥ 247, so `TAG-=` cannot be
     relied on, and the old `last_rule` option no longer exists in current udev.
@@ -137,17 +137,17 @@ identical everywhere and are covered by `tests/integration`.
   USB report layout with the Y axes in SDL's macOS convention (up = negative). On macOS, SDL's
   Xbox 360 driver accepts only this identity for a non-kext device, and macOS forces its transport
   to `Virtual`, which Apple's Game Controller framework ignores.
-* The installer adds `/Applications/ShieldAsXbox.app`, a small AppleScript status window that
-  calls `shieldasxbox summary|pause|resume` (no extra privileges). The disk image adds an
+* The installer adds `/Applications/NvidiaShieldControllerRemap.app`, a small AppleScript status window that
+  calls `nvidiashieldcontrollerremap summary|pause|resume` (no extra privileges). The disk image adds an
   AppleScript uninstaller that runs `uninstall.sh` with an administrator prompt.
 
 ## Configuration, logs, control
 
 | | Windows | Linux | macOS |
 |---|---|---|---|
-| Config | `%ProgramData%\ShieldAsXbox\config.toml` | `/etc/shieldasxbox/config.toml` | `~/Library/Application Support/ShieldAsXbox/config.toml`, else `/Library/Application Support/ShieldAsXbox/config.toml` |
-| Logs (rotating) | `%ProgramData%\ShieldAsXbox\logs\` | journal + `/var/log/shieldasxbox/` | `~/Library/Logs/ShieldAsXbox/` |
-| Control | named pipe | `/run/shieldasxbox/control.sock` (mode 0660, group shieldasxbox) | socket in the user's Application Support folder |
+| Config | `%ProgramData%\NvidiaShieldControllerRemap\config.toml` | `/etc/nvidiashieldcontrollerremap/config.toml` | `~/Library/Application Support/NvidiaShieldControllerRemap/config.toml`, else `/Library/Application Support/NvidiaShieldControllerRemap/config.toml` |
+| Logs (rotating) | `%ProgramData%\NvidiaShieldControllerRemap\logs\` | journal + `/var/log/nvidiashieldcontrollerremap/` | `~/Library/Logs/NvidiaShieldControllerRemap/` |
+| Control | named pipe | `/run/nvidiashieldcontrollerremap/control.sock` (mode 0660, group nvidiashieldcontrollerremap) | socket in the user's Application Support folder |
 
 An invalid configuration never stops the driver. It logs the error and falls back to defaults,
 and `reload` refuses to apply an invalid file.

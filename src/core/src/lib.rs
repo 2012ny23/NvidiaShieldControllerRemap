@@ -1,6 +1,6 @@
-//! # shieldasxbox-core
+//! # nvidiashieldcontrollerremap-core
 //!
-//! Platform-independent heart of ShieldAsXbox:
+//! Platform-independent heart of NvidiaShieldControllerRemap:
 //!
 //! * [`report`]   – parsing of raw NVIDIA SHIELD (2017, P2920, "v01.04") HID input reports.
 //! * [`mapping`]  – the verified SHIELD → Xbox mapping (buttons, sticks, triggers, D-pad).
@@ -13,7 +13,7 @@
 //!   the local control protocol and status reporting.
 //! * [`hidhide`]  – pure (testable) parts of the Windows HidHide integration.
 //! * [`replay`]   – tolerant parser for captured HID traffic used by regression tests and
-//!   the `shieldasxbox replay` command.
+//!   the `nvidiashieldcontrollerremap replay` command.
 //!
 //! Nothing in this crate touches the operating system; everything here is covered by the
 //! automated test-suite on every CI platform.
@@ -43,6 +43,6 @@ pub use report::{parse_report, ParsedReport, RawState, ReportError};
 pub use xbox::XboxState;
 
 /// Product name used in logs, status output and virtual device names.
-pub const PRODUCT_NAME: &str = "ShieldAsXbox";
+pub const PRODUCT_NAME: &str = "NvidiaShieldControllerRemap";
 /// Crate / product version.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

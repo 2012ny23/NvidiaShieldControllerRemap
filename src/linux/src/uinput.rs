@@ -5,8 +5,8 @@
 
 use crate::codes::*;
 use crate::ioctl::*;
-use shieldasxbox_core::engine::VirtualPad;
-use shieldasxbox_core::XboxState;
+use nvidiashieldcontrollerremap_core::engine::VirtualPad;
+use nvidiashieldcontrollerremap_core::XboxState;
 use std::collections::HashMap;
 use std::fs::{File, OpenOptions};
 use std::os::fd::AsRawFd;
