@@ -49,18 +49,61 @@ pub fn check_available() -> Result<(), String> {
 }
 
 #[derive(Default)]
-struct FfShared {
-    /// Latest rumble (strong, weak) and whether it changed since last poll.
-    current: (u16, u16),
-    changed: bool,
-    stop_at: Option<Instant>,
+struct FfEffect {
+    strong: u16,
+    weak: u16,
+    /// Zero: until stopped.
+    length: Duration,
+    /// When it stops, if it is playing (`Some(None)`: until stopped).
+    playing: Option<Option<Instant>>,
+}
+
+/// The force-feedback effects of all programs. Effects that play at the same time add up, as with
+/// the kernel's own rumble drivers (ff-memless).
+#[derive(Default)]
+struct FfEffects {
+    effects: HashMap<i16, FfEffect>,
+    /// Last level given to the engine.
+    reported: (u16, u16),
+}
+
+impl FfEffects {
+    /// A new effect, or a change to one, which takes effect at once if it is playing.
+    fn upload(&mut self, id: i16, strong: u16, weak: u16, length_ms: u16, now: Instant) {
+        let e = self.effects.entry(id).or_default();
+        (e.strong, e.weak, e.length) = (strong, weak, Duration::from_millis(length_ms as u64));
+        if e.playing.is_some_and(|end| end.is_none_or(|t| t > now)) {
+            self.play(id, 1, now);
+        }
+    }
+
+    fn erase(&mut self, id: i16) {
+        self.effects.remove(&id);
+    }
+
+    /// `count` as in the play event: how often to repeat, 0 stops.
+    fn play(&mut self, id: i16, count: i32, now: Instant) {
+        if let Some(e) = self.effects.get_mut(&id) {
+            let end = (!e.length.is_zero()).then(|| now + e.length.saturating_mul(count.max(0) as u32));
+            e.playing = (count > 0).then_some(end);
+        }
+    }
+
+    /// The motor level now, if it changed since the last call.
+    fn poll(&mut self, now: Instant) -> Option<(u16, u16)> {
+        let mut level = (0u16, 0u16);
+        for e in self.effects.values().filter(|e| e.playing.is_some_and(|end| end.is_none_or(|t| t > now))) {
+            level = (level.0.saturating_add(e.strong), level.1.saturating_add(e.weak));
+        }
+        (level != std::mem::replace(&mut self.reported, level)).then_some(level)
+    }
 }
 
 pub struct UinputPad {
     file: Arc<File>,
     name: String,
     last: Option<XboxState>,
-    ff: Arc<Mutex<FfShared>>,
+    ff: Arc<Mutex<FfEffects>>,
     ff_stop: Arc<AtomicBool>,
     ff_thread: Option<JoinHandle<()>>,
 }
@@ -119,7 +162,7 @@ impl UinputPad {
         }
 
         let file = Arc::new(file);
-        let ff = Arc::new(Mutex::new(FfShared::default()));
+        let ff = Arc::new(Mutex::new(FfEffects::default()));
         let ff_stop = Arc::new(AtomicBool::new(false));
         let thread = {
             let (file, ff, stop) = (file.clone(), ff.clone(), ff_stop.clone());
@@ -168,20 +211,7 @@ impl VirtualPad for UinputPad {
     }
 
     fn poll_rumble(&mut self) -> Option<(u16, u16)> {
-        let mut ff = self.ff.lock().unwrap_or_else(|e| e.into_inner());
-        if ff.stop_at.is_some_and(|t| Instant::now() >= t) {
-            ff.stop_at = None;
-            if ff.current != (0, 0) {
-                ff.current = (0, 0);
-                ff.changed = true;
-            }
-        }
-        if ff.changed {
-            ff.changed = false;
-            Some(ff.current)
-        } else {
-            None
-        }
+        self.ff.lock().unwrap_or_else(|e| e.into_inner()).poll(Instant::now())
     }
 
     fn name(&self) -> String {
@@ -203,9 +233,9 @@ impl Drop for UinputPad {
 
 /// Services force-feedback uploads/erases and play events. The kernel blocks the game's
 /// `EVIOCSFF` call until we answer an upload, so this runs on its own thread.
-fn ff_loop(file: &File, shared: &Mutex<FfShared>, stop: &AtomicBool) {
+fn ff_loop(file: &File, shared: &Mutex<FfEffects>, stop: &AtomicBool) {
     let fd = file.as_raw_fd();
-    let mut effects: HashMap<i16, (u16, u16, u16)> = HashMap::new(); // id -> (strong, weak, length ms)
+    let effects = || shared.lock().unwrap_or_else(|e| e.into_inner());
     let ev_size = std::mem::size_of::<libc::input_event>();
     let mut buf = vec![0u8; ev_size * 16];
     while !stop.load(Ordering::Acquire) {
@@ -232,10 +262,8 @@ fn ff_loop(file: &File, shared: &Mutex<FfShared>, stop: &AtomicBool) {
                         // SAFETY: for FF_RUMBLE the union holds ff_rumble_effect.
                         let rumble: libc::ff_rumble_effect =
                             unsafe { std::ptr::read_unaligned(up.effect.u.as_ptr().cast()) };
-                        effects.insert(
-                            up.effect.id,
-                            (rumble.strong_magnitude, rumble.weak_magnitude, up.effect.replay.length),
-                        );
+                        let (strong, weak) = (rumble.strong_magnitude, rumble.weak_magnitude);
+                        effects().upload(up.effect.id, strong, weak, up.effect.replay.length, Instant::now());
                         up.retval = 0;
                     } else {
                         up.retval = -libc::EINVAL;
@@ -250,29 +278,48 @@ fn ff_loop(file: &File, shared: &Mutex<FfShared>, stop: &AtomicBool) {
                     if unsafe { libc::ioctl(fd, UI_BEGIN_FF_ERASE, &mut er) } < 0 {
                         continue;
                     }
-                    effects.remove(&(er.effect_id as i16));
+                    effects().erase(er.effect_id as i16);
                     er.retval = 0;
                     unsafe {
                         libc::ioctl(fd, UI_END_FF_ERASE, &er);
                     }
                 }
                 (EV_FF, FF_GAIN) => {}
-                (EV_FF, id) => {
-                    let mut s = shared.lock().unwrap_or_else(|e| e.into_inner());
-                    if ev.value > 0 {
-                        if let Some((strong, weak, len)) = effects.get(&(id as i16)) {
-                            s.current = (*strong, *weak);
-                            s.changed = true;
-                            s.stop_at = (*len > 0).then(|| Instant::now() + Duration::from_millis(*len as u64));
-                        }
-                    } else {
-                        s.current = (0, 0);
-                        s.changed = true;
-                        s.stop_at = None;
-                    }
-                }
+                (EV_FF, id) => effects().play(id as i16, ev.value, Instant::now()),
                 _ => {}
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn effects_play_independently() {
+        let t0 = Instant::now();
+        let at = |ms| t0 + Duration::from_millis(ms);
+        let mut ff = FfEffects::default();
+        ff.upload(0, 1000, 0, 0, t0);
+        ff.upload(1, 500, 0xFFFF, 100, t0);
+        assert_eq!(ff.poll(t0), None, "uploading does not play");
+        ff.play(0, 1, t0);
+        assert_eq!(ff.poll(t0), Some((1000, 0)));
+        ff.play(1, 2, t0);
+        assert_eq!(ff.poll(t0), Some((1500, 0xFFFF)));
+        assert_eq!(ff.poll(at(199)), None);
+        assert_eq!(ff.poll(at(200)), Some((1000, 0)), "one ends, the other goes on");
+        // Stopping or erasing one that is not playing leaves the other alone.
+        ff.play(1, 0, at(210));
+        ff.erase(1);
+        assert_eq!(ff.poll(at(210)), None);
+        ff.upload(0, 0xFFFF, 0, 50, at(220));
+        assert_eq!(ff.poll(at(220)), Some((0xFFFF, 0)), "a change applies while playing");
+        assert_eq!(ff.poll(at(270)), Some((0, 0)));
+        ff.play(0, 1, at(300));
+        assert_eq!(ff.poll(at(300)), Some((0xFFFF, 0)));
+        ff.erase(0);
+        assert_eq!(ff.poll(at(301)), Some((0, 0)));
     }
 }

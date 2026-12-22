@@ -14,6 +14,20 @@ All versions so far are **beta**; see [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 - The Linux kernel test uses the simulator and now checks every button, stick, trigger and D-pad
   direction of both controllers, not just A and RT.
 
+### Fixed
+Found with the simulator, for both controllers unless noted. None was seen on a real controller.
+- **Rumble:** one failed write no longer switches rumble off until the controller is reconnected, or
+  leaves the 2015 controller's motors running.
+- **Rumble:** very short rumbles were lost while the controller sent no input.
+- **Rumble:** the motors stop when Windows goes to sleep.
+- **Rumble:** nothing is sent to the controller any more at exit when rumble is off.
+- **Rumble on Linux:** one effect or program that stops no longer stops the others.
+- **Settings:** after `reload`, new settings also apply to what is already held, and to running rumble.
+- **`auto_center`:** a stick with an off-centre rest position reaches full deflection in every
+  direction, and slowly pushing a stick after connecting is no longer taken for its rest position.
+- **`rescale = false`:** a stick pushed fully down reaches -32768 instead of -32767.
+- **Chrome extension, automatic mode:** LT and RT no longer look half pressed until first used.
+
 ## 1.0.3 – 2026-12-21
 
 First public release (beta).

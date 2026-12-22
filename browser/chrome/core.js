@@ -173,7 +173,9 @@
   }
 
   function triggerFromChromeAxis(v) {
-    if (typeof v !== 'number' || !isFinite(v)) return 0;
+    // Chrome on macOS leaves an axis at exactly 0 until it first moves. A real trigger position is
+    // never exactly 0 (the middle of an even number of steps), so 0 means not touched yet.
+    if (typeof v !== 'number' || !isFinite(v) || v === 0) return 0;
     return triggerValue(Math.round(clamp01((v + 1) / 2) * 65535));
   }
 

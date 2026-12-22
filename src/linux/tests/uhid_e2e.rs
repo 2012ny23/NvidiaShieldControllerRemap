@@ -191,6 +191,15 @@ fn end_to_end(model: Model) {
     pad.wait(Duration::from_millis(1500)).unwrap();
     let motors = pad.controller().rumble();
     assert!(motors.left == 1.0 && (motors.right - 0.5).abs() < 0.001, "still running after 1.5 s: {motors:?}");
+    // A second effect that ends does not end the first.
+    let mut other = eff;
+    other.id = -1;
+    assert_eq!(unsafe { libc::ioctl(fd, EVIOCSFF, &mut other) }, 0, "second FF upload");
+    play(fd, &other, 1);
+    pad.wait(Duration::from_millis(100)).unwrap();
+    play(fd, &other, 0);
+    pad.wait(Duration::from_millis(200)).unwrap();
+    assert_eq!(pad.controller().rumble().left, 1.0, "{:?}", pad.controller().rumble_history());
     play(fd, &eff, 0);
     pad.wait(Duration::from_millis(300)).unwrap();
     assert!(pad.controller().rumble().is_off(), "{:?}", pad.controller().rumble_history());

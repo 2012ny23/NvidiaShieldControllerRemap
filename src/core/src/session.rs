@@ -53,6 +53,8 @@ pub struct Session {
     pub counters: Counters,
     pub rumble: RumbleState,
     rumble_strength: f64,
+    /// What the game asked for, before `rumble_strength`.
+    rumble_request: (u16, u16),
     pub battery: Option<BatteryInfo>,
     pub charger: Option<ChargerInfo>,
     battery_query: bool,
@@ -80,6 +82,7 @@ impl Session {
             counters: Counters::default(),
             rumble: RumbleState::new(model),
             rumble_strength: cfg.rumble.strength,
+            rumble_request: (0, 0),
             battery: None,
             charger: None,
             battery_query: cfg.experimental.battery_query,
@@ -88,14 +91,18 @@ impl Session {
         }
     }
 
-    /// Applies a new configuration without losing device state.
-    pub fn reconfigure(&mut self, cfg: &Config) {
+    /// Applies a new configuration without losing device state. Returns the current input under the
+    /// new mapping if that differs: a controller may not repeat a state that does not change.
+    pub fn reconfigure(&mut self, cfg: &Config) -> Option<XboxState> {
         self.mapper = Mapper::from_config(cfg);
         self.auto_center = cfg.sticks.auto_center;
         self.rumble_strength = cfg.rumble.strength;
         self.battery_query = cfg.experimental.battery_query;
-        // Force the next report to be re-emitted with the new mapping.
-        self.last_output = None;
+        self.set_rumble(self.rumble_request.0, self.rumble_request.1);
+        // After `invalidate_output` the last report says nothing about now; wait for the next one.
+        self.last_output?;
+        let raw = self.last_raw?;
+        self.emit(&raw)
     }
 
     pub fn mapper(&self) -> &Mapper {
@@ -120,25 +127,26 @@ impl Session {
         self.last_output = None;
     }
 
+    fn emit(&mut self, raw: &RawState) -> Option<XboxState> {
+        self.apply_auto_center(raw);
+        let out = self.mapper.map(raw);
+        if self.last_output == Some(out) {
+            return None;
+        }
+        self.last_output = Some(out);
+        self.counters.state_changes += 1;
+        Some(out)
+    }
+
     /// Feeds one raw input report. Returns `Some(state)` when the Xbox output changed.
     pub fn on_report(&mut self, buf: &[u8]) -> Option<XboxState> {
         match parse_report_for(self.model, buf) {
-            Ok(ParsedReport::State(mut raw)) => {
+            Ok(ParsedReport::State(raw)) => {
                 self.consecutive_malformed = 0;
                 self.any_valid_state = true;
                 self.counters.state_reports += 1;
-                if self.auto_center {
-                    self.apply_auto_center(&mut raw);
-                }
                 self.last_raw = Some(raw);
-                let out = self.mapper.map(&raw);
-                if self.last_output != Some(out) {
-                    self.last_output = Some(out);
-                    self.counters.state_changes += 1;
-                    Some(out)
-                } else {
-                    None
-                }
+                self.emit(&raw)
             }
             Ok(ParsedReport::CommandResponse(resp)) => {
                 // Report 0x03 never influences controller input.
@@ -179,27 +187,27 @@ impl Session {
         }
     }
 
-    fn apply_auto_center(&mut self, raw: &mut RawState) {
-        let vals = [raw.lx, raw.ly, raw.rx, raw.ry];
-        let mut centers = [None; 4];
-        for (i, v) in vals.iter().enumerate() {
-            centers[i] = self.calibrators[i].feed(*v);
+    fn apply_auto_center(&mut self, raw: &RawState) {
+        if !self.auto_center {
+            return;
         }
-        // Shift raw values so the calibrated centre lands on the nominal centre.
-        let shift = |v: u16, c: Option<u16>| -> u16 {
-            match c {
-                Some(c) => (v as i32 - c as i32 + crate::stick::RAW_CENTER as i32).clamp(0, 65535) as u16,
-                None => v,
+        let [lx, ly, rx, ry] = &mut self.calibrators;
+        let (left, right) = (&mut self.mapper.left, &mut self.mapper.right);
+        for (calibrator, value, center) in [
+            (lx, raw.lx, &mut left.center_x),
+            (ly, raw.ly, &mut left.center_y),
+            (rx, raw.rx, &mut right.center_x),
+            (ry, raw.ry, &mut right.center_y),
+        ] {
+            if let Some(c) = calibrator.feed(value) {
+                *center = c;
             }
-        };
-        raw.lx = shift(raw.lx, centers[0]);
-        raw.ly = shift(raw.ly, centers[1]);
-        raw.rx = shift(raw.rx, centers[2]);
-        raw.ry = shift(raw.ry, centers[3]);
+        }
     }
 
     /// Records a rumble request from the virtual pad (16-bit magnitudes).
     pub fn set_rumble(&mut self, strong: u16, weak: u16) {
+        self.rumble_request = (strong, weak);
         // Left motor = strong/low-frequency, right motor = weak/high-frequency (as SDL and
         // the kernel driver do).
         self.rumble.set(

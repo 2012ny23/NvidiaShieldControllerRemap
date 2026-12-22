@@ -131,10 +131,13 @@ test('Chrome layout fallback: v4 meanings for Chrome macOS indices', () => {
   const neutral = core.standardFromChrome(chromePad());
   assert.ok(neutral.buttons.every((b) => !b.pressed));
   assert.deepEqual(neutral.axes, [0, 0, 0, 0]);
-  const moved = core.standardFromChrome(chromePad({ axes: { 0: 1, 1: -1, 2: -1, 5: 1, 3: 1, 4: 0 } }));
+  const moved = core.standardFromChrome(chromePad({ axes: { 0: 1, 1: -1, 2: -1, 5: 1, 3: 1, 4: 1 / 65535 } }));
   assert.deepEqual(moved.axes, [1, -1, -1, 1]);
   assert.equal(moved.buttons[6].value, 1);
   assert.ok(Math.abs(moved.buttons[7].value - 0.5) < 0.01);
+  // Before the first pull of a trigger Chrome reports 0, which must not be a half-pressed trigger.
+  const untouched = core.standardFromChrome(chromePad({ buttons: [C.A], axes: { 3: 0, 4: 0 } }));
+  assert.deepEqual(untouched.buttons.map((b, i) => (b.touched ? i : -1)).filter((i) => i >= 0), [0]);
   const swapped = core.standardFromChrome(chromePad({ axes: { 3: 1 } }), { swapTriggers: true });
   assert.equal(swapped.buttons[7].value, 1);
   // Small stick noise sits inside the same deadzone as exact mode (1800 raw units).

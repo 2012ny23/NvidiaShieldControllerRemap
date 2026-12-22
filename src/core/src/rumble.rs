@@ -22,6 +22,8 @@ pub struct RumbleState {
     wanted: (u16, u16),
     sent: Option<(u16, u16)>,
     last_send: Option<Instant>,
+    /// The last request may not have reached the controller.
+    lost: bool,
 }
 
 impl Default for RumbleState {
@@ -32,7 +34,7 @@ impl Default for RumbleState {
 
 impl RumbleState {
     pub fn new(model: Model) -> Self {
-        RumbleState { model, wanted: (0, 0), sent: None, last_send: None }
+        RumbleState { model, wanted: (0, 0), sent: None, last_send: None, lost: false }
     }
 
     /// Records the desired amplitudes (0–[`motor_max`] each).
@@ -46,7 +48,16 @@ impl RumbleState {
     }
 
     pub fn is_active(&self) -> bool {
-        self.wanted != (0, 0) || self.sent.is_some_and(|s| s != (0, 0))
+        self.wanted != (0, 0) || self.may_be_running()
+    }
+
+    fn may_be_running(&self) -> bool {
+        self.sent.is_some_and(|s| s != (0, 0) || self.lost)
+    }
+
+    /// The last request could not be written, so it has to be sent again.
+    pub fn write_failed(&mut self) {
+        self.lost = true;
     }
 
     /// Returns the next request to send, if any.
@@ -56,12 +67,13 @@ impl RumbleState {
                 return None;
             }
         }
-        let changed = self.sent != Some(self.wanted);
+        let changed = self.lost || self.sent != Some(self.wanted);
         let refresh = self.wanted != (0, 0) && self.last_send.is_none_or(|l| now.duration_since(l) >= REFRESH_INTERVAL);
         // Never send an initial "stop" when nothing has ever been started.
         let first_stop = self.sent.is_none() && self.wanted == (0, 0);
         if (changed && !first_stop) || refresh {
             self.sent = Some(self.wanted);
+            self.lost = false;
             self.last_send = Some(now);
             return Some(rumble_report(self.model, self.wanted.0, self.wanted.1));
         }
@@ -71,22 +83,18 @@ impl RumbleState {
     /// Request that stops running motors while rumble is switched off. Remembers what the game
     /// wants, so that rumble continues when it is switched on again.
     pub fn suspend(&mut self) -> Option<Vec<u8>> {
-        if self.sent.is_none_or(|s| s == (0, 0)) {
+        if !self.may_be_running() {
             return None;
         }
         self.sent = Some((0, 0));
+        self.lost = false;
         Some(rumble_report(self.model, 0, 0))
     }
 
     /// Request that stops the motors, if they may be running (used on shutdown/disconnect).
     pub fn stop_request(&mut self) -> Option<Vec<u8>> {
-        if self.sent.is_some_and(|s| s != (0, 0)) || self.wanted != (0, 0) {
-            self.wanted = (0, 0);
-            self.sent = Some((0, 0));
-            Some(rumble_report(self.model, 0, 0))
-        } else {
-            None
-        }
+        self.wanted = (0, 0);
+        self.suspend()
     }
 }
 
@@ -130,5 +138,25 @@ mod tests {
         let _ = r.poll(Instant::now());
         assert!(r.stop_request().is_some());
         assert!(r.stop_request().is_none());
+        // Wanted by the game, but never sent because rumble is off.
+        r.set(5, 5);
+        assert!(r.stop_request().is_none());
+    }
+
+    #[test]
+    fn lost_requests_are_sent_again() {
+        let t0 = Instant::now();
+        let at = |ms| t0 + Duration::from_millis(ms);
+        let mut r = RumbleState::default();
+        r.write_failed(); // another kind of report failed before any rumble
+        assert!(r.poll(t0).is_none() && r.stop_request().is_none());
+        r.set(5, 5);
+        assert!(r.poll(t0).is_some());
+        r.set(0, 0);
+        assert!(r.poll(at(20)).is_some());
+        r.write_failed();
+        assert!(r.is_active(), "the motors may still be running");
+        assert_eq!(r.poll(at(40)), Some(rumble_report(Model::Shield2017, 0, 0)));
+        assert!(r.poll(at(60)).is_none() && !r.is_active());
     }
 }

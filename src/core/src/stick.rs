@@ -11,8 +11,8 @@
 //!
 //! With `rescale = true` (default) the output ramps from 0 at the deadzone edge to full scale
 //! at the physical end-stop, so there is no jump at the deadzone edge and full deflection still
-//! reaches ±32767/−32768. With `rescale = false` values outside the deadzone pass through
-//! unchanged (hard cut-off).
+//! reaches ±32767/−32768. With `rescale = false` there is no ramp: values outside the deadzone
+//! keep their size (hard cut-off).
 //!
 //! Each half of an axis is scaled by its own extent (centre→0 and centre→65535 differ by one
 //! unit), so both full deflections reach the exact XInput limits and the centre maps to 0.
@@ -100,7 +100,7 @@ fn axial(o: Oriented, dz: i32, rescale: bool) -> i16 {
         let span = (extent - dz).max(1);
         to_i16_scaled((mag - dz) as f64 / span as f64, positive)
     } else {
-        o.d.clamp(-32768, 32767) as i16
+        to_i16_scaled(mag as f64 / extent as f64, positive)
     }
 }
 
@@ -131,14 +131,14 @@ pub fn process(raw_x: u16, raw_y: u16, p: &StickParams) -> (i16, i16) {
 /// Opt-in automatic centre calibration.
 ///
 /// Collects samples while the stick is plausibly at rest (within ±`window` of the nominal
-/// centre and nearly motionless) and then fixes the centre to the median of those samples,
+/// centre and motionless: all samples within ±`stillness` of the first) and then fixes the centre to the median of those samples,
 /// clamped to ±`max_offset` of nominal. Disabled by default (`sticks.auto_center = false`).
 #[derive(Debug, Clone)]
 pub struct CenterCalibrator {
     samples: Vec<u16>,
-    last: Option<u16>,
     needed: usize,
     window: u16,
+    stillness: u16,
     max_offset: u16,
     result: Option<u16>,
 }
@@ -147,9 +147,9 @@ impl CenterCalibrator {
     pub fn new() -> Self {
         CenterCalibrator {
             samples: Vec::with_capacity(32),
-            last: None,
             needed: 32,
             window: 6000,
+            stillness: 400,
             max_offset: 3000,
             result: None,
         }
@@ -161,9 +161,11 @@ impl CenterCalibrator {
             return self.result;
         }
         let near = (raw as i32 - RAW_CENTER as i32).unsigned_abs() <= self.window as u32;
-        let still = self.last.map(|l| (l as i32 - raw as i32).unsigned_abs() <= 400).unwrap_or(true);
-        self.last = Some(raw);
-        if near && still {
+        // Compared with the first sample, not the previous one: a slow push is not rest.
+        if self.samples.first().is_some_and(|first| first.abs_diff(raw) > self.stillness) {
+            self.samples.clear();
+        }
+        if near {
             self.samples.push(raw);
         } else {
             self.samples.clear();

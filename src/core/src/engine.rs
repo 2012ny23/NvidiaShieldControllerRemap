@@ -231,6 +231,7 @@ impl Shared {
 pub struct WorkerControl {
     stop: Mutex<Option<StopKind>>,
     resync: AtomicBool,
+    asleep: AtomicBool,
 }
 
 impl WorkerControl {
@@ -246,6 +247,13 @@ impl WorkerControl {
     /// Asks the worker to send a neutral state and re-emit the next real state.
     pub fn request_resync(&self) {
         self.resync.store(true, Ordering::Release);
+    }
+    /// While the system sleeps the motors stay off, whatever the game last asked for.
+    pub fn set_asleep(&self, asleep: bool) {
+        self.asleep.store(asleep, Ordering::Release);
+    }
+    fn is_asleep(&self) -> bool {
+        self.asleep.load(Ordering::Acquire)
     }
     fn take_resync(&self) -> bool {
         self.resync.swap(false, Ordering::AcqRel)
@@ -285,6 +293,13 @@ impl<D: PhysicalDevice, V: VirtualPad> Drop for Cleanup<D, V> {
         self.finish();
     }
 }
+
+/// Longest wait for input while rumble is on. Rumble requests are only looked at between reads, so
+/// this is also the shortest rumble that is certain to be felt on an idle controller.
+const RUMBLE_POLL: Duration = Duration::from_millis(10);
+/// Failed output reports in a row after which a controller gets no more of them.
+const MAX_WRITE_FAILURES: u32 = 3;
+const WRITE_RETRY_DELAY: Duration = Duration::from_millis(500);
 
 /// Runs one controller until it disconnects, fails or is asked to stop.
 pub fn run_worker<P: Platform>(
@@ -357,9 +372,9 @@ pub fn run_worker<P: Platform>(
 
     let mut session = Session::for_model(&cfg, info.model());
     let mut buf = vec![0u8; 256];
-    let timeout = platform.read_timeout();
     let mut io_errors = 0u32;
-    let mut write_failed = false;
+    let mut write_failures = 0u32;
+    let mut write_after = Instant::now();
     let mut last_status = Instant::now();
     let mut diag_window = (Instant::now(), 0u32);
 
@@ -377,8 +392,17 @@ pub fn run_worker<P: Platform>(
         if generation != cfg_gen {
             cfg_gen = generation;
             cfg = shared.config();
-            session.reconfigure(&cfg);
-            shared.with_controller(&key, |c| c.rumble_enabled = cfg.rumble.enabled && can_write);
+            if let Some(state) = session.reconfigure(&cfg) {
+                if let Err(e) = guard.pad.as_mut().unwrap().update(&state) {
+                    break ExitReason::VirtualFailed(e);
+                }
+            }
+            let works = can_write && write_failures < MAX_WRITE_FAILURES;
+            shared.with_controller(&key, |c| c.rumble_enabled = cfg.rumble.enabled && works);
+        }
+        let mut timeout = platform.read_timeout();
+        if cfg.rumble.enabled && can_write {
+            timeout = timeout.min(RUMBLE_POLL);
         }
 
         match guard.dev.as_mut().unwrap().read_report(&mut buf, timeout) {
@@ -424,20 +448,25 @@ pub fn run_worker<P: Platform>(
         if let Some((strong, weak)) = guard.pad.as_mut().unwrap().poll_rumble() {
             session.set_rumble(strong, weak);
         }
-        if can_write && !write_failed {
-            for report in session.pending_output(Instant::now(), cfg.rumble.enabled) {
+        if can_write && write_failures < MAX_WRITE_FAILURES && Instant::now() >= write_after {
+            let rumble = cfg.rumble.enabled && !ctl.is_asleep();
+            for report in session.pending_output(Instant::now(), rumble) {
                 if let Err(e) = guard.dev.as_mut().unwrap().write_output(&report) {
-                    log::warn!(
-                        "[{}] output report failed, rumble/battery disabled for this connection: {e}",
-                        info.name
-                    );
-                    write_failed = true;
-                    shared.with_controller(&key, |c| {
-                        c.rumble_enabled = false;
-                        c.last_error = Some(format!("output report failed: {e}"));
-                    });
+                    write_failures += 1;
+                    write_after = Instant::now() + WRITE_RETRY_DELAY;
+                    session.rumble.write_failed();
+                    if write_failures == 1 {
+                        log::warn!("[{}] output report failed, trying again: {e}", info.name);
+                    } else if write_failures == MAX_WRITE_FAILURES {
+                        log::warn!("[{}] rumble/battery disabled for this connection: {e}", info.name);
+                        shared.with_controller(&key, |c| {
+                            c.rumble_enabled = false;
+                            c.last_error = Some(format!("output report failed: {e}"));
+                        });
+                    }
                     break;
                 }
+                write_failures = 0;
             }
             if cfg.rumble.enabled && session.rumble.is_active() {
                 guard.session_stop = Some(crate::protocol::rumble_report(info.model(), 0, 0));
@@ -792,12 +821,14 @@ impl<P: Platform> Daemon<P> {
                 Ok(Event::Suspending) => {
                     log::info!("system suspending: releasing all virtual inputs");
                     for w in self.workers.values() {
+                        w.ctl.set_asleep(true);
                         w.ctl.request_resync();
                     }
                 }
                 Ok(Event::Resumed) => {
                     log::info!("system resumed: resynchronising controllers");
                     for w in self.workers.values() {
+                        w.ctl.set_asleep(false);
                         w.ctl.request_resync();
                     }
                     self.backoff.clear();

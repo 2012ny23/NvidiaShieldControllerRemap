@@ -30,6 +30,7 @@ struct Port {
     output: VecDeque<Vec<u8>>,
     pad: Option<Vec<XboxState>>,
     rumble: Option<(u16, u16)>,
+    failing_writes: u32,
 }
 
 #[derive(Default)]
@@ -132,7 +133,12 @@ impl PhysicalDevice for SimDevice {
     fn write_output(&mut self, report: &[u8]) -> Result<(), DeviceError> {
         let mut ports = self.world.ports();
         let port = ports.get_mut(&self.key).filter(|p| p.connected && p.generation == self.generation);
-        port.ok_or_else(gone)?.output.push_back(report.to_vec());
+        let port = port.ok_or_else(gone)?;
+        if port.failing_writes > 0 {
+            port.failing_writes -= 1;
+            return Err(DeviceError::Io("simulated write error".into()));
+        }
+        port.output.push_back(report.to_vec());
         Ok(())
     }
 
@@ -212,10 +218,6 @@ impl Platform for SimPlatform {
     fn create_pad(&self, info: &DeviceInfo, _: usize) -> Result<SimPad, String> {
         self.world.ports().get_mut(&info.key).ok_or("unplugged")?.pad = Some(Vec::new());
         Ok(SimPad { world: self.world.clone(), key: info.key.clone() })
-    }
-
-    fn read_timeout(&self) -> Duration {
-        Duration::from_millis(5)
     }
 }
 
@@ -314,6 +316,13 @@ impl Host {
     pub fn rumble(&self, device: &Device<MemoryLink>, strong: u16, weak: u16) {
         if let Some(p) = self.world.ports().get_mut(&device.link().key) {
             p.rumble = Some((strong, weak));
+        }
+    }
+
+    /// The driver's next `count` output reports to this controller fail and are lost.
+    pub fn fail_writes(&self, device: &Device<MemoryLink>, count: u32) {
+        if let Some(p) = self.world.ports().get_mut(&device.link().key) {
+            p.failing_writes = count;
         }
     }
 
