@@ -31,6 +31,7 @@ Found with the simulator, for both controllers unless noted. None was seen on a 
 Other fixes:
 - **Chrome extension:** the tester recognises the 2015 controller, and no longer offers exact mapping
   where it has no effect.
+- **openSUSE:** the `.rpm` could not be installed, because it asked for a package that only Fedora has.
 - **Linux installer script:** a clear message on systems without systemd.
 - **Mac disk image:** the Read Me explains what to do when macOS blocks the installer.
 - The published 1.0.3 files were labelled 1.0.0 by mistake. The version now comes from the source, and

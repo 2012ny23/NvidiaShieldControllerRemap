@@ -39,7 +39,7 @@ Find your computer in this table and download that one file.
 | **Mac** (games in a browser only) | [**Chrome extension (.zip)**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.0/NvidiaShieldControllerRemap-Chrome-1.0.3.zip) | 🟡 Web games only | Works with a simulated controller, also on a Mac |
 | **Steam Deck** | [**.tar.gz**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.0/nvidiashieldcontrollerremap-1.0.0-linux-x86_64.tar.gz) | 🟡 Should work | Works with a simulated controller on Ubuntu; never on a Steam Deck |
 | **Linux: Ubuntu, Debian, Mint** | [**.deb**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.0/nvidiashieldcontrollerremap_1.0.0_amd64.deb) | 🟢 Should work | Works with a simulated controller on Ubuntu |
-| **Linux: Fedora, openSUSE** | [**.rpm**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.0/nvidiashieldcontrollerremap-1.0.0-1.x86_64.rpm) | 🟡 Should work | Installed and removed on Fedora only; never started there |
+| **Linux: Fedora, openSUSE** | [**.rpm**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.0/nvidiashieldcontrollerremap-1.0.0-1.x86_64.rpm) | 🟡 Should work | Installed and removed on Fedora and openSUSE; never started there |
 | **Linux: Arch, Manjaro** | [**.pkg.tar.zst**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.0/nvidiashieldcontrollerremap-1.0.0-1-x86_64.pkg.tar.zst) | 🟡 Should work | Installed and removed on Arch; never started there |
 | **Chromebook** | Nothing: [try it in Chrome](#chromebook-or-web-games-on-windows-and-linux) | ⚪ Unknown | Never tried |
 

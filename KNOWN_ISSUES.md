@@ -38,9 +38,9 @@ Exact mode (WebHID) reads the controller directly, but has not been tried on a r
 An automatic test builds it, installs it, checks the agent and uninstalls it. The status and
 uninstall apps have not been opened by a person, and the image has not been tried on Apple Silicon.
 
-### 8. Not tried on a Steam Deck, openSUSE or ARM Linux
-The SteamOS archive is tested on Ubuntu, and the `.rpm` on Fedora only. ARM packages are built but
-never installed.
+### 8. Not tried on a Steam Deck or ARM Linux
+The SteamOS archive is tested on Ubuntu, and the `.rpm` is only installed and removed on Fedora and
+openSUSE, not started. ARM packages are built but never installed.
 
 ### 9. The 2015 controller has never been tried
 Support for the 2015 SHIELD controller (0955:7210, USB) is based on facts published by SDL and by

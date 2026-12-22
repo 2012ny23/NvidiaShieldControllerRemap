@@ -12,7 +12,8 @@ License:        MIT
 URL:            https://github.com/2012ny23/NvidiaShieldControllerRemap
 Requires:       acl
 Requires:       systemd
-Requires:       systemd-udev
+# The package is called systemd-udev on Fedora and udev on openSUSE.
+Requires:       /usr/bin/udevadm
 
 %description
 Background service that reads the NVIDIA SHIELD controller (2017 over USB or
