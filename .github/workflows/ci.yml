@@ -20,7 +20,7 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
@@ -50,7 +50,7 @@ jobs:
     name: Linux kernel integration (uinput + uhid)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
       - name: Load kernel modules
         run: sudo modprobe uinput && sudo modprobe uhid && ls -l /dev/uinput /dev/uhid
@@ -74,8 +74,8 @@ jobs:
     name: Chrome extension
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - name: Decoder tests
@@ -87,7 +87,8 @@ jobs:
           python3 -m pip install --quiet playwright==1.63.0
           python3 -m playwright install --with-deps chromium
           python3 browser/chrome/test/e2e_chromium.py
-      - uses: actions/upload-artifact@v4
+          python3 browser/chrome/test/errors_chromium.py
+      - uses: actions/upload-artifact@v6
         with:
           name: chrome-extension
           path: dist/browser/*.zip
@@ -99,7 +100,7 @@ jobs:
     name: macOS disk image + install/uninstall
     runs-on: macos-15-intel
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-darwin, x86_64-apple-darwin
@@ -148,7 +149,7 @@ jobs:
     name: Install test (deb, archive, rpm)
     runs-on: ubuntu-24.04  # as in release.yml
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-unknown-linux-musl
@@ -208,7 +209,7 @@ jobs:
       run:
         shell: pwsh
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo build --release --locked -p nvidiashieldcontrollerremap --target x86_64-pc-windows-msvc
       - run: ./scripts/fetch-windows-deps.ps1
@@ -245,7 +246,7 @@ jobs:
     container: archlinux:latest
     steps:
       - run: pacman -Syu --noconfirm --needed base-devel git rust sudo
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: scripts/build-arch.sh 0.0.0 dist
       - run: |
           pacman -U --noconfirm dist/*.pkg.tar.zst

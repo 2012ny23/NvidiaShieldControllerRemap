@@ -101,7 +101,15 @@
 
   // ---- Exact mode (WebHID) -----------------------------------------------------------------
 
-  const hid = globalThis.navigator && navigator.hid;
+  /**
+   * Whether this frame may use the feature. Embedded frames from other sites usually may not, and
+   * then Chrome logs an error for every touch of it, listed under Errors on chrome://extensions.
+   */
+  function allowed(feature) {
+    const policy = document.featurePolicy;
+    return policy ? policy.allowsFeature(feature) : window.top === window;
+  }
+  const hid = allowed('hid') ? globalThis.navigator && navigator.hid : undefined;
   const isShieldDevice = (d) => d && d.vendorId === core.VENDOR_ID && d.productId === core.PRODUCT_ID;
 
   function onInputReport(state, event) {

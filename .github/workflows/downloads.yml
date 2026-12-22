@@ -19,7 +19,7 @@ jobs:
     name: Every download link works, checksums match
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: |
           mkdir -p "$RUNNER_TEMP/d" && grep -oE 'https://github.com/[^)]*/releases/download/[^)]*' README.md | sort -u > "$RUNNER_TEMP/links"
           test "$(wc -l < "$RUNNER_TEMP/links")" -ge 8
@@ -34,7 +34,7 @@ jobs:
     name: Ubuntu and Steam Deck steps, with a simulated controller
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Download
         run: |
           mkdir -p ~/Downloads && cd ~/Downloads
@@ -74,7 +74,7 @@ jobs:
       run:
         shell: pwsh
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Download and install
         run: |
           $u = [regex]::Match((Get-Content README.md -Raw), 'https://[^)]*Setup[^)]*\.exe').Value
@@ -109,7 +109,7 @@ jobs:
     name: Mac, Chrome extension and disk image
     runs-on: macos-15-intel
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Download
         run: |
           mkdir -p ~/Downloads && cd ~/Downloads

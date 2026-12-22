@@ -2,6 +2,13 @@
 
 All versions so far are **beta**; see [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
+## 1.0.5 – 2026-12-22
+
+### Fixed
+- **Chrome extension:** it filled the **Errors** list on `chrome://extensions` with "Permissions policy
+  violation: hid is not allowed in this document" on websites with embedded frames. Games were not
+  affected.
+
 ## 1.0.4 – 2026-12-22
 
 ### Added

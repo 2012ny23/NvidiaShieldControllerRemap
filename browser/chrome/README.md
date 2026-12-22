@@ -76,4 +76,6 @@ lets it fix the gamepad there.
 * `python3 browser/chrome/test/e2e_chromium.py`: loads the unpacked extension in Chromium with a
   simulated controller (`test/fakes.js`) and checks both modes, events, the prompt (including
   on a page with Trusted Types and a strict CSP), the tester page and the popup.
+* `python3 browser/chrome/test/errors_chromium.py`: checks that the extension adds nothing to Chrome's
+  error list on pages and frames that may not use controllers or WebHID.
 * `scripts/build-chrome-extension.sh`: builds `dist/browser/NvidiaShieldControllerRemap-Chrome-<version>.zip`.

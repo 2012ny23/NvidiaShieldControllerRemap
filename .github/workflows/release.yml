@@ -21,7 +21,7 @@ jobs:
     outputs:
       v: ${{ steps.v.outputs.v }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - id: v
         # The version always comes from Cargo.toml, so nobody has to type it.
         run: |
@@ -45,7 +45,7 @@ jobs:
           - { target: aarch64-unknown-linux-musl, runner: ubuntu-24.04-arm, deb: arm64, rpm: aarch64, tar: aarch64 }
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
@@ -64,7 +64,7 @@ jobs:
           scripts/build-deb.sh "$B" ${{ matrix.deb }} "$V" dist
           scripts/build-rpm.sh "$B" ${{ matrix.rpm }} "$V" dist
           scripts/build-linux-tarball.sh "$B" ${{ matrix.tar }} "$V" dist
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: linux-${{ matrix.deb }}
           path: dist/*
@@ -75,13 +75,13 @@ jobs:
     container: archlinux:latest
     steps:
       - run: pacman -Syu --noconfirm --needed base-devel git rust sudo
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: README links of this version (the README is part of the packages)
         shell: bash
         run: scripts/readme-links.sh "${{ needs.version.outputs.v }}"
       - name: makepkg from this checkout
         run: scripts/build-arch.sh "${{ needs.version.outputs.v }}" dist
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: arch
           path: dist/*
@@ -93,7 +93,7 @@ jobs:
       # Secrets cannot be used in `if:` directly; expose whether they exist.
       HAS_WINDOWS_CERT: ${{ secrets.WINDOWS_CERT_PFX_BASE64 != '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
       - name: Test
         run: cargo test --workspace --locked
@@ -120,7 +120,7 @@ jobs:
         run: |
           $v = "${{ needs.version.outputs.v }}"
           ./scripts/build-windows-setup.ps1 -Version $v
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: windows
           path: dist/*
@@ -131,7 +131,7 @@ jobs:
     env:
       HAS_MACOS_CERT: ${{ secrets.MACOS_CERT_P12_BASE64 != '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-darwin, x86_64-apple-darwin
@@ -174,7 +174,7 @@ jobs:
           scripts/build-macos-dmg.sh --universal
           mv dist/macos/*.dmg dist/
           rmdir dist/macos
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: macos
           path: dist/*
@@ -183,10 +183,10 @@ jobs:
     needs: version
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Package the Chrome extension
         run: scripts/build-chrome-extension.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: chrome-extension
           path: dist/browser/*.zip
@@ -195,8 +195,8 @@ jobs:
     needs: [version, linux, arch, windows, macos, chrome-extension]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
         with:
           path: artifacts
           merge-multiple: true
@@ -211,7 +211,7 @@ jobs:
           cd artifacts
           sha256sum * > SHA256SUMS
           cat SHA256SUMS
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           draft: false
           body: |
