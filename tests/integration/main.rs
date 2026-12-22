@@ -244,9 +244,11 @@ fn suspend_and_resume_release_inputs_and_resync() {
     assert!(wait_until(T, || h.last_state("c1").is_some_and(|s| s.buttons == buttons::A)));
     h.tx.send(Event::Suspending).unwrap();
     assert!(wait_until(T, || h.last_state("c1") == Some(XboxState::NEUTRAL)), "nothing stays pressed across sleep");
+    let neutrals = || h.world.events().iter().filter(|e| *e == "c1: pad neutral").count();
+    let before = neutrals();
     h.tx.send(Event::Resumed).unwrap();
-    // Let the daemon deliver the resume resync before new input arrives.
-    std::thread::sleep(Duration::from_millis(150));
+    // The resume resync has to come before new input.
+    assert!(wait_until(T, || neutrals() > before));
     assert_eq!(h.last_state("c1"), Some(XboxState::NEUTRAL));
     // The same (unchanged) report is re-emitted after resync.
     h.world.push("c1", press_a());

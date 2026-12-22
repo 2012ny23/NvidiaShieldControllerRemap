@@ -9,6 +9,7 @@ use nvidiashieldcontrollerremap_core::engine::{
     VirtualPad,
 };
 use nvidiashieldcontrollerremap_core::ids::Transport;
+use nvidiashieldcontrollerremap_core::rumble::RumbleInbox;
 use nvidiashieldcontrollerremap_core::status::DaemonStatus;
 use nvidiashieldcontrollerremap_core::XboxState;
 use std::collections::{BTreeMap, VecDeque};
@@ -29,7 +30,7 @@ struct Port {
     input: VecDeque<Vec<u8>>,
     output: VecDeque<Vec<u8>>,
     pad: Option<Vec<XboxState>>,
-    rumble: Option<(u16, u16)>,
+    rumble: RumbleInbox,
     failing_writes: u32,
 }
 
@@ -315,7 +316,7 @@ impl Host {
     /// A game asks for rumble on the virtual Xbox controller.
     pub fn rumble(&self, device: &Device<MemoryLink>, strong: u16, weak: u16) {
         if let Some(p) = self.world.ports().get_mut(&device.link().key) {
-            p.rumble = Some((strong, weak));
+            p.rumble.put(strong, weak);
         }
     }
 

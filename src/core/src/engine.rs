@@ -149,7 +149,8 @@ pub trait PhysicalDevice {
 /// A virtual Xbox-compatible controller.
 pub trait VirtualPad {
     fn update(&mut self, state: &XboxState) -> Result<(), String>;
-    /// Latest rumble request `(strong, weak)` as 16-bit magnitudes, if it changed.
+    /// Latest rumble request `(strong, weak)` as 16-bit magnitudes, if it changed. A rumble that
+    /// started and ended since the last call is returned first, and its end by the next call.
     fn poll_rumble(&mut self) -> Option<(u16, u16)>;
     fn name(&self) -> String;
 }
@@ -295,7 +296,7 @@ impl<D: PhysicalDevice, V: VirtualPad> Drop for Cleanup<D, V> {
 }
 
 /// Longest wait for input while rumble is on. Rumble requests are only looked at between reads, so
-/// this is also the shortest rumble that is certain to be felt on an idle controller.
+/// this is how late rumble can start and stop on an idle controller.
 const RUMBLE_POLL: Duration = Duration::from_millis(10);
 /// Failed output reports in a row after which a controller gets no more of them.
 const MAX_WRITE_FAILURES: u32 = 3;
@@ -445,11 +446,15 @@ pub fn run_worker<P: Platform>(
             break ExitReason::Unsupported(msg.clone());
         }
 
-        if let Some((strong, weak)) = guard.pad.as_mut().unwrap().poll_rumble() {
-            session.set_rumble(strong, weak);
+        let writing = can_write && write_failures < MAX_WRITE_FAILURES;
+        let rumble = cfg.rumble.enabled && !ctl.is_asleep();
+        // One request at a time, so that the next cannot replace one that was never sent.
+        if !(writing && rumble && session.rumble.is_unsent()) {
+            if let Some((strong, weak)) = guard.pad.as_mut().unwrap().poll_rumble() {
+                session.set_rumble(strong, weak);
+            }
         }
-        if can_write && write_failures < MAX_WRITE_FAILURES && Instant::now() >= write_after {
-            let rumble = cfg.rumble.enabled && !ctl.is_asleep();
+        if writing && Instant::now() >= write_after {
             for report in session.pending_output(Instant::now(), rumble) {
                 if let Err(e) = guard.dev.as_mut().unwrap().write_output(&report) {
                     write_failures += 1;

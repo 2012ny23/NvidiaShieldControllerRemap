@@ -67,6 +67,26 @@ fn read_events(pad: &mut Device<UhidLink>, fd: i32, timeout: Duration) -> Vec<(u
     out
 }
 
+/// The events that one change causes: waits for the first, then a little longer for any others.
+fn next_events(pad: &mut Device<UhidLink>, fd: i32) -> Vec<(u16, u16, i32)> {
+    let end = Instant::now() + Duration::from_secs(5);
+    let mut events = Vec::new();
+    while events.is_empty() && Instant::now() < end {
+        events = read_events(pad, fd, Duration::from_millis(5));
+    }
+    events.extend(read_events(pad, fd, Duration::from_millis(40)));
+    events
+}
+
+/// Lets the controller work until its left motor runs at this level.
+fn wait_motor(pad: &mut Device<UhidLink>, level: f64) {
+    let end = Instant::now() + Duration::from_secs(5);
+    while pad.controller().rumble().left != level {
+        assert!(Instant::now() < end, "left motor not at {level}: {:?}", pad.controller().rumble_history());
+        pad.wait(Duration::from_millis(5)).unwrap();
+    }
+}
+
 fn wait<T>(timeout: Duration, mut f: impl FnMut() -> Option<T>) -> Option<T> {
     let end = Instant::now() + timeout;
     loop {
@@ -173,11 +193,11 @@ fn end_to_end(model: Model) {
 
     for (action, kind, code, value) in inputs() {
         pad.apply(action.clone()).unwrap();
-        assert_eq!(read_events(&mut pad, fd, Duration::from_millis(60)), [(kind, code, value)], "{action:?}");
+        assert_eq!(next_events(&mut pad, fd), [(kind, code, value)], "{action:?}");
         pad.neutral().unwrap();
         // A centred Y axis is -1, because xpad (and so this pad) inverts Y with a bitwise not.
         let rest = if kind == EV_ABS && matches!(code, ABS_Y | ABS_RY) { -1 } else { 0 };
-        assert_eq!(read_events(&mut pad, fd, Duration::from_millis(60)), [(kind, code, rest)], "{action:?} released");
+        assert_eq!(next_events(&mut pad, fd), [(kind, code, rest)], "{action:?} released");
     }
 
     // Rumble from a "game" runs the motors of the controller.
@@ -188,6 +208,7 @@ fn end_to_end(model: Model) {
     unsafe { std::ptr::write_unaligned(eff.u.as_mut_ptr().cast(), r) };
     assert_eq!(unsafe { libc::ioctl(fd, EVIOCSFF, &mut eff) }, 0, "FF upload");
     play(fd, &eff, 1);
+    wait_motor(&mut pad, 1.0);
     pad.wait(Duration::from_millis(1500)).unwrap();
     let motors = pad.controller().rumble();
     assert!(motors.left == 1.0 && (motors.right - 0.5).abs() < 0.001, "still running after 1.5 s: {motors:?}");
@@ -201,13 +222,13 @@ fn end_to_end(model: Model) {
     pad.wait(Duration::from_millis(200)).unwrap();
     assert_eq!(pad.controller().rumble().left, 1.0, "{:?}", pad.controller().rumble_history());
     play(fd, &eff, 0);
-    pad.wait(Duration::from_millis(300)).unwrap();
-    assert!(pad.controller().rumble().is_off(), "{:?}", pad.controller().rumble_history());
+    wait_motor(&mut pad, 0.0);
+    assert!(pad.controller().rumble().is_off());
     assert_eq!(pad.problems(), [] as [String; 0], "every output report was valid");
 
     // Unplug: inputs released, virtual pad removed.
     pad.press(Button::A).unwrap();
-    assert_eq!(read_events(&mut pad, fd, Duration::from_millis(60)), [(EV_KEY, BTN_A, 1)]);
+    assert_eq!(next_events(&mut pad, fd), [(EV_KEY, BTN_A, 1)]);
     pad.unplug().unwrap();
     let evs = read_events(&mut pad, fd, Duration::from_millis(500));
     assert!(evs.contains(&(EV_KEY, BTN_A, 0)), "A released before removal: {evs:?}");

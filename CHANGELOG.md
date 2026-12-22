@@ -18,7 +18,7 @@ All versions so far are **beta**; see [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 Found with the simulator, for both controllers unless noted. None was seen on a real controller.
 - **Rumble:** one failed write no longer switches rumble off until the controller is reconnected, or
   leaves the 2015 controller's motors running.
-- **Rumble:** very short rumbles were lost while the controller sent no input.
+- **Rumble:** very short rumbles were lost while the controller sent no input or the computer was busy.
 - **Rumble:** the motors stop when Windows goes to sleep.
 - **Rumble:** nothing is sent to the controller any more at exit when rumble is off.
 - **Rumble on Linux:** one effect or program that stops no longer stops the others.

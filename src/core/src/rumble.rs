@@ -16,6 +16,28 @@ use std::time::{Duration, Instant};
 pub const REFRESH_INTERVAL: Duration = Duration::from_millis(400);
 pub const MIN_INTERVAL: Duration = Duration::from_millis(8);
 
+/// Where a virtual pad keeps the game's rumble until the engine takes it. Only the latest level
+/// counts, except that a rumble that is over before the engine looked is still played briefly.
+#[derive(Debug, Clone, Default)]
+pub struct RumbleInbox {
+    missed: Option<(u16, u16)>,
+    latest: Option<(u16, u16)>,
+}
+
+impl RumbleInbox {
+    pub fn put(&mut self, strong: u16, weak: u16) {
+        let level = (strong, weak);
+        if level == (0, 0) {
+            self.missed = self.latest.filter(|l| *l != (0, 0)).or(self.missed);
+        }
+        self.latest = Some(level);
+    }
+
+    pub fn take(&mut self) -> Option<(u16, u16)> {
+        self.missed.take().or_else(|| self.latest.take())
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct RumbleState {
     model: Model,
@@ -49,6 +71,11 @@ impl RumbleState {
 
     pub fn is_active(&self) -> bool {
         self.wanted != (0, 0) || self.may_be_running()
+    }
+
+    /// Whether the controller has yet to be told the wanted amplitudes.
+    pub fn is_unsent(&self) -> bool {
+        self.lost || self.sent.unwrap_or((0, 0)) != self.wanted
     }
 
     fn may_be_running(&self) -> bool {
@@ -141,6 +168,19 @@ mod tests {
         // Wanted by the game, but never sent because rumble is off.
         r.set(5, 5);
         assert!(r.stop_request().is_none());
+    }
+
+    #[test]
+    fn inbox_keeps_a_rumble_that_is_already_over() {
+        let mut i = RumbleInbox::default();
+        assert_eq!(i.take(), None);
+        i.put(1, 0);
+        i.put(2, 0);
+        assert_eq!((i.take(), i.take()), (Some((2, 0)), None), "only the latest level");
+        i.put(3, 0);
+        i.put(0, 0);
+        i.put(0, 0);
+        assert_eq!((i.take(), i.take(), i.take()), (Some((3, 0)), Some((0, 0)), None));
     }
 
     #[test]

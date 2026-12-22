@@ -65,6 +65,8 @@ struct FfEffects {
     effects: HashMap<i16, FfEffect>,
     /// Last level given to the engine.
     reported: (u16, u16),
+    /// Level when an effect started, until the engine has seen it: it may be over by then.
+    started: Option<(u16, u16)>,
 }
 
 impl FfEffects {
@@ -86,15 +88,23 @@ impl FfEffects {
         if let Some(e) = self.effects.get_mut(&id) {
             let end = (!e.length.is_zero()).then(|| now + e.length.saturating_mul(count.max(0) as u32));
             e.playing = (count > 0).then_some(end);
+            if count > 0 {
+                self.started = Some(self.level(now));
+            }
         }
     }
 
-    /// The motor level now, if it changed since the last call.
-    fn poll(&mut self, now: Instant) -> Option<(u16, u16)> {
+    fn level(&self, now: Instant) -> (u16, u16) {
         let mut level = (0u16, 0u16);
         for e in self.effects.values().filter(|e| e.playing.is_some_and(|end| end.is_none_or(|t| t > now))) {
             level = (level.0.saturating_add(e.strong), level.1.saturating_add(e.weak));
         }
+        level
+    }
+
+    /// The motor level, if it changed since the last call. See [`VirtualPad::poll_rumble`].
+    fn poll(&mut self, now: Instant) -> Option<(u16, u16)> {
+        let level = self.started.take().filter(|l| *l != self.reported).unwrap_or_else(|| self.level(now));
         (level != std::mem::replace(&mut self.reported, level)).then_some(level)
     }
 }
@@ -321,5 +331,10 @@ mod tests {
         assert_eq!(ff.poll(at(300)), Some((0xFFFF, 0)));
         ff.erase(0);
         assert_eq!(ff.poll(at(301)), Some((0, 0)));
+        // Over before anyone looked: still played.
+        ff.upload(2, 7, 0, 10, at(400));
+        ff.play(2, 1, at(400));
+        assert_eq!(ff.poll(at(450)), Some((7, 0)));
+        assert_eq!(ff.poll(at(451)), Some((0, 0)));
     }
 }

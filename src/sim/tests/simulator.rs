@@ -5,14 +5,28 @@ use nvidiashieldcontrollerremap_core::engine::Event;
 use nvidiashieldcontrollerremap_core::session::Session;
 use nvidiashieldcontrollerremap_core::xbox::buttons as xi;
 use shield_sim::server::Server;
-use shield_sim::{Action, Button, Controller, Device, Dpad, Host, Model, NullLink, Script, Side, XboxState};
-use std::time::Duration;
+use shield_sim::{
+    Action, Button, Controller, Device, Dpad, Host, MemoryLink, Model, NullLink, Script, Side, XboxState,
+};
+use std::time::{Duration, Instant};
 
 const T: Duration = Duration::from_secs(5);
 const MODELS: [Model; 2] = [Model::Shield2015, Model::Shield2017];
 
 fn ms(n: u64) -> Duration {
     Duration::from_millis(n)
+}
+
+/// Lets time pass until something is true, however long a busy computer takes.
+fn until(pad: &mut Device<MemoryLink>, mut done: impl FnMut(&Device<MemoryLink>) -> bool) -> bool {
+    let end = Instant::now() + T;
+    while !done(pad) {
+        if Instant::now() >= end {
+            return false;
+        }
+        pad.wait(ms(1)).unwrap();
+    }
+    true
 }
 
 /// Every control and what a game must see.
@@ -126,8 +140,7 @@ fn rumble_runs_refreshes_and_stops() {
         assert!(r.left == 1.0 && (r.right - 0.5).abs() < 0.001, "{model}: {r:?}");
         assert_eq!(pad.controller().rumble_history().len(), 1, "{model}: never stopped in between");
         host.rumble(&pad, 0, 0);
-        pad.wait(ms(200)).unwrap();
-        assert!(pad.controller().rumble().is_off(), "{model}");
+        assert!(until(&mut pad, |p| p.controller().rumble().is_off()), "{model}");
         assert_eq!(pad.problems(), [] as [String; 0], "{model}");
     }
 }
@@ -190,8 +203,7 @@ fn unplugging_leaves_nothing_behind() {
         pad.press(Button::A).unwrap();
         host.wait_for(&mut pad, T, |s| s.buttons == xi::A).unwrap();
         pad.unplug().unwrap();
-        pad.wait(ms(300)).unwrap();
-        assert_eq!(host.xbox(&pad), None, "{model}: no ghost controller");
+        assert!(until(&mut pad, |p| host.xbox(p).is_none()), "{model}: no ghost controller");
         pad.plug().unwrap();
         host.wait_for(&mut pad, T, |s| *s == XboxState::NEUTRAL).unwrap();
         // It works again, and the button is no longer held.
@@ -211,9 +223,8 @@ fn both_controllers_at_once_and_pause() {
     host.wait_for(&mut old, T, |s| s.buttons == xi::X).unwrap();
     host.wait_for(&mut new, T, |s| s.buttons == xi::Y).unwrap();
     host.send(Event::Pause);
-    old.wait(ms(300)).unwrap();
-    assert!(host.xbox(&old).is_none() && host.xbox(&new).is_none());
-    assert!(!host.is_hidden(&old) && !host.is_hidden(&new), "given back to other programs");
+    assert!(until(&mut old, |old| host.xbox(old).is_none() && host.xbox(&new).is_none()));
+    assert!(until(&mut old, |old| !host.is_hidden(old) && !host.is_hidden(&new)), "given back to other programs");
 }
 
 #[test]

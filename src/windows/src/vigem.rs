@@ -6,6 +6,7 @@
 //! through XInput anyway).
 
 use nvidiashieldcontrollerremap_core::engine::VirtualPad;
+use nvidiashieldcontrollerremap_core::rumble::RumbleInbox;
 use nvidiashieldcontrollerremap_core::XboxState;
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
@@ -18,7 +19,7 @@ pub fn check_available() -> Result<(), String> {
 
 pub struct VigemPad {
     target: Xbox360Wired<Client>,
-    rumble: Arc<Mutex<Option<(u8, u8)>>>,
+    rumble: Arc<Mutex<RumbleInbox>>,
     notifications: Option<JoinHandle<()>>,
     name: String,
 }
@@ -29,12 +30,13 @@ impl VigemPad {
         let mut target = Xbox360Wired::new(client, TargetId::XBOX360_WIRED);
         target.plugin().map_err(|e| format!("ViGEmBus plug-in: {e:?}"))?;
         target.wait_ready().map_err(|e| format!("ViGEmBus wait_ready: {e:?}"))?;
-        let rumble = Arc::new(Mutex::new(None));
+        let rumble = Arc::new(Mutex::new(RumbleInbox::default()));
         let notifications = match target.request_notification() {
             Ok(req) => {
                 let r = rumble.clone();
                 Some(req.spawn_thread(move |_, n| {
-                    *r.lock().unwrap_or_else(|e| e.into_inner()) = Some((n.large_motor, n.small_motor));
+                    let (large, small) = (n.large_motor as u16 * 257, n.small_motor as u16 * 257);
+                    r.lock().unwrap_or_else(|e| e.into_inner()).put(large, small);
                 }))
             }
             Err(e) => {
@@ -66,11 +68,7 @@ impl VirtualPad for VigemPad {
     }
 
     fn poll_rumble(&mut self) -> Option<(u16, u16)> {
-        self.rumble
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .take()
-            .map(|(large, small)| (large as u16 * 257, small as u16 * 257))
+        self.rumble.lock().unwrap_or_else(|e| e.into_inner()).take()
     }
 
     fn name(&self) -> String {
