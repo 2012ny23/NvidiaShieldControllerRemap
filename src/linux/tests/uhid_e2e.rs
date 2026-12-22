@@ -175,7 +175,9 @@ fn end_to_end(model: Model) {
         pad.apply(action.clone()).unwrap();
         assert_eq!(read_events(&mut pad, fd, Duration::from_millis(60)), [(kind, code, value)], "{action:?}");
         pad.neutral().unwrap();
-        assert_eq!(read_events(&mut pad, fd, Duration::from_millis(60)), [(kind, code, 0)], "{action:?} released");
+        // A centred Y axis is -1, because xpad (and so this pad) inverts Y with a bitwise not.
+        let rest = if kind == EV_ABS && matches!(code, ABS_Y | ABS_RY) { -1 } else { 0 };
+        assert_eq!(read_events(&mut pad, fd, Duration::from_millis(60)), [(kind, code, rest)], "{action:?} released");
     }
 
     // Rumble from a "game" runs the motors of the controller.

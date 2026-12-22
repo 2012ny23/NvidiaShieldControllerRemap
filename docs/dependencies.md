@@ -45,6 +45,7 @@ signature by "Nefarius Software Solutions". End users never download anything.
 |---|---|---|---|
 | serde, serde_derive | MIT OR Apache-2.0 | configuration | all |
 | toml (+ toml_parser, toml_writer, toml_datetime, serde_spanned, winnow) | MIT OR Apache-2.0 / MIT | configuration | all |
+| serde_json (+ itoa, memchr, zmij) | MIT OR Apache-2.0 / Unlicense OR MIT / MIT | JSON protocol of the developer-only simulator | not installed |
 | log | MIT OR Apache-2.0 | logging facade | all |
 | libc | MIT OR Apache-2.0 | system calls | Linux, macOS |
 | vigem-client 0.1.4 | MIT | ViGEmBus client (pure Rust) | Windows |
