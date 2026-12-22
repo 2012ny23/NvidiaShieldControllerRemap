@@ -146,7 +146,7 @@ jobs:
     # Installs, runs and removes the .deb and the SteamOS/generic archive on a machine with
     # real systemd, then installs the .rpm in Fedora.
     name: Install test (deb, archive, rpm)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # as in release.yml
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -180,6 +180,16 @@ jobs:
           grep -q "is running" /tmp/summary
           sudo ./install.sh --uninstall
           test ! -e /var/lib/nvidiashieldcontrollerremap
+      - name: openSUSE .rpm - install and remove (containers, no service)
+        run: |
+          for i in opensuse/tumbleweed opensuse/leap:15.6; do
+            docker run --rm -v "$PWD/dist:/d:ro" $i sh -ec '
+              zypper --non-interactive install --allow-unsigned-rpm /d/*.rpm
+              nvidiashieldcontrollerremap version
+              id nvidiashieldcontrollerremap
+              zypper --non-interactive remove nvidiashieldcontrollerremap
+              test ! -e /usr/bin/nvidiashieldcontrollerremap'
+          done
       - name: Fedora .rpm - install and remove (container, no service)
         run: |
           docker run --rm -v "$PWD/dist:/d:ro" fedora:latest sh -ec '

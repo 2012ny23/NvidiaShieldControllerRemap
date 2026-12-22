@@ -36,9 +36,9 @@ Find your computer in this table and download that one file.
 | Your computer | Download this | How good is it? | How tested is it? |
 |---|---|---|---|
 | **Windows 10 or 11** | [**Setup.exe**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.0/NvidiaShieldControllerRemap-Setup-1.0.0-x64.exe) | 🟡 Should work | Installs and runs; never tried with any controller |
-| **Mac** (games in a browser only) | [**Chrome extension (.zip)**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.0/NvidiaShieldControllerRemap-Chrome-1.0.3.zip) | 🟡 Web games only | Tried with a simulated controller, not on a Mac |
-| **Steam Deck** | [**.tar.gz**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.0/nvidiashieldcontrollerremap-1.0.0-linux-x86_64.tar.gz) | 🟡 Should work | Installed and removed on Ubuntu; never on a Steam Deck |
-| **Linux: Ubuntu, Debian, Mint** | [**.deb**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.0/nvidiashieldcontrollerremap_1.0.0_amd64.deb) | 🟢 Should work | Installed, run and removed; the program works with a simulated controller |
+| **Mac** (games in a browser only) | [**Chrome extension (.zip)**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.0/NvidiaShieldControllerRemap-Chrome-1.0.3.zip) | 🟡 Web games only | Works with a simulated controller, also on a Mac |
+| **Steam Deck** | [**.tar.gz**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.0/nvidiashieldcontrollerremap-1.0.0-linux-x86_64.tar.gz) | 🟡 Should work | Works with a simulated controller on Ubuntu; never on a Steam Deck |
+| **Linux: Ubuntu, Debian, Mint** | [**.deb**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.0/nvidiashieldcontrollerremap_1.0.0_amd64.deb) | 🟢 Should work | Works with a simulated controller on Ubuntu |
 | **Linux: Fedora, openSUSE** | [**.rpm**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.0/nvidiashieldcontrollerremap-1.0.0-1.x86_64.rpm) | 🟡 Should work | Installed and removed on Fedora only; never started there |
 | **Linux: Arch, Manjaro** | [**.pkg.tar.zst**](https://github.com/2012ny23/NvidiaShieldControllerRemap/releases/download/v1.0.0/nvidiashieldcontrollerremap-1.0.0-1-x86_64.pkg.tar.zst) | 🟡 Should work | Installed and removed on Arch; never started there |
 | **Chromebook** | Nothing: [try it in Chrome](#chromebook-or-web-games-on-windows-and-linux) | ⚪ Unknown | Never tried |
@@ -160,6 +160,9 @@ The Windows and Linux program starts by itself every time you turn on your compu
   Xbox controller 1".
 * **Steam Deck:** run `sudo /var/lib/nvidiashieldcontrollerremap/bin/nvidiashieldcontrollerremap summary`
   in Konsole. It should say the same.
+
+Check the two triggers, **Home** and the **NVIDIA** button in particular. Home should act as the Xbox
+button and the NVIDIA button should do nothing, but they might be swapped.
 
 **Please [tell us the result](https://github.com/2012ny23/NvidiaShieldControllerRemap/issues/new/choose),
 good or bad.** Reports from people with a real controller are what this project needs most.

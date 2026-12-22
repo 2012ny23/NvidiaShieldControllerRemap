@@ -25,5 +25,6 @@ The code layout is described in [docs/architecture.md](docs/architecture.md).
 
 ## Releases
 
-Run the *Release* workflow on GitHub, or push a tag such as `v1.0.3`. It takes the version from
-`Cargo.toml` and publishes a pre-release with every package. Update the version in the README download links too.
+Run the *Release* workflow on GitHub, or push a tag such as `v1.0.4`. It takes the version from
+`Cargo.toml` and publishes a pre-release with every package. It then updates the download
+links in the README by itself, so do not change those by hand.

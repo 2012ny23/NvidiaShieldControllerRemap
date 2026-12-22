@@ -2,7 +2,7 @@
 
 All versions so far are **beta**; see [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
-## Unreleased
+## 1.0.4 – 2026-12-22
 
 ### Added
 - **Controller simulator** for developers (`src/sim`, [docs/simulator.md](docs/simulator.md)): plays the
@@ -27,6 +27,14 @@ Found with the simulator, for both controllers unless noted. None was seen on a 
   direction, and slowly pushing a stick after connecting is no longer taken for its rest position.
 - **`rescale = false`:** a stick pushed fully down reaches -32768 instead of -32767.
 - **Chrome extension, automatic mode:** LT and RT no longer look half pressed until first used.
+
+Other fixes:
+- **Chrome extension:** the tester recognises the 2015 controller, and no longer offers exact mapping
+  where it has no effect.
+- **Linux installer script:** a clear message on systems without systemd.
+- **Mac disk image:** the Read Me explains what to do when macOS blocks the installer.
+- The published 1.0.3 files were labelled 1.0.0 by mistake. The version now comes from the source, and
+  the download links on the front page are updated by the release itself.
 
 ## 1.0.3 – 2026-12-21
 

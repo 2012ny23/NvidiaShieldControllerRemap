@@ -39,8 +39,9 @@ jobs:
     needs: version
     strategy:
       matrix:
+        # Pinned: newer Ubuntu images build .rpm files in a format that older systems cannot read.
         include:
-          - { target: x86_64-unknown-linux-musl, runner: ubuntu-latest, deb: amd64, rpm: x86_64, tar: x86_64 }
+          - { target: x86_64-unknown-linux-musl, runner: ubuntu-24.04, deb: amd64, rpm: x86_64, tar: x86_64 }
           - { target: aarch64-unknown-linux-musl, runner: ubuntu-24.04-arm, deb: arm64, rpm: aarch64, tar: aarch64 }
     runs-on: ${{ matrix.runner }}
     steps:
@@ -53,6 +54,9 @@ jobs:
         run: cargo test --workspace --locked --target ${{ matrix.target }}
       - name: Build (static, runs on any glibc or musl distribution incl. SteamOS)
         run: cargo build --release --locked -p nvidiashieldcontrollerremap --target ${{ matrix.target }}
+      - name: README links of this version (the README is part of the packages)
+        shell: bash
+        run: scripts/readme-links.sh "${{ needs.version.outputs.v }}"
       - name: Package
         run: |
           V=${{ needs.version.outputs.v }}
@@ -72,6 +76,9 @@ jobs:
     steps:
       - run: pacman -Syu --noconfirm --needed base-devel git rust sudo
       - uses: actions/checkout@v4
+      - name: README links of this version (the README is part of the packages)
+        shell: bash
+        run: scripts/readme-links.sh "${{ needs.version.outputs.v }}"
       - name: makepkg from this checkout
         run: scripts/build-arch.sh "${{ needs.version.outputs.v }}" dist
       - uses: actions/upload-artifact@v4
@@ -105,6 +112,9 @@ jobs:
           [IO.File]::WriteAllBytes("$env:RUNNER_TEMP\cert.pfx", [Convert]::FromBase64String($env:WINDOWS_CERT_PFX_BASE64))
           $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Select-Object -Last 1
           & $signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /f "$env:RUNNER_TEMP\cert.pfx" /p $env:WINDOWS_CERT_PASSWORD target\x86_64-pc-windows-msvc\release\nvidiashieldcontrollerremap.exe
+      - name: README links of this version (the README is part of the packages)
+        shell: bash
+        run: scripts/readme-links.sh "${{ needs.version.outputs.v }}"
       - name: Build Setup.exe
         shell: pwsh
         run: |
@@ -153,6 +163,9 @@ jobs:
               --team-id "$MACOS_NOTARY_TEAM_ID" --password "$MACOS_NOTARY_PASSWORD" --keychain "$KC"
             echo "MACOS_NOTARY_PROFILE=ci-notary" >> "$GITHUB_ENV"
           fi
+      - name: README links of this version (the README is part of the packages)
+        shell: bash
+        run: scripts/readme-links.sh "${{ needs.version.outputs.v }}"
       - name: Build .dmg (installer, status app, uninstaller)
         env:
           MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
@@ -182,10 +195,17 @@ jobs:
     needs: [version, linux, arch, windows, macos, chrome-extension]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
           merge-multiple: true
+      - name: Every file that the front page links to exists
+        run: |
+          scripts/readme-links.sh "${{ needs.version.outputs.v }}"
+          grep -oE 'https://github.com/[^)]*/releases/download/[^)]*' README.md | sort -u > /tmp/links
+          test "$(wc -l < /tmp/links)" -ge 8
+          while read -r u; do ls -l "artifacts/${u##*/}"; done < /tmp/links
       - name: Checksums
         run: |
           cd artifacts
@@ -210,3 +230,12 @@ jobs:
           tag_name: v${{ needs.version.outputs.v }}
           target_commitish: ${{ github.sha }}
           files: artifacts/*
+      - name: Point the front page at the new files
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git diff --quiet README.md && exit 0
+          git config user.name 2012ny23
+          git config user.email 372032934+2012ny23@users.noreply.github.com
+          git commit -m "Front page: download links for ${{ needs.version.outputs.v }}" README.md
+          git pull --rebase origin main
+          git push origin HEAD:main

@@ -22,7 +22,8 @@ It supports Chrome, Edge, Brave and Arc only.
 ### 4. Input from a real controller is unconfirmed on every system
 The mapping comes from a written specification and is tested against synthetic reports. A real
 controller has been detected over Bluetooth on one Mac, but its button data was never captured.
-USB and Bluetooth reports may differ.
+USB and Bluetooth reports may differ. **Home** and the **NVIDIA** button of the 2017 controller might be
+swapped: another project describes them the other way round.
 
 ### 5. Windows has never been tried with a controller
 Setup, ViGEmBus, HidHide and the service install, start and uninstall in an automatic test. Hiding
