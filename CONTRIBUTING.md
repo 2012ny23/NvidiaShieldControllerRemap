@@ -16,6 +16,7 @@ python3 scripts/check_mapping_against_spec.py
   `tests/fixtures/synthetic_capture.txt` passing in both.
 - The version must match in `Cargo.toml`, `browser/chrome/manifest.json` and
   `browser/chrome/core.js`.
+- No controller? Use the [simulator](docs/simulator.md).
 - Say what you tested on real hardware and what you did not. Update `docs/test-results.md`.
 - Changes must not require turning off System Integrity Protection, Secure Boot or driver signature
   checks.

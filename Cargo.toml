@@ -6,6 +6,7 @@ members = [
     "src/windows",
     "src/macos",
     "src/app",
+    "src/sim",
     "tests",
 ]
 
@@ -23,8 +24,10 @@ nvidiashieldcontrollerremap-core = { path = "src/core" }
 nvidiashieldcontrollerremap-linux = { path = "src/linux" }
 nvidiashieldcontrollerremap-windows = { path = "src/windows" }
 nvidiashieldcontrollerremap-macos = { path = "src/macos" }
+nvidiashieldcontrollerremap-sim = { path = "src/sim" }
 log = "0.4"
 serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 toml = "0.9"
 libc = "0.2"
 

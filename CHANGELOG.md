@@ -2,6 +2,18 @@
 
 All versions so far are **beta**; see [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
+## Unreleased
+
+### Added
+- **Controller simulator** for developers (`src/sim`, [docs/simulator.md](docs/simulator.md)): plays the
+  2015 or 2017 controller, including rumble, battery, touchpad, damaged reports and unplugging. Usable
+  from Rust, from Python or any language through JSON, from the command line, and on Linux as a device
+  that every program can see. Not part of the installers.
+
+### Changed
+- The Linux kernel test uses the simulator and now checks every button, stick, trigger and D-pad
+  direction of both controllers, not just A and RT.
+
 ## 1.0.3 – 2026-12-21
 
 First public release (beta).

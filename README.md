@@ -252,6 +252,9 @@ cargo test --workspace            # all tests
 cargo build --release -p nvidiashieldcontrollerremap
 ```
 
+No controller at hand? The [simulator](docs/simulator.md) plays either one, from Rust, Python or the
+command line.
+
 Packaging scripts are in `scripts/`; CI and release workflows are in `.github/workflows/`. See
 [docs/architecture.md](docs/architecture.md) for the code layout.
 </details>
@@ -261,7 +264,7 @@ Packaging scripts are in `scripts/`; CI and release workflows are in `.github/wo
 [Known issues](KNOWN_ISSUES.md) · [Installation](docs/installation.md) ·
 [Troubleshooting](docs/troubleshooting.md) · [Chrome extension](browser/chrome/README.md) ·
 [Architecture](docs/architecture.md) · [Controller protocol](docs/controller-protocol.md) ·
-[Test results](docs/test-results.md) · [Dependencies](docs/dependencies.md) ·
+[Simulator](docs/simulator.md) · [Test results](docs/test-results.md) · [Dependencies](docs/dependencies.md) ·
 [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
 ## Credits

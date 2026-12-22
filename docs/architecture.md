@@ -30,6 +30,7 @@ src/linux    hidraw, uinput (+force feedback), netlink hot-plug, udev/systemd he
 src/windows  HID overlapped I/O, ViGEmBus, HidHide IOCTLs, CM notifications, service
 src/macos    IOKit HID + seize, IOHIDUserDevice, IOHIDManager hot-plug, LaunchAgent
 src/app      the `nvidiashieldcontrollerremap` executable (service + CLI)
+src/sim      simulated 2015 and 2017 controllers for tests; not installed (see simulator.md)
 tests/       regression (parser/), replay fixtures (fixtures/), lifecycle (integration/)
 installers/  Inno Setup (Windows), pkg (macOS), deb/rpm/PKGBUILD/SteamOS (Linux)
 ```

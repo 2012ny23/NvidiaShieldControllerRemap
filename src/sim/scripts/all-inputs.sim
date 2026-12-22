@@ -1,0 +1,43 @@
+# Every control that both controllers have, one after the other.
+# shield-sim run src/sim/scripts/all-inputs.sim --model 2015
+
+tap A
+tap B
+tap X
+tap Y
+tap LB
+tap RB
+tap L3
+tap R3
+tap Start
+tap Back
+tap Home
+tap Nvidia
+
+dpad up; wait 50ms
+dpad up-right; wait 50ms
+dpad right; wait 50ms
+dpad down-right; wait 50ms
+dpad down; wait 50ms
+dpad down-left; wait 50ms
+dpad left; wait 50ms
+dpad up-left; wait 50ms
+dpad off; wait 50ms
+
+stick left 0 1; wait 50ms
+stick left 1 0; wait 50ms
+stick left 0 -1; wait 50ms
+stick left -1 0; wait 50ms
+stick left 0 0; wait 50ms
+stick right 0 1; wait 50ms
+stick right 1 0; wait 50ms
+stick right 0 -1; wait 50ms
+stick right -1 0; wait 50ms
+stick right 0 0; wait 50ms
+
+trigger left 0.5; wait 50ms
+trigger left 1; wait 50ms
+trigger left 0; wait 50ms
+trigger right 0.5; wait 50ms
+trigger right 1; wait 50ms
+trigger right 0

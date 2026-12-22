@@ -9,9 +9,9 @@ There are several kinds of evidence, listed separately on purpose.
 
 ### 1. Executed automated tests (Linux x86_64, glibc and static musl)
 
-**138 tests executed and passed. 4 more skip themselves** because something they need is missing
+**151 tests executed and passed. 4 more skip themselves** because something they need is missing
 from the environment: the real capture file, `/dev/uinput`, `/dev/uhid` (two tests). Cargo counts those 4
-as "passed", so its total reads 142. The 1.0.2 suite also passed as a static musl binary.
+as "passed", so its total reads 155. The 1.0.2 suite also passed as a static musl binary.
 
 | Suite | Tests | Covers |
 |---|---|---|
@@ -20,6 +20,7 @@ as "passed", so its total reads 142. The 1.0.2 suite also passed as a static mus
 | `src/linux` unit tests | 10 | ioctl numbers and struct sizes against the kernel ABI, xpad axis and button conventions, sysfs discovery on a synthetic tree (only 0955:7214 and 0955:7210 claimed; a Logitech receiver and unvalidated NVIDIA IDs are untouched; the udev rules name the same IDs; a `hid-nvidia-shield`-bound device is detected), uevent parsing, sleep detection, the Unix control socket (mode 0660) |
 | `tests/parser` | 50 | The specification's tables restated literally: **every button**, **every pair of buttons**, all 256 byte-3 combinations, undocumented bits, counter byte, opt-in NVIDIA button; **all D-pad directions and diagonals**, alternative neutral values, rotation and release; stick axes and bytes, **full deflection in all 8 directions**, 1800-unit deadzone, direction and monotonicity; **LT = bytes 5–6, RT = bytes 7–8 (not swapped)**, released = 0, **65535 = maximum (1000 repetitions, never releases)**, full travel monotonic, 32767/32768 boundary, partial press, independent and simultaneous triggers, smooth release, legacy and custom profiles; **report 0x03 ignored**, unknown report IDs, 50 000 random reports without a panic, wrong-layout detection; **the 2015 layout**: every button bit, D-pad, axis and trigger, lengths, rumble report; **replay of `synthetic_capture.txt`** (62 reports, each followed by an expectation line) |
 | `tests/integration` | 18 | The real engine with a simulated OS backend: virtual pad created before hiding; **disconnect** releases every input, then removes the pad (no ghost); **reconnect** gives a fresh pad; **virtual-pad failure never hides** the controller and recovers automatically; a failing backend preflight leaves everything accessible; **a worker crash (panic) is contained**, cleaned up and recovered; **pause/resume**; service stop restores access, OS shutdown keeps persistent hiding; unsupported layout is released and not retried; **several controllers** are independent; **sleep/wake** releases inputs and resynchronises; rumble only when enabled, and motors stop after a crash or when it is switched off; both controller models at once; hiding can be disabled; config reload applies without reconnecting; start paused; **controllers listed as "left untouched" (never opened) while paused or without a virtual-controller backend**, including hot-plug and unplug |
+| `src/sim` | 13 | The simulator, and both controllers through the real engine with it: **every button, stick and trigger direction and all 8 D-pad directions**, nothing else moving; reports restated byte by byte from the protocol document; rumble kept running, refreshed and stopped; invalid output reports refused; battery and charger answers decoded; unplug and replug; both controllers at once; pause; cut, lost and unknown reports; repeatable stick noise; scripts and their error messages; the JSON protocol |
 
 The replay fixture's expected values come from `scripts/make_synthetic_capture.py`, an independent
 Python implementation of the specification's tables. It also contains the capture line from the original bug report
@@ -35,10 +36,10 @@ kernel has no uinput or uhid. The controller is simulated, so this is not a real
 * `src/linux/tests/uinput_live.rs` creates the virtual pad, checks the evdev identity (045E:028E),
   reads back BTN_A, ABS_X, ABS_Y (xpad sign), ABS_Z and HAT0Y, uploads and plays an FF_RUMBLE
   effect as a game would, checks the effect's auto-stop, and checks the pad is removed when dropped.
-* `src/linux/tests/uhid_e2e.rs` creates a **software SHIELD controller** (0955:7214, then 0955:7210) with uhid
-  and runs the real daemon against it through hid-generic and hidraw. It checks that A + RT=65535
-  arrive as BTN_A=1 / ABS_RZ=255, that game rumble reaches the controller as `04 39 00 01 20 10` (2015: `01 FF FF 00 80 00 00`),
-  and that unplugging releases all inputs and removes the pad.
+* `src/linux/tests/uhid_e2e.rs` connects a **simulated SHIELD controller** (`src/sim`; 0955:7214, then 0955:7210) with uhid
+  and runs the real daemon against it through hid-generic and hidraw. It checks that every button, stick,
+  trigger and main D-pad direction arrives as the right evdev event with nothing else moving, that game
+  rumble runs both motors at the right strength until the game stops it, and that unplugging releases all inputs and removes the pad.
 
 ### 3. Build, static and packaging checks
 

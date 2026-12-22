@@ -1,0 +1,24 @@
+[package]
+name = "nvidiashieldcontrollerremap-sim"
+description = "Simulated NVIDIA SHIELD controllers (2015 and 2017) for testing without hardware"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+publish = false
+
+[lib]
+name = "shield_sim"
+path = "src/lib.rs"
+
+[[bin]]
+name = "shield-sim"
+path = "src/main.rs"
+
+[dependencies]
+nvidiashieldcontrollerremap-core.workspace = true
+serde_json.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc.workspace = true

@@ -31,6 +31,11 @@ jobs:
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Unit, regression, replay and lifecycle tests
         run: cargo test --workspace --locked
+      - name: Simulator from Python
+        run: |
+          cargo build --locked -p nvidiashieldcontrollerremap-sim
+          python3 src/sim/python/test_shield_sim.py
+        shell: bash
       - name: Synthetic fixture is up to date
         if: runner.os == 'Linux'
         run: |
@@ -40,8 +45,8 @@ jobs:
   linux-kernel:
     # Real-kernel tests that cannot run in an unprivileged container:
     #  * uinput_live: virtual pad creation, evdev read-back, force-feedback upload/play.
-    #  * uhid_e2e: a software SHIELD controller (uhid, 0955:7214 and 0955:7210) driven through hid-generic and
-    #    hidraw into the real daemon: input mapping, rumble output report, unplug cleanup.
+    #  * uhid_e2e: simulated SHIELD controllers (src/sim, 0955:7214 and 0955:7210) driven through hid-generic
+    #    and hidraw into the real daemon: every input, rumble, unplug cleanup.
     name: Linux kernel integration (uinput + uhid)
     runs-on: ubuntu-latest
     steps:
