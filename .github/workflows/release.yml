@@ -127,7 +127,7 @@ jobs:
 
   macos:
     needs: version
-    runs-on: macos-15-intel
+    runs-on: macos-15
     env:
       HAS_MACOS_CERT: ${{ secrets.MACOS_CERT_P12_BASE64 != '' }}
     steps:

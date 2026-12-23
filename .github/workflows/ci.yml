@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-15-intel]
+        os: [ubuntu-latest, windows-latest, macos-15]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
@@ -98,7 +98,7 @@ jobs:
     # contents, installs the package on the runner, checks that the agent answers, and
     # uninstalls it again. Unsigned build, so the virtual controller is expected to be off.
     name: macOS disk image + install/uninstall
-    runs-on: macos-15-intel
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
@@ -130,6 +130,7 @@ jobs:
           sudo installer -pkg "$RUNNER_TEMP/sax.pkg" -target /
           CLI="/Library/Application Support/NvidiaShieldControllerRemap/NvidiaShieldControllerRemap.app/Contents/MacOS/nvidiashieldcontrollerremap"
           "$CLI" version
+          lipo "$CLI" -verify_arch arm64 x86_64
           launchctl print "gui/$(id -u)/com.nvidiashieldcontrollerremap.agent" | head -n 12 || true
           for i in $(seq 1 20); do "$CLI" summary > "$RUNNER_TEMP/summary.txt" 2>&1 && break; sleep 1; done
           cat "$RUNNER_TEMP/summary.txt"
