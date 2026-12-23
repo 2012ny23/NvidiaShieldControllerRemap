@@ -2,12 +2,30 @@
 
 All versions so far are **beta**; see [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
-## 1.0.5 – 2026-12-22
+## 1.0.6 – 2026-12-23
+
+There is no published 1.0.5. Found by testing with simulated controllers and awkward web pages.
 
 ### Fixed
-- **Chrome extension:** it filled the **Errors** list on `chrome://extensions` with "Permissions policy
-  violation: hid is not allowed in this document" on websites with embedded frames. Games were not
-  affected.
+- **Chrome extension:** it no longer fills the **Errors** list on `chrome://extensions` on websites whose
+  frames may not use controllers or WebHID. Games were not affected.
+- **Chrome extension:** Chrome's instant Back and Forward work again on all websites.
+- **Chrome extension:** exact mapping survives a quick reconnect, and no button stays pressed when access
+  to the controller is lost. With two SHIELD controllers it is not used, because Chrome does not say
+  which is which, and the players could be swapped.
+- **Chrome extension:** games in more kinds of embedded frames work, and the prompt no longer appears
+  unseen behind a fullscreen game.
+- **Chrome extension:** the tester says why exact mapping failed, and clears when the controller is gone.
+- **Windows:** a controller stayed hidden from every program when it was plugged in while paused, and
+  after switching `hide_physical` off.
+- **Windows:** one idle program could block **Controller status**.
+- **Rumble:** stopping the motors at exit is tried again if it fails.
+- **Linux:** without `sudo`, `summary` says so instead of asking whether the service is running.
+- **Settings:** `status` and `summary` say when the settings file has a mistake.
+- `summary` explains why a connected controller is not used.
+
+### Changed
+- New versions are published by themselves when all checks pass.
 
 ## 1.0.4 – 2026-12-22
 

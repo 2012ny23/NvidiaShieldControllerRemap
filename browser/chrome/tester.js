@@ -39,12 +39,16 @@ const fmt = (v) => (v >= 0 ? ' ' : '') + v.toFixed(2);
 
 function frame() {
   const list = navigator.getGamepads();
-  const g = Array.from(list).find((x) => x && x.connected);
+  const pads = Array.from(list).filter((x) => x && x.connected);
+  const g = pads.find((x) => x.nvidiaShieldControllerRemap || SHIELD_ID.test(x.id)) || pads[0];
   const raw = Array.from(page.rawGamepads()).find((x) => x && (core.isShieldGamepadId(x.id) || SHIELD_ID.test(x.id)));
   if (!g) {
     $('badge').className = 'badge'; $('badge').textContent = 'Waiting';
     $('status').textContent = 'Connect your SHIELD controller and press any button.';
-    $('ids').textContent = '';
+    $('ids').textContent = $('axes').textContent = '';
+    document.querySelectorAll('.btnc.on').forEach((el) => el.classList.remove('on'));
+    for (const id of ['ls', 'rs']) $(id).style.left = $(id).style.top = '39px';
+    for (const id of ['lt', 'rt']) { $(id).style.width = '0'; $(id + 'v').textContent = '0.00'; }
   } else {
     const mode = g.nvidiaShieldControllerRemap;
     // Chrome on Windows and Linux has its own layout for this controller, so page.js leaves it alone.
@@ -75,6 +79,8 @@ function frame() {
     const pressed = raw.buttons.map((b, i) => (b.pressed ? i : null)).filter((i) => i !== null);
     $('chromeraw').textContent = `buttons pressed: ${pressed.length ? pressed.join(', ') : 'none'} · axes: ` +
       raw.axes.map((v, i) => `${i}:${v.toFixed(2)}`).join('  ');
+  } else {
+    $('chromeraw').textContent = 'No SHIELD controller yet.';
   }
   const hidText = [...lastHid.values()].filter(Boolean).join('\n');
   if (hidText) $('hidraw').textContent = hidText;

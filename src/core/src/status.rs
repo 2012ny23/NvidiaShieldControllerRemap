@@ -179,6 +179,9 @@ impl DaemonStatus {
                 let _ = writeln!(s, "{}", self.backend_message);
             }
         }
+        for n in &self.notes {
+            let _ = writeln!(s, "\nNote: {n}");
+        }
         s
     }
 }

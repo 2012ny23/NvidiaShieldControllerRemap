@@ -83,6 +83,13 @@ def main():
                 if result != want:
                     failed.append(f"{path}: getGamepads() gave {result}, expected {want}")
                 page.close()
+            # A page that polls without catching: Chrome must blame the page, not the extension.
+            page = ctx.new_page()
+            page.goto(url + "/no-gamepad")
+            page.evaluate("""() => { const s = document.createElement('script');
+                s.textContent = 'setInterval(() => navigator.getGamepads(), 50)'; document.body.append(s); }""")
+            page.wait_for_timeout(400)
+            page.close()
             for name in ["tester.html", "popup.html"]:
                 page = ctx.new_page()
                 page.goto(f"chrome-extension://{ext_id}/{name}")

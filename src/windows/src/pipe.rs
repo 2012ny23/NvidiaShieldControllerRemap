@@ -92,10 +92,15 @@ pub fn serve(
             if !connected || stop.load(Ordering::Acquire) {
                 continue;
             }
-            let line = read_line(h.0);
-            let reply = handle_line(&line, &events, &shared, &*load);
-            write_all(h.0, reply.as_bytes());
-            unsafe { DisconnectNamedPipe(h.0) };
+            // On its own thread, so that a client that sends or reads nothing cannot block the others.
+            let (events, shared, load) = (events.clone(), shared.clone(), load.clone());
+            let _ = std::thread::Builder::new().name("control-client".into()).spawn(move || {
+                let h = h;
+                let line = read_line(h.0);
+                let reply = handle_line(&line, &events, &shared, &*load);
+                write_all(h.0, reply.as_bytes());
+                unsafe { DisconnectNamedPipe(h.0) };
+            });
         }
     })
 }
@@ -108,17 +113,28 @@ pub fn wake_server() {
 /// Client side.
 pub fn request(command: &str) -> Result<String, String> {
     let name = wide(crate::PIPE_NAME);
-    let h = OwnedHandle(unsafe {
-        CreateFileW(
-            name.as_ptr(),
-            GENERIC_READ | GENERIC_WRITE,
-            0,
-            std::ptr::null(),
-            OPEN_EXISTING,
-            0,
-            std::ptr::null_mut(),
-        )
-    });
+    let open = || {
+        OwnedHandle(unsafe {
+            CreateFileW(
+                name.as_ptr(),
+                GENERIC_READ | GENERIC_WRITE,
+                0,
+                std::ptr::null(),
+                OPEN_EXISTING,
+                0,
+                std::ptr::null_mut(),
+            )
+        })
+    };
+    let mut h = open();
+    for _ in 0..5 {
+        // Another client was faster.
+        if h.is_valid() || last_error() != ERROR_PIPE_BUSY {
+            break;
+        }
+        unsafe { WaitNamedPipeW(name.as_ptr(), 1000) };
+        h = open();
+    }
     if !h.is_valid() {
         return Err(format!(
             "cannot reach the NvidiaShieldControllerRemap service: {}",

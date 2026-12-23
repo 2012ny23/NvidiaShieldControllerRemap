@@ -32,7 +32,8 @@ fn is_writable_dir(p: &Path) -> bool {
 
 pub fn control_socket_path() -> PathBuf {
     let sys = PathBuf::from(CONTROL_SOCKET);
-    if sys.exists() {
+    // Without sudo, the folder cannot be read: that is not the same as a service that is not running.
+    if !matches!(sys.try_exists(), Ok(false)) {
         sys
     } else {
         runtime_dir().join("control.sock")
@@ -82,9 +83,6 @@ pub fn run() -> i32 {
     let log_file = Path::new(LOG_DIR).is_dir().then(|| Path::new(LOG_DIR).join("nvidiashieldcontrollerremap.log"));
     let log_file = log_file.filter(|p| is_writable_dir(p.parent().unwrap()));
     nvidiashieldcontrollerremap_core::logging::init(log_file.as_deref(), true, &cfg.general.log_level);
-    if let Some(e) = cfg_err {
-        log::error!("configuration: {e}");
-    }
 
     let rt = runtime_dir();
     let _lock = match acquire_instance_lock(&rt) {
@@ -99,6 +97,9 @@ pub fn run() -> i32 {
     let platform = Arc::new(LinuxPlatform::default());
     let daemon = Daemon::new(platform, cfg);
     let shared = daemon.shared();
+    if let Some(e) = cfg_err {
+        shared.note_config_problem(&e);
+    }
     let (tx, rx) = channel::<Event>();
     let stop = Arc::new(AtomicBool::new(false));
     let backend_failed = Arc::new(AtomicBool::new(false));

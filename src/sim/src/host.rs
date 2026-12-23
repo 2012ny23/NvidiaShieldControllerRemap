@@ -220,6 +220,13 @@ impl Platform for SimPlatform {
         self.world.ports().get_mut(&info.key).ok_or("unplugged")?.pad = Some(Vec::new());
         Ok(SimPad { world: self.world.clone(), key: info.key.clone() })
     }
+
+    /// As on Windows, where hiding outlasts the connection.
+    fn on_daemon_stop(&self, kind: StopKind) {
+        if matches!(kind, StopKind::ServiceStop | StopKind::Pause) {
+            self.world.ports().values_mut().for_each(|p| p.hidden = false);
+        }
+    }
 }
 
 /// The real driver engine, with simulated controllers on one side and simulated virtual Xbox

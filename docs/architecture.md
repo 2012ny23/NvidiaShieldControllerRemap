@@ -62,7 +62,7 @@ identical everywhere and are covered by `tests/integration`.
   the process (uinput fd, ViGEm bus handle, IOHIDUserDevice), so they disappear even after a
   crash.
 * **Access is restored on every failure** (`ExitReason::restores_access`). Hiding is kept only
-  when the device simply disconnected, during a configuration reload, and at OS shutdown on
+  when the device simply disconnected, and at OS shutdown on
   Windows, where it keeps the controller hidden from the first moment after the next boot.
 * **Crash containment.** Worker panics are caught. The device is cleaned up and retried with
   back-off (1 s, 2 s, 5 s, 10 s, 30 s).

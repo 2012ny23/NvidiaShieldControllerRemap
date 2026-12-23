@@ -47,6 +47,16 @@ Service management (used by the installers)
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let cmd = args.first().map(String::as_str).unwrap_or("help");
+    if !matches!(cmd, "run" | "service") {
+        // The reader of a pipe, such as `| head`, may leave early. That is not a crash.
+        let default = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |info| {
+            if info.payload().downcast_ref::<String>().is_some_and(|m| m.starts_with("failed printing to stdout")) {
+                std::process::exit(0);
+            }
+            default(info);
+        }));
+    }
     let rest = &args.get(1..).unwrap_or(&[]);
     let code = match cmd {
         "help" | "-h" | "--help" => {
@@ -75,7 +85,7 @@ fn main() {
         },
         "status" | "summary" | "pause" | "resume" | "reload" => control(cmd),
         "diagnose" => {
-            let secs = rest.first().and_then(|s| s.parse().ok()).unwrap_or(20);
+            let secs = rest.first().and_then(|s| s.parse().ok()).unwrap_or(20).min(86_400);
             os::diagnose(secs)
         }
         other => os::command(other, rest),
@@ -237,7 +247,13 @@ fn diagnose_with<P: Platform>(platform: &P, secs: u64) -> i32 {
         Ok(d) => d,
         Err(e) => {
             println!("cannot open {}: {e}", info.name);
-            println!("If the service is running with exclusive access, run `nvidiashieldcontrollerremap pause` first.");
+            if cfg!(target_os = "linux") && e.to_string().contains("Permission denied") {
+                println!("Run the command again with sudo in front.");
+            } else {
+                println!(
+                    "If the service is running with exclusive access, run `nvidiashieldcontrollerremap pause` first."
+                );
+            }
             return 1;
         }
     };

@@ -170,12 +170,14 @@ pub trait Platform: Send + Sync + 'static {
     fn preflight(&self, _cfg: &Config) -> Result<String, String> {
         Ok(String::new())
     }
-    /// Called after all workers stopped.
+    /// Called after all workers stopped, also for a pause.
     fn on_daemon_stop(&self, _kind: StopKind) {}
     fn read_timeout(&self) -> Duration {
         Duration::from_millis(50)
     }
 }
+
+const CONFIG_NOTE: &str = "the settings file has a mistake, so the default settings are used: ";
 
 /// State shared between the daemon, its workers and the control channel.
 pub struct Shared {
@@ -208,6 +210,12 @@ impl Shared {
     pub fn set_config(&self, cfg: Config) {
         *self.config.write().unwrap_or_else(|e| e.into_inner()) = Arc::new(cfg);
         self.config_generation.fetch_add(1, Ordering::AcqRel);
+    }
+
+    /// Shows in the status that the settings file could not be used at start.
+    pub fn note_config_problem(&self, problem: &str) {
+        log::error!("configuration: {problem}; using defaults");
+        self.with_status(|s| s.note(format!("{CONFIG_NOTE}{problem}")));
     }
 
     pub fn status_snapshot(&self) -> DaemonStatus {
@@ -274,7 +282,8 @@ impl<D: PhysicalDevice, V: VirtualPad> Cleanup<D, V> {
         let reason = self.reason.clone().unwrap_or_else(|| ExitReason::Panicked("worker unwound".into()));
         if let (Some(dev), Some(stop)) = (self.dev.as_mut(), self.session_stop.take()) {
             if dev.can_write_output() {
-                let _ = dev.write_output(&stop);
+                // Nobody sends it again later, and the 2015 controller never stops by itself.
+                let _ = (0..MAX_WRITE_FAILURES).any(|_| dev.write_output(&stop).is_ok());
             }
         }
         if let Some(mut pad) = self.pad.take() {
@@ -813,6 +822,7 @@ impl<P: Platform> Daemon<P> {
         self.preflight();
         if self.paused {
             log::info!("starting paused");
+            self.platform.on_daemon_stop(StopKind::Pause);
         }
         self.rescan();
         loop {
@@ -845,6 +855,8 @@ impl<P: Platform> Daemon<P> {
                         log::info!("paused: physical controllers returned to applications");
                         self.paused = true;
                         self.stop_all(StopKind::Pause);
+                        // Also controllers that are unplugged now but were left hidden.
+                        self.platform.on_daemon_stop(StopKind::Pause);
                         self.shared.with_status(|s| s.paused = true);
                         self.list_untouched();
                     }
@@ -864,9 +876,12 @@ impl<P: Platform> Daemon<P> {
                         || old.general.extra_product_ids != cfg.general.extra_product_ids;
                     crate::logging::set_level(&cfg.general.log_level);
                     self.shared.set_config(*cfg);
+                    self.shared.with_status(|s| s.notes.retain(|n| !n.starts_with(CONFIG_NOTE)));
                     log::info!("configuration reloaded");
                     if restart {
                         self.stop_all(StopKind::Reload);
+                        // Hidden again below, if that is still wanted.
+                        self.platform.on_daemon_stop(StopKind::Pause);
                         self.blocked.clear();
                     }
                     self.rescan();

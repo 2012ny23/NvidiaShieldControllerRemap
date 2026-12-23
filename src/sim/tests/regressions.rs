@@ -164,3 +164,62 @@ fn nothing_is_written_when_rumble_is_off() {
         assert_eq!(s.rumble.stop_request(), None, "{model}: not at the end either");
     }
 }
+
+#[test]
+fn plugged_in_while_paused_is_not_hidden() {
+    for m in MODELS {
+        let h = Host::start(Config::default());
+        let mut p = h.connect(m).unwrap();
+        p.unplug().unwrap();
+        until(&mut p, "gone", |_| h.status().controllers.is_empty());
+        h.send(Event::Pause);
+        until(&mut p, "paused", |_| h.status().paused);
+        p.plug().unwrap();
+        until(&mut p, "listed", |_| phases(&h).starts_with("paused"));
+        assert!(!h.is_hidden(&p), "{m}: status says '{}' but hidden from every program", phases(&h));
+    }
+}
+
+#[test]
+fn reload_hide_off_shows_controller() {
+    let h = Host::start(Config::default());
+    let mut p = h.connect(Model::Shield2017).unwrap();
+    assert!(h.is_hidden(&p));
+    let mut c = Config::default();
+    c.general.hide_physical = false;
+    h.send(Event::Reload(Box::new(c)));
+    until(&mut p, "status hidden no", |_| {
+        h.status().controllers.first().is_some_and(|c| c.phase == "active" && !c.hidden)
+    });
+    assert!(!h.is_hidden(&p), "status says hidden: no, but it is hidden");
+}
+
+#[test]
+fn released_controller_is_explained_in_summary() {
+    let h = Host::start(Config::default());
+    let mut p = h.connect(Model::Shield2017).unwrap();
+    for _ in 0..60 {
+        p.apply(Action::Raw(vec![1; 16])).unwrap();
+    }
+    until(&mut p, "released", |_| !h.status().notes.is_empty());
+    let s = h.status().to_summary();
+    assert!(s.contains("released"));
+}
+
+#[test]
+fn a_failed_write_at_exit_still_stops_the_motors() {
+    for model in MODELS {
+        let host = Host::start(with_rumble());
+        let mut pad = host.connect(model).unwrap();
+        host.rumble(&pad, 0xFFFF, 0xFFFF);
+        until(&mut pad, "rumble", |p| !off(p));
+        host.fail_writes(&pad, 1);
+        drop(host);
+        pad.wait(Duration::from_millis(5)).unwrap();
+        assert!(off(&pad), "{model}");
+    }
+}
+
+fn phases(host: &Host) -> String {
+    host.status().controllers.iter().map(|c| c.phase.clone()).collect::<Vec<_>>().join(",")
+}

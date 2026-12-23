@@ -25,8 +25,8 @@ controller isn't hidden from anything else.
    `manifest.json` in it.
 4. Optional: pin NvidiaShieldControllerRemap from the puzzle-piece menu.
 
-Keep the folder: Chrome loads the extension from it. To update, replace the folder's
-contents and click the reload arrow on the extension's card. To remove it, click **Remove** on the
+Keep the folder: Chrome loads the extension from it. To update, replace the folder's contents; don't load a second copy. Then click the reload arrow on the
+extension's card, click **Errors** and **Clear all** if that button is there, and reload open game tabs. To remove it, click **Remove** on the
 same page, then delete the folder.
 
 ## Use
@@ -58,6 +58,8 @@ Start on an extra button; this extension keeps the v4 meanings.
 
 * Web pages only. Native Mac apps and games are not affected (see the main README).
 * No rumble: web pages get no vibration support for this controller.
+* Exact mapping is not used with two SHIELD controllers, because Chrome does not say which is which.
+* If a game is always fullscreen, press a button before it goes fullscreen, or you won't see the prompt.
 * Exact mapping works only in the top-level page of a site, not inside embedded frames from
   other sites. In those, the Chrome-layout mode is used.
 * "Not now" is remembered in that site's local storage under `nvidiaShieldControllerRemap.exactPrompt`.

@@ -78,7 +78,7 @@ pub fn handle_line(
         Command::Reload => {
             let (cfg, err) = load_config();
             match err {
-                Some(e) => format!("error\n{e}\n"),
+                Some(e) => format!("error\n{e}\nThe settings were not changed.\n"),
                 None => send(Event::Reload(Box::new(cfg))),
             }
         }

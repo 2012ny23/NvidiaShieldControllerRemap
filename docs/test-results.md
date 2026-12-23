@@ -104,7 +104,7 @@ These run on every change (`.github/workflows/ci.yml`). No controller is attache
 | `.rpm` | Fedora container | install, program runs, service user created, remove |
 | Arch package | Arch container | build, install, program runs, remove |
 | Windows Setup | Windows Server runner | Setup with ViGEmBus and HidHide, service running, virtual controller backend reported "ok", uninstall |
-| macOS disk image | Apple Silicon Mac runner (Intel before 1.0.5) | build, signatures, install, agent answering, uninstall |
+| macOS disk image | Apple Silicon Mac runner (Intel before 1.0.6) | build, signatures, install, agent answering, uninstall |
 
 ## Not tested here
 

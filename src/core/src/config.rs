@@ -175,10 +175,10 @@ impl Config {
         match std::fs::read_to_string(path) {
             Ok(text) => match Config::from_toml(&text) {
                 Ok(c) => (c, None),
-                Err(e) => (Config::default(), Some(format!("{}: {e}; using defaults", path.display()))),
+                Err(e) => (Config::default(), Some(format!("{}: {e}", path.display()))),
             },
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => (Config::default(), None),
-            Err(e) => (Config::default(), Some(format!("{}: {e}; using defaults", path.display()))),
+            Err(e) => (Config::default(), Some(format!("{}: {e}", path.display()))),
         }
     }
 

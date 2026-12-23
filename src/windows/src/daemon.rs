@@ -51,10 +51,13 @@ pub fn make_platform(cfg: &Config) -> WindowsPlatform {
 }
 
 /// Runs the daemon until a Stop event. Returns the stop kind.
-pub fn run(tx: Sender<Event>, rx: Receiver<Event>, cfg: Config) -> StopKind {
+pub fn run(tx: Sender<Event>, rx: Receiver<Event>, cfg: Config, cfg_err: Option<String>) -> StopKind {
     let platform = Arc::new(make_platform(&cfg));
     let daemon = Daemon::new(platform, cfg);
     let shared = daemon.shared();
+    if let Some(e) = cfg_err {
+        shared.note_config_problem(&e);
+    }
     let stop = Arc::new(AtomicBool::new(false));
 
     let _registration = match crate::notify::register(tx.clone()) {

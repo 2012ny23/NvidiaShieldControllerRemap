@@ -18,7 +18,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '1.0.5';
+  const VERSION = '1.0.6';
   const VENDOR_ID = 0x0955;
   const PRODUCT_ID = 0x7214;
   const REPORT_ID_STATE = 0x01;

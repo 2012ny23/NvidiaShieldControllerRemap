@@ -23,9 +23,6 @@ pub fn run_dispatcher() -> Result<(), String> {
 fn service_main(_args: Vec<OsString>) {
     let (cfg, cfg_err) = Config::load_or_default(&paths::config_path());
     daemon::init_logging(&cfg, false);
-    if let Some(e) = cfg_err {
-        log::error!("configuration: {e}");
-    }
     let (tx, rx) = channel::<Event>();
     let handler_tx = Mutex::new(tx.clone());
     let event_handler = move |control| -> ServiceControlHandlerResult {
@@ -87,7 +84,7 @@ fn service_main(_args: Vec<OsString>) {
         }
     };
     set(ServiceState::Running, 0);
-    let kind = daemon::run(tx, rx, cfg);
+    let kind = daemon::run(tx, rx, cfg, cfg_err);
     log::info!("service stopped ({kind:?})");
     drop(guard);
     set(ServiceState::Stopped, 0);
@@ -108,9 +105,6 @@ unsafe extern "system" fn ctrl_handler(_ctrl: u32) -> windows_sys::core::BOOL {
 pub fn run_console() -> i32 {
     let (cfg, cfg_err) = Config::load_or_default(&paths::config_path());
     daemon::init_logging(&cfg, true);
-    if let Some(e) = cfg_err {
-        log::error!("configuration: {e}");
-    }
     let _guard = match daemon::acquire_instance() {
         Ok(g) => g,
         Err(e) => {
@@ -125,7 +119,7 @@ pub fn run_console() -> i32 {
     unsafe {
         windows_sys::Win32::System::Console::SetConsoleCtrlHandler(Some(ctrl_handler), 1);
     }
-    daemon::run(tx, rx, cfg);
+    daemon::run(tx, rx, cfg, cfg_err);
     0
 }
 

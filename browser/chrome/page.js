@@ -17,6 +17,16 @@
   const NavigatorProto = globalThis.Navigator && Navigator.prototype;
   const originalGetGamepads = NavigatorProto && NavigatorProto.getGamepads;
   if (typeof originalGetGamepads !== 'function') return;
+  /**
+   * Whether this frame may use the feature. Embedded frames from other sites usually may not, and
+   * then Chrome logs an error for every touch of it, listed under Errors on chrome://extensions.
+   */
+  function allowed(feature) {
+    const policy = document.featurePolicy;
+    return policy ? policy.allowsFeature(feature) : window.top === window;
+  }
+  // getGamepads() only throws here. Unpatched, Chrome blames the page for that, not this extension.
+  if (document.featurePolicy && !allowed('gamepad')) return;
   Object.defineProperty(globalThis, '__nvidiaShieldControllerRemapPage', {
     value: Object.freeze({
       version: core.VERSION,
@@ -53,26 +63,23 @@
     });
   }
 
-  /** Index of this SHIELD among the SHIELDs in the list (pairs it with the n-th HID device). */
-  function shieldOrdinal(list, gamepad) {
-    let n = 0;
-    for (const g of list) {
-      if (g === gamepad) return n;
-      if (g && core.isShieldGamepadId(g.id) && g.mapping !== 'standard') n++;
-    }
-    return n;
-  }
+  const isRemappable = (g) => !!g && core.isShieldGamepadId(g.id) && g.mapping !== 'standard';
 
   function remap(gamepad, list) {
-    if (!gamepad || !core.isShieldGamepadId(gamepad.id) || gamepad.mapping === 'standard') return gamepad;
-    const hid = hidStates.filter((s) => s.data)[shieldOrdinal(list || [gamepad], gamepad)];
-    if (hid && gamepad.connected) return makeGamepad(gamepad, hid.data, hid.timestamp, 'exact');
-    noteShieldInUse(gamepad);
+    if (!isRemappable(gamepad)) return gamepad;
+    startHid();
+    // Chrome does not say which HID device is which gamepad, so exact mode needs one of each.
+    const only = !Array.from(list).some((g) => isRemappable(g) && g.index !== gamepad.index);
+    const live = hidStates.filter((s) => s.data && s.device.opened);
+    if (only && live.length === 1 && gamepad.connected) {
+      return makeGamepad(gamepad, live[0].data, live[0].timestamp, 'exact');
+    }
+    if (only) noteShieldInUse(gamepad);
     return makeGamepad(gamepad, core.standardFromChrome(gamepad), gamepad.timestamp, 'chrome-layout');
   }
 
   function getGamepads() {
-    const list = originalGetGamepads.call(this);
+    const list = originalGetGamepads.call(this === undefined ? navigator : this);
     if (!list) return list;
     const out = Array.from(list);
     let changed = false;
@@ -93,22 +100,23 @@
     const g = event && event.gamepad;
     if (!g || !core.isShieldGamepadId(g.id) || g.mapping === 'standard') return;
     try {
-      Object.defineProperty(event, 'gamepad', { value: remap(g, null), configurable: true });
+      Object.defineProperty(event, 'gamepad', { value: remap(g, originalGetGamepads.call(navigator)), configurable: true });
     } catch (_) { /* leave the event as it is */ }
+  }
+  // document.open() removes the listeners below, so patch the event's own getter too.
+  const eventProto = typeof GamepadEvent === 'function' && GamepadEvent.prototype;
+  const native = eventProto && Object.getOwnPropertyDescriptor(eventProto, 'gamepad');
+  if (native && native.get && native.configurable) {
+    Object.defineProperty(eventProto, 'gamepad', {
+      ...native,
+      get() { const g = native.get.call(this); return isRemappable(g) ? remap(g, originalGetGamepads.call(navigator)) : g; },
+    });
   }
   addEventListener('gamepadconnected', patchEvent, true);
   addEventListener('gamepaddisconnected', patchEvent, true);
 
   // ---- Exact mode (WebHID) -----------------------------------------------------------------
 
-  /**
-   * Whether this frame may use the feature. Embedded frames from other sites usually may not, and
-   * then Chrome logs an error for every touch of it, listed under Errors on chrome://extensions.
-   */
-  function allowed(feature) {
-    const policy = document.featurePolicy;
-    return policy ? policy.allowsFeature(feature) : window.top === window;
-  }
   const hid = allowed('hid') ? globalThis.navigator && navigator.hid : undefined;
   const isShieldDevice = (d) => d && d.vendorId === core.VENDOR_ID && d.productId === core.PRODUCT_ID;
 
@@ -125,16 +133,26 @@
     }
   }
 
+  /** Resolves to the error if the device could not be opened. */
   async function attach(device) {
-    if (!isShieldDevice(device) || hidStates.some((s) => s.device === device)) return;
-    const state = { device, data: null, timestamp: 0 };
+    if (!isShieldDevice(device)) return undefined;
+    const known = hidStates.find((s) => s.device === device);
+    if (known && (known.opening || device.opened)) return undefined;
+    if (known) detach(device); // access was taken away and given back
+    const state = { device, data: null, timestamp: 0, opening: true };
     hidStates.push(state);
     device.addEventListener('inputreport', (e) => onInputReport(state, e));
     try {
       if (!device.opened) await device.open();
+      promptShown = true; // this site has access: never ask again on this page
+      return undefined;
     } catch (err) {
-      hidStates.splice(hidStates.indexOf(state), 1);
+      const i = hidStates.indexOf(state); // -1 if it was disconnected meanwhile
+      if (i >= 0) hidStates.splice(i, 1);
       console.info('[NvidiaShieldControllerRemap] exact mapping unavailable:', err && err.message);
+      return err;
+    } finally {
+      state.opening = false;
     }
   }
 
@@ -143,15 +161,28 @@
     if (i >= 0) hidStates.splice(i, 1);
   }
 
-  if (hid && typeof hid.getDevices === 'function') {
+  // Only once a SHIELD controller is seen: touching WebHID turns off Chrome's instant Back/Forward
+  // (back/forward cache) for the page, and this script runs on every page.
+  let hidStarted = false;
+  let hidReady = false;
+  function startHid() {
+    if (hidStarted || !hid || typeof hid.getDevices !== 'function') return;
+    hidStarted = true;
     hid.addEventListener('connect', (e) => attach(e.device));
     hid.addEventListener('disconnect', (e) => detach(e.device));
-    hid.getDevices().then((ds) => ds.forEach(attach), () => {});
+    hid.getDevices().then((ds) => ds.forEach(attach), () => {}).then(() => {
+      hidReady = true;
+      getGamepads.call(navigator); // offers the prompt if a button is already down
+    });
   }
 
   async function requestExactMapping() {
+    startHid();
     const devices = await hid.requestDevice({ filters: [{ vendorId: core.VENDOR_ID, productId: core.PRODUCT_ID }] });
-    for (const d of devices) await attach(d);
+    for (const d of devices) {
+      const err = await attach(d);
+      if (err) throw err;
+    }
     return devices.length;
   }
   Object.defineProperty(globalThis, '__nvidiaShieldControllerRemapRequestExact', { // used by the tester page
@@ -170,9 +201,10 @@
   }
 
   function noteShieldInUse(gamepad) {
-    if (promptShown || !hid || typeof hid.requestDevice !== 'function' || window.top !== window) return;
+    if (promptShown || !hidReady || !hid || typeof hid.requestDevice !== 'function' || window.top !== window) return;
     if (location.protocol === 'chrome-extension:') return; // the tester page has its own button
     if (hidStates.length || !gamepad.buttons || !gamepad.buttons.some((b) => b && b.pressed)) return;
+    if (document.fullscreenElement) return; // could not be seen or clicked; asks after leaving fullscreen
     if (promptDismissed()) return;
     promptShown = true;
     if (document.body) showPrompt(); else addEventListener('DOMContentLoaded', showPrompt, { once: true });
@@ -191,6 +223,10 @@
   // Built with DOM calls and a constructed style sheet, so sites with Trusted Types or a strict
   // style-src policy cannot block it.
   function showPrompt() {
+    try { buildPrompt(); } catch (_) { /* never break the game's getGamepads() call */ }
+  }
+
+  function buildPrompt() {
     const el = (tag, props, ...kids) => {
       const n = document.createElement(tag);
       Object.assign(n, props);

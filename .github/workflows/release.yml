@@ -21,7 +21,11 @@ permissions:
   actions: write  # to start the test of the published files
 
 concurrency:
-  group: release
+  # A run that has nothing to do gets its own group: in this one it would cancel a waiting release.
+  group: >-
+    ${{ (github.event_name != 'workflow_run' ||
+    (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
+    github.event.workflow_run.head_repository.full_name == github.repository)) && 'release' || github.run_id }}
 
 env:
   CARGO_TERM_COLOR: always
@@ -52,11 +56,15 @@ jobs:
             echo "::error::tag $GITHUB_REF_NAME does not match version $V in Cargo.toml"; exit 1
           fi
           RELEASE=true
-          if [ "$GITHUB_REF_TYPE" != tag ] && git ls-remote --exit-code --tags origin "refs/tags/v$V" > /dev/null; then
+          # Fails, instead of releasing again, when GitHub does not answer.
+          TAGS=$(git ls-remote --tags --refs origin "refs/tags/v*")
+          NEWEST=$(sed 's#.*refs/tags/##' <<< "$TAGS" | sort -V | tail -n 1)
+          if [ "$GITHUB_REF_TYPE" != tag ] && [ -n "$NEWEST" ] &&
+             [ "$(printf '%s\n' "$NEWEST" "v$V" | sort -V | tail -n 1)" = "$NEWEST" ]; then
             if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
-              echo "::error::v$V is already released; raise the version in Cargo.toml first"; exit 1
+              echo "::error::$NEWEST is already released; raise the version in Cargo.toml first"; exit 1
             fi
-            echo "v$V is already released, nothing to do."
+            echo "$NEWEST is already released, so there is nothing to do for v$V."
             RELEASE=false
           fi
           echo "release=$RELEASE" >> "$GITHUB_OUTPUT"
@@ -164,6 +172,7 @@ jobs:
   macos:
     needs: version
     if: needs.version.outputs.release == 'true'
+    continue-on-error: true  # GitHub sometimes has no Mac free; the rest is published without the Mac app
     runs-on: macos-15
     env:
       HAS_MACOS_CERT: ${{ secrets.MACOS_CERT_P12_BASE64 != '' }}
@@ -235,6 +244,9 @@ jobs:
 
   publish:
     needs: [version, linux, arch, windows, macos, chrome-extension]
+    if: >-
+      !cancelled() && needs.version.outputs.release == 'true' && needs.linux.result == 'success' &&
+      needs.arch.result == 'success' && needs.windows.result == 'success' && needs.chrome-extension.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -246,6 +258,7 @@ jobs:
           merge-multiple: true
       - name: Every file that the front page links to exists
         run: |
+          ls artifacts/*.dmg || echo "::warning::GitHub had no Mac, so this release has no Mac app"
           scripts/readme-links.sh "${{ needs.version.outputs.v }}"
           grep -oE 'https://github.com/[^)]*/releases/download/[^)]*' README.md | sort -u > /tmp/links
           test "$(wc -l < /tmp/links)" -ge 8
@@ -275,7 +288,7 @@ jobs:
           target_commitish: ${{ env.COMMIT }}
           files: artifacts/*
       - name: Point the front page at the new files
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' || github.ref_type == 'tag'
         run: |
           git config user.name 2012ny23
           git config user.email 372032934+2012ny23@users.noreply.github.com
@@ -286,7 +299,9 @@ jobs:
           git commit -m "Front page: download links for ${{ needs.version.outputs.v }}" README.md
           git push origin main
       - name: Test the published files
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' || github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run downloads.yml --ref main
+        run: |
+          gh workflow run downloads.yml --ref main
+          gh workflow run downloads-mac.yml --ref main

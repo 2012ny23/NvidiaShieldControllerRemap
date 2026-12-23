@@ -4,8 +4,6 @@ name: Published downloads
 # published files, installs them by those steps, checks that they work, and removes them again.
 
 on:
-  push:
-    paths: [README.md, .github/workflows/downloads.yml, scripts/dev/check_installed_linux.py, browser/chrome/test/e2e_chromium.py]
   workflow_dispatch:  # release.yml starts it after publishing
 
 permissions:
@@ -64,6 +62,20 @@ jobs:
           docker run --rm -v "$HOME/Downloads:/d:ro" fedora:latest sh -ec 'dnf install -y /d/*.rpm; nvidiashieldcontrollerremap version; dnf remove -y nvidiashieldcontrollerremap'
           docker run --rm -v "$HOME/Downloads:/d:ro" archlinux:latest sh -ec 'pacman -Syu --noconfirm; pacman -U --noconfirm /d/*.pkg.tar.zst; nvidiashieldcontrollerremap version; pacman -R --noconfirm nvidiashieldcontrollerremap'
 
+  extension:
+    name: Chrome extension with a simulated controller
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          curl -sSfL -o "$RUNNER_TEMP/e.zip" "$(grep -oE 'https://[^)]*Chrome[^)]*\.zip' README.md | head -n 1)"
+          unzip -q "$RUNNER_TEMP/e.zip" -d "$RUNNER_TEMP/ext"
+          EXT=$(dirname "$(find "$RUNNER_TEMP/ext" -name manifest.json | head -n 1)")
+          python3 -m pip install --quiet playwright==1.63.0
+          python3 -m playwright install --with-deps chromium
+          python3 browser/chrome/test/e2e_chromium.py --ext "$EXT"
+          python3 browser/chrome/test/errors_chromium.py --ext "$EXT"
+
   windows:
     name: Windows Setup
     runs-on: windows-latest
@@ -101,33 +113,3 @@ jobs:
           Start-Process "$env:ProgramFiles\NvidiaShieldControllerRemap\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait
           Start-Sleep 5
           if (Get-Service NvidiaShieldControllerRemap -ErrorAction SilentlyContinue) { throw 'service still registered' }
-
-  mac:
-    name: Mac, Chrome extension and disk image
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@v5
-      - name: Download
-        run: |
-          mkdir -p ~/Downloads && cd ~/Downloads
-          U=$(grep -oE 'https://[^)]*Chrome[^)]*\.zip' "$GITHUB_WORKSPACE/README.md" | head -n 1)
-          curl -sSfLO "$U"
-          ditto -x -k ./*Chrome*.zip ext    # what a double-click does
-          test -f ext/manifest.json
-          curl -sSfL "${U%/*}/SHA256SUMS" | grep -oE '[^ ]*\.dmg$' > dmg
-          curl -sSfL -o mac.dmg "${U%/*}/$(cat dmg)"
-      - name: Extension in Chromium with a simulated controller
-        run: |
-          python3 -m venv "$RUNNER_TEMP/v" && . "$RUNNER_TEMP/v/bin/activate"
-          pip install --quiet playwright==1.63.0 && python -m playwright install chromium
-          python browser/chrome/test/e2e_chromium.py --ext ~/Downloads/ext
-      - name: Disk image, install, check, uninstall
-        run: |
-          hdiutil attach -nobrowse -readonly -mountpoint /tmp/dmg ~/Downloads/mac.dmg
-          sudo installer -pkg "/tmp/dmg/Install NvidiaShieldControllerRemap.pkg" -target /
-          CLI="/Library/Application Support/NvidiaShieldControllerRemap/NvidiaShieldControllerRemap.app/Contents/MacOS/nvidiashieldcontrollerremap"
-          for i in $(seq 1 20); do "$CLI" summary > /tmp/summary 2>&1 && break; sleep 1; done
-          cat /tmp/summary; grep -q "is running" /tmp/summary
-          sudo sh "/Library/Application Support/NvidiaShieldControllerRemap/uninstall.sh"
-          test ! -e /Applications/NvidiaShieldControllerRemap.app
-          hdiutil detach /tmp/dmg

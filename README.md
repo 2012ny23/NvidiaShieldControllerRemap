@@ -77,6 +77,8 @@ support controllers, not in games installed on your Mac.
 6. On each new site, click **Use exact mapping** when it appears (it closes after 20 seconds) and choose
    *NVIDIA Controller v01.04*. Without it, the left and right triggers may be swapped.
 
+**To update:** remove the old extension on `chrome://extensions`, then repeat these steps with the new file.
+
 It should also work in Edge, Brave and Arc, but has not been tried there. Safari is not supported.
 
 **2015 controller:** you don't need a download for web games. Chrome has a built-in layout for

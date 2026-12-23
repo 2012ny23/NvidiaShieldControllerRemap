@@ -45,9 +45,6 @@ pub fn run() -> i32 {
     let cfg_path = config_path();
     let (cfg, cfg_err) = Config::load_or_default(&cfg_path);
     nvidiashieldcontrollerremap_core::logging::init(Some(&log_path()), true, &cfg.general.log_level);
-    if let Some(e) = cfg_err {
-        log::error!("configuration: {e}");
-    }
     let dir = user_dir();
     let _ = std::fs::create_dir_all(&dir);
     let lock = match std::fs::OpenOptions::new().create(true).truncate(false).write(true).open(dir.join("agent.lock")) {
@@ -74,6 +71,9 @@ pub fn run() -> i32 {
 
     let daemon = Daemon::new(Arc::new(MacPlatform), cfg);
     let shared = daemon.shared();
+    if let Some(e) = cfg_err {
+        shared.note_config_problem(&e);
+    }
     let (tx, rx) = channel::<Event>();
     let stop = Arc::new(AtomicBool::new(false));
     let _ = notify::spawn(tx.clone(), stop.clone());
