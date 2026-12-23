@@ -173,7 +173,7 @@ jobs:
     needs: version
     if: needs.version.outputs.release == 'true'
     continue-on-error: true  # GitHub sometimes has no Mac free; the rest is published without the Mac app
-    runs-on: macos-15
+    runs-on: macos-26-intel
     env:
       HAS_MACOS_CERT: ${{ secrets.MACOS_CERT_P12_BASE64 != '' }}
     steps:

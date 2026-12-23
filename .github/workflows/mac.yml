@@ -17,8 +17,8 @@ env:
 
 jobs:
   test:
-    name: test (macos-15)
-    runs-on: macos-15
+    name: test (macos-26-intel)
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
@@ -32,7 +32,7 @@ jobs:
     # contents, installs the package on the runner, checks that the agent answers, and
     # uninstalls it again. Unsigned build, so the virtual controller is expected to be off.
     name: macOS disk image + install/uninstall
-    runs-on: macos-15
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable

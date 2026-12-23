@@ -36,8 +36,8 @@ they should be right. Nobody has seen it in Chrome on a Mac. Check it in the ext
 Exact mode (WebHID) reads the controller directly, but has not been tried on a real Mac either.
 
 ### 7. The macOS disk image is only tested automatically
-An automatic test builds it, installs it, checks the agent and uninstalls it, since 1.0.6 on an Apple
-Silicon Mac and before that on an Intel one. No person has opened the status and uninstall apps.
+An automatic test builds it, installs it, checks the agent and uninstalls it on an Intel Mac, not on an
+Apple Silicon one. No person has opened the status and uninstall apps.
 
 ### 8. Not tried on a Steam Deck or ARM Linux
 The SteamOS archive is tested on Ubuntu, and the `.rpm` is only installed and removed on Fedora and
