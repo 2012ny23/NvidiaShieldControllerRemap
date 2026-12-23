@@ -14,6 +14,7 @@
 src/core     platform-independent; fully unit-tested on every OS
   report.rs       raw report parsing (never panics; rejects truncated/oversized input)
   mapping.rs      the verified mapping (single source of truth)
+  remap.rs        optional other buttons, turbo and second layout
   stick.rs        stick normalisation, deadzones, optional auto-centre
   trigger.rs      trigger profiles/curves, monotonic, unsigned decoding
   dpad.rs         hat → D-pad bits

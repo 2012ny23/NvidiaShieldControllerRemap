@@ -16,7 +16,7 @@ controller, which most games understand.**
 **Jump to:** [Download](#download-and-install) · [Windows](#windows-10--11) · [Mac](#mac) ·
 [Steam Deck](#steam-deck) · [Linux](#linux) ·
 [Chromebook](#chromebook-or-web-games-on-windows-and-linux) · [Does it work?](#how-do-i-know-it-works) ·
-[Fix a problem](#it-doesnt-work) · [Remove it](#how-do-i-remove-it)
+[Change buttons](#can-i-change-the-buttons) · [Fix a problem](#it-doesnt-work) · [Remove it](#how-do-i-remove-it)
 
 ## Which controller do I have?
 
@@ -186,6 +186,18 @@ Try these in order:
 Still stuck? See [troubleshooting](docs/troubleshooting.md), or
 [report the problem](https://github.com/2012ny23/NvidiaShieldControllerRemap/issues/new/choose).
 
+## Can I change the buttons?
+
+Yes. Any button can act as another one, repeat by itself while you hold it (**turbo**), or get a second
+function while you hold a button that you choose. You can also swap the sticks or make them less sensitive.
+
+* **Browser extension:** click the puzzle piece in Chrome, then **NvidiaShieldControllerRemap** →
+  **Change buttons**. Changes work at once.
+* **Windows and Linux:** edit the settings file, as described in
+  [Change buttons](docs/installation.md#change-buttons).
+
+Online games may forbid turbo. It cannot type keyboard keys or move the mouse.
+
 ## How do I remove it?
 
 * **Windows:** open **Settings → Apps**, find **NvidiaShieldControllerRemap** and click **Uninstall**. The ViGEmBus
@@ -277,6 +289,9 @@ Packaging scripts are in `scripts/`; CI and release workflows are in `.github/wo
 The facts about the 2015 controller come from [SDL](https://github.com/libsdl-org/SDL) and from
 [ShieldControllerWinDriver](https://github.com/Syniurge/ShieldControllerWinDriver) by Syniurge.
 Thank you.
+
+Turbo, the second layout and the choice of settings are ideas found in reWASD, AntiMicroX and JoyToKey.
+None of their code was used.
 
 ## Trademarks
 

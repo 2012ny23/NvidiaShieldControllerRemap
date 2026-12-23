@@ -53,6 +53,7 @@ pub struct Mapper {
     pub triggers: TriggerProfile,
     pub trigger_source: TriggerSource,
     pub nvidia_button_as_guide: bool,
+    pub swap_sticks: bool,
 }
 
 impl Default for Mapper {
@@ -69,6 +70,7 @@ impl Mapper {
             triggers: cfg.trigger_profile().unwrap_or(TriggerProfile::LINEAR),
             trigger_source: cfg.triggers.source,
             nvidia_button_as_guide: cfg.buttons.nvidia_button_as_guide,
+            swap_sticks: cfg.sticks.swap,
         }
     }
 
@@ -108,8 +110,13 @@ impl Mapper {
 
     /// Full mapping.
     pub fn map(&self, raw: &RawState) -> XboxState {
-        let (lx, ly) = stick::process(raw.lx, raw.ly, &self.left);
-        let (rx, ry) = stick::process(raw.rx, raw.ry, &self.right);
+        // Each stick keeps its own deadzone and centre when they are swapped.
+        let mut left = stick::process(raw.lx, raw.ly, &self.left);
+        let mut right = stick::process(raw.rx, raw.ry, &self.right);
+        if self.swap_sticks {
+            std::mem::swap(&mut left, &mut right);
+        }
+        let ((lx, ly), (rx, ry)) = (left, right);
         let (lt_raw, rt_raw) = self.raw_triggers(raw);
         let (lt, lt_fine) = self.triggers.apply(lt_raw);
         let (rt, rt_fine) = self.triggers.apply(rt_raw);

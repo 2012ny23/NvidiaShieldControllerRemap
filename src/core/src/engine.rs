@@ -414,6 +414,9 @@ pub fn run_worker<P: Platform>(
         if cfg.rumble.enabled && can_write {
             timeout = timeout.min(RUMBLE_POLL);
         }
+        if let Some(wait) = session.turbo_wait(Instant::now()) {
+            timeout = timeout.min(wait.max(Duration::from_millis(1)));
+        }
 
         match guard.dev.as_mut().unwrap().read_report(&mut buf, timeout) {
             Ok(ReadOutcome::Report(n)) => {
@@ -448,6 +451,12 @@ pub fn run_worker<P: Platform>(
                     break ExitReason::Disconnected;
                 }
                 thread::sleep(Duration::from_millis(10));
+            }
+        }
+
+        if let Some(state) = session.tick(Instant::now()) {
+            if let Err(e) = guard.pad.as_mut().unwrap().update(&state) {
+                break ExitReason::VirtualFailed(e);
             }
         }
 

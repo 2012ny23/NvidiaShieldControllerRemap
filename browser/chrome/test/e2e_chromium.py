@@ -229,6 +229,61 @@ def main():
             check("popup shows the version", popup.inner_text("#v") == version)
             if args.shots:
                 popup.screenshot(path=os.path.join(args.shots, "popup.png"))
+
+            # Settings page: a change must reach a page that is already open, and its frames.
+            game = ctx.new_page()
+            game.goto(url + "/index.html")
+            hold = """() => {
+              const b = Array.from({length: 15}, (_, i) => ({pressed: i === 0, touched: i === 0, value: i === 0 ? 1 : 0}));
+              const axes = __fake.mk().axes; axes[0] = 1;
+              __fake.press({buttons: b, axes});
+              const g = navigator.getGamepads()[0];
+              return [g.buttons.map((x, i) => x.pressed ? i : -1).filter(i => i >= 0), g.axes.map(Math.round)];
+            }"""
+            check("without settings A is A", game.evaluate(hold) == [[0], [1, 0, 0, 0]], game.evaluate(hold))
+            opts = ctx.new_page()
+            opts.on("pageerror", lambda e: errors.append("settings: " + str(e)))
+            opts.goto(f"chrome-extension://{ext_id}/settings.html")
+            opts.select_option('select[data-table="remap"][data-id="a"]', "b")
+            opts.check("#swapSticks")
+            opts.wait_for_function("() => document.getElementById('saved').textContent === 'Saved.'")
+            game.wait_for_timeout(300)
+            check("settings reach an open page", game.evaluate(hold) == [[1], [0, 0, 1, 0]], game.evaluate(hold))
+            check("settings reach its frames", game.frames[1].evaluate(hold)[0] == [1])
+            game.reload()
+            game.wait_for_timeout(300)
+            check("settings are kept after a reload", game.evaluate(hold)[0] == [1])
+            opts.select_option("#layerButton", "nvidia")
+            opts.select_option('select[data-table="layer"][data-id="b"]', "up")
+            opts.check('[data-turbo="a"]')
+            opts.wait_for_timeout(200)
+            presses = game.evaluate("""async () => {
+              let presses = 0, last = false, stamp = 0, older = 0;
+              const end = performance.now() + 1000;
+              while (performance.now() < end) {
+                const g = navigator.getGamepads()[0];
+                if (g.timestamp < stamp) older++;
+                stamp = g.timestamp;
+                if (g.buttons[1].pressed && !last) presses++;
+                last = g.buttons[1].pressed;
+                await new Promise((r) => setTimeout(r, 5));
+              }
+              return [presses, older];
+            }""")
+            check("turbo repeats about 10 times a second", 8 <= presses[0] <= 12 and presses[1] == 0, presses)
+            if args.shots:
+                opts.set_viewport_size({"width": 820, "height": 1300})
+                opts.screenshot(path=os.path.join(args.shots, "settings.png"), full_page=True)
+                opts.emulate_media(color_scheme="light")
+                opts.set_viewport_size({"width": 420, "height": 900})
+                opts.screenshot(path=os.path.join(args.shots, "settings-small.png"), full_page=True)
+            opts.reload()
+            opts.wait_for_timeout(200)
+            check("settings page shows what was saved",
+                  opts.input_value("#layerButton") == "nvidia" and opts.is_checked('[data-turbo="a"]'))
+            opts.click("#reset")
+            game.wait_for_timeout(300)
+            check("reset brings the normal buttons back", game.evaluate(hold) == [[0], [1, 0, 0, 0]])
             check("no JavaScript errors in pages, tester or popup", not errors, errors)
             ctx.close()
     finally:

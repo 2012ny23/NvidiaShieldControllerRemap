@@ -43,6 +43,8 @@ pub struct StickParams {
     pub center_y: u16,
     /// Invert Y for Xbox output (verified: true).
     pub invert_y: bool,
+    /// Exponent for the deflection: 1.0 = linear.
+    pub curve: f64,
 }
 
 impl Default for StickParams {
@@ -54,6 +56,7 @@ impl Default for StickParams {
             center_x: RAW_CENTER,
             center_y: RAW_CENTER,
             invert_y: true,
+            curve: 1.0,
         }
     }
 }
@@ -106,6 +109,18 @@ fn axial(o: Oriented, dz: i32, rescale: bool) -> i16 {
 
 /// Processes one stick. Returns `(x, y)` in XInput convention (Y up = positive).
 pub fn process(raw_x: u16, raw_y: u16, p: &StickParams) -> (i16, i16) {
+    let (x, y) = without_curve(raw_x, raw_y, p);
+    if p.curve == 1.0 || (x, y) == (0, 0) {
+        return (x, y);
+    }
+    // By the stick's distance from the centre, so that its direction stays the same.
+    let norm = |v: i16| v as f64 / if v >= 0 { 32767.0 } else { 32768.0 };
+    let (nx, ny) = (norm(x), norm(y));
+    let scale = nx.hypot(ny).min(1.0).powf(p.curve - 1.0);
+    (to_i16_scaled((nx * scale).abs(), x >= 0), to_i16_scaled((ny * scale).abs(), y >= 0))
+}
+
+fn without_curve(raw_x: u16, raw_y: u16, p: &StickParams) -> (i16, i16) {
     let ox = orient(raw_x, p.center_x, false);
     let oy = orient(raw_y, p.center_y, p.invert_y);
     let dz = p.deadzone as i32;
@@ -282,5 +297,22 @@ mod tests {
             c.feed(60000); // far away: never calibrates
         }
         assert_eq!(c.result(), None);
+    }
+
+    #[test]
+    fn curve_keeps_the_ends_and_the_direction() {
+        for curve in [0.1, 0.5, 2.0, 10.0] {
+            for mode in [DeadzoneMode::Axial, DeadzoneMode::Radial] {
+                let q = StickParams { curve, mode, ..p() };
+                for (x, y) in [(0, 32768), (65535, 32768), (32768, 0), (32768, 65535), (32768, 32768)] {
+                    assert_eq!(process(x, y, &q), process(x, y, &StickParams { mode, ..p() }), "{curve} {x} {y}");
+                }
+            }
+        }
+        let (x, y) = process(44000, 27000, &p());
+        let (cx, cy) = process(44000, 27000, &StickParams { curve: 2.0, ..p() });
+        assert!(cx > 0 && cx < x && cy > 0 && cy < y);
+        assert!((cx as f64 / cy as f64 - x as f64 / y as f64).abs() < 0.01);
+        assert!(process(44000, 32768, &StickParams { curve: 0.5, ..p() }).0 > x);
     }
 }

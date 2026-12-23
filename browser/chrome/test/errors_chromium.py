@@ -90,7 +90,7 @@ def main():
                 s.textContent = 'setInterval(() => navigator.getGamepads(), 50)'; document.body.append(s); }""")
             page.wait_for_timeout(400)
             page.close()
-            for name in ["tester.html", "popup.html"]:
+            for name in ["tester.html", "settings.html", "popup.html"]:
                 page = ctx.new_page()
                 page.goto(f"chrome-extension://{ext_id}/{name}")
                 page.wait_for_timeout(500)

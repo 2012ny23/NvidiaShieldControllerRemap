@@ -39,6 +39,18 @@
   const VIRTUAL_ID = 'Xbox 360 Controller (STANDARD GAMEPAD Vendor: 045e Product: 028e)';
   const GamepadProto = typeof Gamepad === 'function' ? Gamepad.prototype : Object.prototype;
   const ButtonProto = typeof GamepadButton === 'function' ? GamepadButton.prototype : Object.prototype;
+  // The user's settings, sent by bridge.js. A page could send them too, but it can change what it
+  // gets from its own getGamepads() anyway.
+  let settings = null; // null: nothing changed
+  const held = new Map(); // gamepad index -> what core.customize remembers
+  document.addEventListener('nvidiaShieldControllerRemapSettings', (e) => {
+    try {
+      const s = core.cleanSettings(JSON.parse(e.detail));
+      settings = JSON.stringify(s) === JSON.stringify(core.cleanSettings({})) ? null : s;
+      held.clear();
+    } catch (_) { /* keep what we have */ }
+  });
+
   const hidStates = []; // [{ device, data: {buttons, axes}, timestamp }]
 
   function makeButton(b) {
@@ -50,6 +62,14 @@
   }
 
   function makeGamepad(original, data, timestamp, mode) {
+    if (settings) {
+      const now = performance.now();
+      if (!held.has(original.index)) held.set(original.index, {});
+      const memory = held.get(original.index);
+      data = core.customize(data, settings, now, memory);
+      // Games may skip a state with an old timestamp, but turbo changes without new input.
+      if (Object.keys(memory).length) timestamp = now;
+    }
     return Object.create(GamepadProto, {
       id: { value: VIRTUAL_ID, enumerable: true },
       index: { value: original.index, enumerable: true },

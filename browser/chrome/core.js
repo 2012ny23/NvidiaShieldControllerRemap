@@ -18,7 +18,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '1.0.6';
+  const VERSION = '1.1.0';
   const VENDOR_ID = 0x0955;
   const PRODUCT_ID = 0x7214;
   const REPORT_ID_STATE = 0x01;
@@ -210,6 +210,73 @@
     return { buttons, axes };
   }
 
+  // ---- Your own settings (src/core/src/remap.rs, stick curve in stick.rs) ---------------------
+
+  // Button names in the order of the standard data. Targets are the same without 'nvidia', plus 'none'.
+  const BUTTON_IDS = Object.freeze([
+    'a', 'b', 'x', 'y', 'lb', 'rb', 'lt', 'rt', 'back', 'start', 'l3', 'r3',
+    'up', 'down', 'left', 'right', 'home', 'nvidia',
+  ]);
+  const NVIDIA = 17;
+  const DEFAULT_SETTINGS = Object.freeze({
+    remap: Object.freeze({}), layerButton: '', layer: Object.freeze({}),
+    turbo: Object.freeze([]), turboRate: 10, curve: 1, swapSticks: false,
+  });
+
+  /** Anything -> complete, valid settings. What makes no sense is left out. */
+  function cleanSettings(value) {
+    const s = value && typeof value === 'object' ? value : {};
+    const own = (o, k) => (Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined);
+    const table = (t) => {
+      const out = {};
+      for (const id of BUTTON_IDS) {
+        const to = t && typeof t === 'object' ? own(t, id) : undefined;
+        if (to === 'none' || (to !== 'nvidia' && BUTTON_IDS.includes(to))) out[id] = to;
+      }
+      return out;
+    };
+    const number = (v, min, max, normal) => (typeof v === 'number' && v >= min && v <= max ? v : normal);
+    return {
+      remap: table(s.remap), layerButton: BUTTON_IDS.includes(s.layerButton) ? s.layerButton : '', layer: table(s.layer),
+      turbo: Array.isArray(s.turbo) ? BUTTON_IDS.filter((id) => s.turbo.includes(id)) : [],
+      turboRate: number(s.turboRate, 1, 20, 10), curve: number(s.curve, 0.1, 10, 1), swapSticks: s.swapSticks === true,
+    };
+  }
+
+  /**
+   * Standard data -> standard data with the user's settings. `held` is an object that the caller
+   * keeps for each controller: it remembers since when turbo buttons are held.
+   */
+  function customize(data, settings, now, held) {
+    const input = data.buttons;
+    const layerButton = BUTTON_IDS.indexOf(settings.layerButton);
+    const layerOn = layerButton >= 0 && input[layerButton].pressed;
+    const value = new Array(NVIDIA + 1).fill(0);
+    BUTTON_IDS.forEach((id, i) => {
+      const b = input[i];
+      if (settings.turbo.includes(id)) {
+        if (!b.pressed) delete held[id];
+        else if (held[id] === undefined) held[id] = now;
+        else if (Math.floor(((now - held[id]) * settings.turboRate * 2) / 1000) % 2 === 1) return;
+      }
+      if (i === layerButton) return;
+      const target = (layerOn && settings.layer[id]) || settings.remap[id] || id;
+      const to = BUTTON_IDS.indexOf(target); // -1: none
+      if (to < 0) return;
+      const analog = (i === 6 || i === 7) && (to === 6 || to === 7);
+      value[to] = Math.max(value[to], analog ? b.value : b.pressed ? 1 : 0);
+    });
+    const buttons = value.map((v, i) => (i === 6 || i === 7 ? button(v) : digital(v > 0)));
+    const stick = (x, y) => {
+      if (settings.curve === 1 || (x === 0 && y === 0)) return [x, y];
+      const scale = Math.min(Math.hypot(x, y), 1) ** (settings.curve - 1);
+      return [x * scale, y * scale];
+    };
+    const left = stick(data.axes[0], data.axes[1]);
+    const right = stick(data.axes[2], data.axes[3]);
+    return { buttons, axes: settings.swapSticks ? [...right, ...left] : [...left, ...right] };
+  }
+
   /** True for the 2017 SHIELD controller as Chrome lists it ("… (Vendor: 0955 Product: 7214)"). */
   function isShieldGamepadId(id) {
     return typeof id === 'string' && /Vendor:\s*0955\s+Product:\s*7214/i.test(id);
@@ -219,6 +286,7 @@
     VERSION, VENDOR_ID, PRODUCT_ID, XB, STANDARD_NAMES, PRESSED_THRESHOLD, CHROME,
     parseReport, hatToBits, processStick, triggerValue, toXInput, standardFromXInput,
     standardFromReport, dpadFromAxis, standardFromChrome, isShieldGamepadId,
+    BUTTON_IDS, DEFAULT_SETTINGS, cleanSettings, customize,
   });
 
   if (typeof module === 'object' && module.exports) {

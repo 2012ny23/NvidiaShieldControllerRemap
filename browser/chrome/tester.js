@@ -35,6 +35,10 @@ $('exact').addEventListener('click', async () => {
 watchHid();
 if (navigator.hid) navigator.hid.addEventListener('connect', watchHid);
 
+chrome.storage.local.get('settings', (r) => {
+  $('custom').hidden = JSON.stringify(core.cleanSettings(r && r.settings)) === JSON.stringify(core.cleanSettings({}));
+});
+
 const fmt = (v) => (v >= 0 ? ' ' : '') + v.toFixed(2);
 
 function frame() {

@@ -206,6 +206,32 @@ deadzones, trigger response or rumble, edit:
 Then run `nvidiashieldcontrollerremap reload`. To validate a file first, use `nvidiashieldcontrollerremap check-config <file>`.
 Print the documented defaults with `nvidiashieldcontrollerremap print-default-config`.
 
+### Change buttons
+
+In the settings file, for example:
+
+```toml
+[buttons]
+turbo = ["a", "rt"]        # these repeat while held
+turbo_rate = 10.0          # presses per second, 1 to 20
+layer_button = "nvidia"    # hold it to use [buttons.layer]
+
+[buttons.remap]            # button = what it acts as
+a = "b"
+b = "a"
+back = "none"              # does nothing
+
+[buttons.layer]
+a = "up"
+```
+
+The names are `a b x y lb rb lt rt back start l3 r3 up down left right home nvidia`, where `l3` and `r3` are
+the clicks of the sticks. In `[sticks]`, `swap = true` swaps the sticks, and `curve` above 1 gives finer aim
+near the centre. If the file already has a `[buttons]` or `[sticks]` part, change that one: a second one is an
+error. On Windows, open the file with Notepad as administrator.
+
+If you make a mistake, `reload` says what is wrong and changes nothing.
+
 ## Features on each system
 
 | | Windows | Linux / SteamOS | macOS |

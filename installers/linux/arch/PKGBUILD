@@ -4,7 +4,7 @@
 # pkgver and the checksum. Note: unlike most Arch packages, the .install script enables and
 # starts the service, because the product's purpose is to work without manual steps.
 pkgname=nvidiashieldcontrollerremap
-pkgver=1.0.6
+pkgver=1.1.0
 pkgrel=1
 pkgdesc="NVIDIA SHIELD controller as an Xbox-compatible controller (uinput, xpad-compatible)"
 arch=('x86_64' 'aarch64')

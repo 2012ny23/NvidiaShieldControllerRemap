@@ -150,3 +150,60 @@ test('recognises the 2017 SHIELD controller only', () => {
   assert.ok(!core.isShieldGamepadId('Xbox Wireless Controller (STANDARD GAMEPAD)'));
   assert.ok(!core.isShieldGamepadId(undefined));
 });
+
+// ---- Your own settings -------------------------------------------------------------------------
+
+const pad = (over = {}, axes = [0, 0, 0, 0]) => ({
+  buttons: core.BUTTON_IDS.map((id) => {
+    const value = over[id] || 0;
+    return { pressed: value > core.PRESSED_THRESHOLD, touched: value > 0, value };
+  }),
+  axes,
+});
+const names = (d) => core.BUTTON_IDS.filter((_, i) => d.buttons[i].pressed).join(' ');
+const custom = (settings, over, axes, now = 0, held = {}) => core.customize(pad(over, axes), core.cleanSettings(settings), now, held);
+
+test('settings: defaults change nothing', () => {
+  for (const id of core.BUTTON_IDS) assert.deepEqual(custom({}, { [id]: 1 }, [0.5, -0.2, 0, 1]), pad({ [id]: 1 }, [0.5, -0.2, 0, 1]));
+  assert.deepEqual(custom({}, { lt: 0.05, rt: 0.6 }), pad({ lt: 0.05, rt: 0.6 }));
+});
+
+test('settings: remap, triggers and layer follow the program', () => {
+  const s = { remap: { a: 'b', b: 'a', x: 'none', lb: 'lt', lt: 'y', rt: 'lt', nvidia: 'start' } };
+  assert.equal(names(custom(s, { a: 1 })), 'b');
+  assert.equal(names(custom(s, { a: 1, b: 1 })), 'a b');
+  assert.equal(names(custom(s, { x: 1 })), '');
+  assert.equal(custom(s, { lb: 1 }).buttons[6].value, 1);
+  assert.equal(names(custom(s, { lt: 0.1 })), '');
+  assert.equal(names(custom(s, { lt: 0.2 })), 'y');
+  assert.equal(custom(s, { rt: 0.05 }).buttons[6].value, 0.05);
+  assert.equal(names(custom(s, { nvidia: 1 })), 'start');
+  const l = { layerButton: 'lb', layer: { a: 'up' }, remap: { b: 'x' } };
+  assert.equal(names(custom(l, { a: 1 })), 'a');
+  assert.equal(names(custom(l, { lb: 1 })), '');
+  assert.equal(names(custom(l, { lb: 1, a: 1, b: 1 })), 'x up');
+});
+
+test('settings: turbo', () => {
+  const held = {};
+  const s = { turbo: ['a'], turboRate: 10, remap: { a: 'y' } };
+  for (const [now, want] of [[0, 'y'], [49, 'y'], [51, ''], [99, ''], [101, 'y'], [151, '']]) {
+    assert.equal(names(custom(s, { a: 1 }, undefined, now, held)), want, String(now));
+  }
+  assert.equal(names(custom(s, {}, undefined, 160, held)), '');
+  assert.deepEqual(held, {});
+  assert.equal(names(custom(s, { a: 1 }, undefined, 161, held)), 'y');
+});
+
+test('settings: sticks', () => {
+  assert.deepEqual(custom({ swapSticks: true }, {}, [1, 0, 0, -1]).axes, [0, -1, 1, 0]);
+  assert.deepEqual(custom({ curve: 2 }, {}, [0.5, 0, 1, 0]).axes, [0.25, 0, 1, 0]);
+});
+
+test('settings: nonsense is ignored', () => {
+  const clean = core.cleanSettings({});
+  for (const v of [null, 3, 'x', [], { remap: 7, layer: null, turbo: 'a', turboRate: NaN, curve: 0, swapSticks: 1, layerButton: 'q' },
+    { remap: { a: 'nvidia', b: 'constructor', q: 'a' }, turboRate: 1e9 }, JSON.parse('{"remap":{"__proto__":{"a":"b"}}}')]) {
+    assert.deepEqual(core.cleanSettings(v), clean);
+  }
+});

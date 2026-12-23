@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NvidiaShieldControllerRemap settings</title>
+<link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="settings.css">
+<script src="core.js"></script>
+</head>
+<body>
+<main>
+  <header class="brand">
+    <img src="icons/128.png" alt="">
+    <div><h1>Change buttons</h1><div class="muted">Changes are saved at once and work on every website, also in open games.</div></div>
+  </header>
+
+  <p class="card muted note">These settings are for the 2017 controller on a Mac. On Windows and Linux, Chrome uses its own
+    layout, which this extension leaves alone.</p>
+
+  <section class="card">
+    <h2>Buttons</h2>
+    <p class="muted">Choose what each button does. <b>Turbo</b> presses the button again and again while you hold it.</p>
+    <table>
+      <thead><tr><th>Button</th><th>Works as</th><th>Turbo</th><th class="layer">While holding <span id="layername"></span></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </section>
+
+  <section class="card options">
+    <h2>More</h2>
+    <label for="layerButton">Second layout</label>
+    <div><select id="layerButton"></select>
+      <div class="muted small">Hold this button to use the last column of the table. It then does nothing else.</div></div>
+    <label for="turboRate">Turbo speed</label>
+    <div><input type="range" id="turboRate" min="1" max="20" step="1"> <output id="turboRateText"></output></div>
+    <label for="curve">Stick response</label>
+    <div><select id="curve">
+      <option value="0.6">Fast</option><option value="1">Normal</option>
+      <option value="1.5">Finer aim</option><option value="2">Finest aim</option></select></div>
+    <label for="swapSticks">Swap the sticks</label>
+    <div><input type="checkbox" id="swapSticks"></div>
+  </section>
+
+  <div class="actions"><a class="btn" href="tester.html">Test controller</a>
+    <button class="btn secondary" id="reset">Reset everything</button><span class="muted small" id="saved" role="status"></span></div>
+</main>
+<script src="settings.js"></script>
+</body>
+</html>

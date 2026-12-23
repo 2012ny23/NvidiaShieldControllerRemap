@@ -4,6 +4,7 @@
 //!
 //! * [`report`]   – parsing of raw NVIDIA SHIELD (2015 and 2017) HID input reports.
 //! * [`mapping`]  – the verified SHIELD → Xbox mapping (buttons, sticks, triggers, D-pad).
+//! * [`remap`]    – optional other buttons, turbo and second layout on top of it.
 //! * [`stick`], [`trigger`], [`dpad`] – the individual axis/hat transforms.
 //! * [`protocol`] – host-command reports (rumble, battery, charger) cross-checked against
 //!   two independent open-source drivers (SDL and the Linux `hid-nvidia-shield` driver).
@@ -27,6 +28,7 @@ pub mod ids;
 pub mod logging;
 pub mod mapping;
 pub mod protocol;
+pub mod remap;
 pub mod replay;
 pub mod report;
 pub mod rumble;

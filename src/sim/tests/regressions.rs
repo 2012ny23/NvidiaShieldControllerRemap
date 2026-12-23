@@ -223,3 +223,19 @@ fn a_failed_write_at_exit_still_stops_the_motors() {
 fn phases(host: &Host) -> String {
     host.status().controllers.iter().map(|c| c.phase.clone()).collect::<Vec<_>>().join(",")
 }
+
+#[test]
+fn turbo_repeats_without_new_input_and_stops() {
+    let mut cfg = Config::from_toml("[buttons]\nturbo = ['a']\nturbo_rate = 20\n[buttons.remap]\na = 'b'\n").unwrap();
+    cfg.rumble.enabled = false;
+    for model in MODELS {
+        let host = Host::start(cfg.clone());
+        let mut pad = host.connect(model).unwrap();
+        pad.press(Button::A).unwrap();
+        until(&mut pad, "repeats", |p| host.xbox_history(p).iter().filter(|s| s.buttons == xi::B).count() >= 5);
+        pad.release(Button::A).unwrap();
+        host.wait_for(&mut pad, T, |s| s.buttons == 0).unwrap();
+        pad.wait(Duration::from_millis(100)).unwrap();
+        assert_eq!(host.xbox(&pad).unwrap().buttons, 0, "{model}");
+    }
+}

@@ -6,8 +6,9 @@
 
 use crate::config::Config;
 use crate::ids::Model;
-use crate::mapping::Mapper;
+use crate::mapping::{Mapper, HOME_MASK};
 use crate::protocol::{self, BatteryInfo, ChargerInfo};
+use crate::remap::Remapper;
 use crate::report::{min_state_report_len, parse_report_for, ParsedReport, RawState, ReportError};
 use crate::rumble::RumbleState;
 use crate::stick::CenterCalibrator;
@@ -43,6 +44,7 @@ pub struct Counters {
 pub struct Session {
     model: Model,
     mapper: Mapper,
+    remapper: Remapper,
     auto_center: bool,
     calibrators: [CenterCalibrator; 4],
     last_output: Option<XboxState>,
@@ -72,6 +74,7 @@ impl Session {
         Session {
             model,
             mapper: Mapper::from_config(cfg),
+            remapper: Remapper::from_config(&cfg.buttons),
             auto_center: cfg.sticks.auto_center,
             calibrators: Default::default(),
             last_output: None,
@@ -95,6 +98,7 @@ impl Session {
     /// new mapping if that differs: a controller may not repeat a state that does not change.
     pub fn reconfigure(&mut self, cfg: &Config) -> Option<XboxState> {
         self.mapper = Mapper::from_config(cfg);
+        self.remapper = Remapper::from_config(&cfg.buttons);
         self.auto_center = cfg.sticks.auto_center;
         self.rumble_strength = cfg.rumble.strength;
         self.battery_query = cfg.experimental.battery_query;
@@ -129,7 +133,26 @@ impl Session {
 
     fn emit(&mut self, raw: &RawState) -> Option<XboxState> {
         self.apply_auto_center(raw);
-        let out = self.mapper.map(raw);
+        self.output(raw, Instant::now())
+    }
+
+    /// Turbo changes the output without any input. Call it when [`Session::turbo_wait`] has passed.
+    pub fn tick(&mut self, now: Instant) -> Option<XboxState> {
+        self.remapper.next_change(now)?;
+        // After `invalidate_output` the last report says nothing about now; wait for the next one.
+        self.last_output?;
+        let raw = self.last_raw?;
+        self.output(&raw, now)
+    }
+
+    /// How long until [`Session::tick`] is needed, if a turbo button is held.
+    pub fn turbo_wait(&self, now: Instant) -> Option<Duration> {
+        self.last_output?;
+        self.remapper.next_change(now)
+    }
+
+    fn output(&mut self, raw: &RawState, now: Instant) -> Option<XboxState> {
+        let out = self.remapper.apply(self.mapper.map(raw), raw.buttons_system, HOME_MASK, now);
         if self.last_output == Some(out) {
             return None;
         }

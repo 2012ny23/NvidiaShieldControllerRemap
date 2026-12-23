@@ -4,6 +4,7 @@
 //! An invalid file never prevents the driver from running: [`Config::load_or_default`] logs the
 //! problem and falls back to defaults.
 
+use crate::remap::{self, Button, ButtonTable};
 use crate::stick::{DeadzoneMode, StickParams, DEFAULT_DEADZONE, RAW_CENTER};
 use crate::trigger::{TriggerProfile, TriggerProfileName};
 use serde::{Deserialize, Serialize};
@@ -51,6 +52,10 @@ pub struct Sticks {
     /// Verified mapping inverts both Y axes for Xbox output. Change only for special needs.
     pub invert_left_y: bool,
     pub invert_right_y: bool,
+    /// 1.0 = linear; above 1 finer near the centre, below 1 faster. Full deflection stays full.
+    pub curve: f64,
+    /// The left stick acts as the right one and the other way round.
+    pub swap: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -75,12 +80,21 @@ pub struct Triggers {
     pub source: TriggerSource,
 }
 
-#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Buttons {
     /// Also map the NVIDIA logo button (byte 17, bit 0) to Guide. The verified mapping uses
     /// the Home button (bit 2) for Guide; this is an additional, opt-in source.
     pub nvidia_button_as_guide: bool,
+    /// Buttons that press and release themselves while held; see [`remap`].
+    pub turbo: Vec<Button>,
+    /// Presses per second.
+    pub turbo_rate: f64,
+    /// While this button is held, `layer` applies.
+    pub layer_button: Option<Button>,
+    /// button = what it acts as.
+    pub remap: ButtonTable,
+    pub layer: ButtonTable,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -133,6 +147,8 @@ impl Default for Sticks {
             auto_center: false,
             invert_left_y: true,
             invert_right_y: true,
+            curve: 1.0,
+            swap: false,
         }
     }
 }
@@ -145,6 +161,19 @@ impl Default for Triggers {
             full_scale: TriggerProfile::LINEAR.full_scale,
             curve: 1.0,
             source: TriggerSource::Bytes5To8,
+        }
+    }
+}
+
+impl Default for Buttons {
+    fn default() -> Self {
+        Buttons {
+            nvidia_button_as_guide: false,
+            turbo: Vec::new(),
+            turbo_rate: 10.0,
+            layer_button: None,
+            remap: ButtonTable::new(),
+            layer: ButtonTable::new(),
         }
     }
 }
@@ -189,6 +218,10 @@ impl Config {
         if self.sticks.deadzone > 20000 || self.sticks.right_deadzone.unwrap_or(0) > 20000 {
             return Err("sticks.deadzone must be between 0 and 20000".into());
         }
+        if !(0.1..=10.0).contains(&self.sticks.curve) {
+            return Err("sticks.curve must be between 0.1 and 10".into());
+        }
+        remap::validate(&self.buttons)?;
         self.trigger_profile()?;
         if !(0.0..=1.0).contains(&self.rumble.strength) || !self.rumble.strength.is_finite() {
             return Err("rumble.strength must be between 0.0 and 1.0".into());
@@ -215,6 +248,7 @@ impl Config {
             center_x: RAW_CENTER,
             center_y: RAW_CENTER,
             invert_y: self.sticks.invert_left_y,
+            curve: self.sticks.curve,
         }
     }
 
@@ -252,6 +286,8 @@ rescale = true              # ramp from deadzone edge (true) or hard cut-off (fa
 auto_center = false         # opt-in automatic centre calibration
 invert_left_y = true        # verified mapping; do not change unless you know why
 invert_right_y = true
+curve = 1.0                 # 1.0 linear, >1 finer aim near the centre, <1 faster
+swap = false                # swap the left and right stick
 
 [triggers]
 profile = "linear"          # linear (full range, default) | legacy-v4 | custom
@@ -262,6 +298,20 @@ source = "bytes-5-8"        # bytes-5-8 (verified) | bytes-19-22 (SDL layout, te
 
 [buttons]
 nvidia_button_as_guide = false   # Home is Guide; optionally also use the NVIDIA logo button
+turbo = []                       # buttons that repeat while held, e.g. ["a", "rt"]
+turbo_rate = 10.0                # presses per second (1-20)
+# layer_button = "nvidia"        # hold this button to use the table [buttons.layer]
+
+# Make buttons act as other buttons. Names: a b x y lb rb lt rt back start l3 r3 up down left
+# right home nvidia. "none" switches a button off.
+[buttons.remap]
+# a = "b"
+# b = "a"
+# nvidia = "back"
+
+# Used while layer_button is held. Buttons that are not listed work as usual.
+[buttons.layer]
+# a = "up"
 
 [rumble]
 enabled = false             # experimental: forward game rumble to the controller

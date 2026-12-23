@@ -41,6 +41,10 @@ same page, then delete the folder.
 * **Controller tester** (extension menu → Open controller tester) shows what web games see,
   which mode is active, and what Chrome reports by itself.
 
+* **Change buttons** (extension menu) lets you give buttons other functions, turbo or a second layout,
+  and adjust the sticks. It applies wherever this extension maps the controller, so not on Windows and
+  Linux, where Chrome uses its own layout.
+
 ## Two modes
 
 | | Exact mapping (WebHID) | Chrome layout (automatic) |
@@ -67,9 +71,9 @@ Start on an extra button; this extension keeps the v4 meanings.
 
 ## Privacy
 
-No network requests, no analytics, no data storage beyond the one "Not now" flag above. The
-extension asks for no permissions other than running its script on web pages, which is what
-lets it fix the gamepad there.
+No network requests and no analytics. Your button settings are saved in Chrome on this computer, and the
+"Not now" flag above in the site's own storage. The extension runs its script on web pages, which is what
+lets it fix the gamepad there, and has the storage permission for the settings. Nothing else.
 
 ## Development
 

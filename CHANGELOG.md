@@ -2,6 +2,20 @@
 
 All versions so far are **beta**; see [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
+## 1.1.0 – 2026-12-23
+
+Your own button settings, for the Windows and Linux program and for the Chrome extension. The ideas are
+common to programs such as reWASD, AntiMicroX and JoyToKey; none of their code was used. Without
+settings, everything works as before.
+
+### Added
+- **Change buttons:** any button can act as another one, or do nothing. That includes the NVIDIA button.
+- **Turbo:** a button presses itself 1 to 20 times a second while you hold it.
+- **Second layout:** hold a button of your choice to give the others different functions.
+- **Sticks:** swap them, or make them finer or faster near the centre.
+- **Chrome extension:** a settings page for all of this (**Change buttons** in its menu). It needs Chrome's
+  storage permission to remember them. They stay on your computer.
+
 ## 1.0.6 – 2026-12-23
 
 There is no published 1.0.5. Found by testing with simulated controllers and awkward web pages.
