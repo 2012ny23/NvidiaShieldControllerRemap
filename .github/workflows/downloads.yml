@@ -6,10 +6,7 @@ name: Published downloads
 on:
   push:
     paths: [README.md, .github/workflows/downloads.yml, scripts/dev/check_installed_linux.py, browser/chrome/test/e2e_chromium.py]
-  workflow_run:  # a release made by a workflow does not start `on: release`
-    workflows: [Release]
-    types: [completed]
-  workflow_dispatch:
+  workflow_dispatch:  # release.yml starts it after publishing
 
 permissions:
   contents: read

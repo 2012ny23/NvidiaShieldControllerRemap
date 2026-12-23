@@ -3,25 +3,46 @@ name: Release
 # Builds every installer on its native operating system, then publishes a GitHub
 # pre-release with SHA256SUMS. Signing/notarization steps run only when the corresponding
 # repository secrets exist; otherwise unsigned artifacts are produced and labelled as such.
+#
+# Starts by itself when CI has passed on main and the version in Cargo.toml is not released yet.
+# So a release is: raise the version, push to main. The button and a v* tag work as well.
 
 on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
   push:
     tags: ["v*"]
   workflow_dispatch:
 
 permissions:
   contents: write
+  actions: write  # to start the test of the published files
+
+concurrency:
+  group: release
 
 env:
   CARGO_TERM_COLOR: always
+  # The commit that CI tested; main may have moved on since.
+  COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
 
 jobs:
   version:
+    # Only a push to this repository counts: a pull request from a fork can also have a branch "main".
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     outputs:
+      release: ${{ steps.v.outputs.release }}
       v: ${{ steps.v.outputs.v }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.COMMIT }}
       - id: v
         # The version always comes from Cargo.toml, so nobody has to type it.
         run: |
@@ -30,13 +51,20 @@ jobs:
           if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$V" ]; then
             echo "::error::tag $GITHUB_REF_NAME does not match version $V in Cargo.toml"; exit 1
           fi
+          RELEASE=true
           if [ "$GITHUB_REF_TYPE" != tag ] && git ls-remote --exit-code --tags origin "refs/tags/v$V" > /dev/null; then
-            echo "::error::v$V is already released; raise the version in Cargo.toml first"; exit 1
+            if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+              echo "::error::v$V is already released; raise the version in Cargo.toml first"; exit 1
+            fi
+            echo "v$V is already released, nothing to do."
+            RELEASE=false
           fi
+          echo "release=$RELEASE" >> "$GITHUB_OUTPUT"
           echo "v=$V" >> "$GITHUB_OUTPUT"
 
   linux:
     needs: version
+    if: needs.version.outputs.release == 'true'
     strategy:
       matrix:
         # Pinned: newer Ubuntu images build .rpm files in a format that older systems cannot read.
@@ -46,6 +74,8 @@ jobs:
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.COMMIT }}
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
@@ -71,11 +101,14 @@ jobs:
 
   arch:
     needs: version
+    if: needs.version.outputs.release == 'true'
     runs-on: ubuntu-latest
     container: archlinux:latest
     steps:
       - run: pacman -Syu --noconfirm --needed base-devel git rust sudo
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.COMMIT }}
       - name: README links of this version (the README is part of the packages)
         shell: bash
         run: scripts/readme-links.sh "${{ needs.version.outputs.v }}"
@@ -88,12 +121,15 @@ jobs:
 
   windows:
     needs: version
+    if: needs.version.outputs.release == 'true'
     runs-on: windows-latest
     env:
       # Secrets cannot be used in `if:` directly; expose whether they exist.
       HAS_WINDOWS_CERT: ${{ secrets.WINDOWS_CERT_PFX_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.COMMIT }}
       - uses: dtolnay/rust-toolchain@stable
       - name: Test
         run: cargo test --workspace --locked
@@ -127,11 +163,14 @@ jobs:
 
   macos:
     needs: version
+    if: needs.version.outputs.release == 'true'
     runs-on: macos-15
     env:
       HAS_MACOS_CERT: ${{ secrets.MACOS_CERT_P12_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.COMMIT }}
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-darwin, x86_64-apple-darwin
@@ -181,9 +220,12 @@ jobs:
 
   chrome-extension:
     needs: version
+    if: needs.version.outputs.release == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.COMMIT }}
       - name: Package the Chrome extension
         run: scripts/build-chrome-extension.sh
       - uses: actions/upload-artifact@v6
@@ -196,6 +238,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.COMMIT }}
       - uses: actions/download-artifact@v7
         with:
           path: artifacts
@@ -228,14 +272,21 @@ jobs:
           prerelease: true
           name: NvidiaShieldControllerRemap ${{ needs.version.outputs.v }} (beta)
           tag_name: v${{ needs.version.outputs.v }}
-          target_commitish: ${{ github.sha }}
+          target_commitish: ${{ env.COMMIT }}
           files: artifacts/*
       - name: Point the front page at the new files
         if: github.ref == 'refs/heads/main'
         run: |
-          git diff --quiet README.md && exit 0
           git config user.name 2012ny23
           git config user.email 372032934+2012ny23@users.noreply.github.com
+          git fetch origin main
+          git checkout -f -B main origin/main
+          scripts/readme-links.sh "${{ needs.version.outputs.v }}"
+          git diff --quiet README.md && exit 0
           git commit -m "Front page: download links for ${{ needs.version.outputs.v }}" README.md
-          git pull --rebase origin main
-          git push origin HEAD:main
+          git push origin main
+      - name: Test the published files
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run downloads.yml --ref main

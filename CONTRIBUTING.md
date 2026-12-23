@@ -25,6 +25,7 @@ The code layout is described in [docs/architecture.md](docs/architecture.md).
 
 ## Releases
 
-Run the *Release* workflow on GitHub, or push a tag such as `v1.0.5`. It takes the version from
-`Cargo.toml` and publishes a pre-release with every package. It then updates the download
-links in the README by itself, so do not change those by hand.
+Raise the version in `Cargo.toml` (and the other files that name it) and push to `main`. When CI has
+passed there, the *Release* workflow publishes a pre-release with every package, updates the download
+links in the README, and starts the test of the published files. So do not change those links by hand.
+The workflow can also be started with its button or with a tag such as `v1.0.5`.

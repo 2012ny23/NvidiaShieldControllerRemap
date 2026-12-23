@@ -34,9 +34,9 @@ point first. If the controller stays hidden, see [troubleshooting](docs/troubles
 The trigger order was inferred from Chromium's source. Check it in the extension's tester page.
 Exact mode (WebHID) reads the controller directly, but has not been tried on a real Mac either.
 
-### 7. The macOS disk image is only tested on Intel Macs
-An automatic test builds it, installs it, checks the agent and uninstalls it. The status and
-uninstall apps have not been opened by a person, and the image has not been tried on Apple Silicon.
+### 7. The macOS disk image is only tested automatically
+An automatic test builds it, installs it, checks the agent and uninstalls it, since 1.0.5 on an Apple
+Silicon Mac and before that on an Intel one. No person has opened the status and uninstall apps.
 
 ### 8. Not tried on a Steam Deck or ARM Linux
 The SteamOS archive is tested on Ubuntu, and the `.rpm` is only installed and removed on Fedora and
