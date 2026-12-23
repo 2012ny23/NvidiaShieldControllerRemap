@@ -256,20 +256,22 @@ def main():
             opts.select_option("#layerButton", "nvidia")
             opts.select_option('select[data-table="layer"][data-id="b"]', "up")
             opts.check('[data-turbo="a"]')
+            game.bring_to_front()  # Chrome slows down the timers of a page in the background
             # A slow computer needs a while for this. Until then the button is held all the time.
             game.wait_for_function("() => !navigator.getGamepads()[0].buttons[1].pressed", polling=5, timeout=10000)
             presses = game.evaluate("""async () => {
-              let presses = 0, last = false, stamp = 0, older = 0;
+              let presses = 0, last = false, stamp = 0, older = 0, reads = 0;
               const end = performance.now() + 1000;
               while (performance.now() < end) {
                 const g = navigator.getGamepads()[0];
+                reads++;
                 if (g.timestamp < stamp) older++;
                 stamp = g.timestamp;
                 if (g.buttons[1].pressed && !last) presses++;
                 last = g.buttons[1].pressed;
                 await new Promise((r) => setTimeout(r, 5));
               }
-              return [presses, older];
+              return [presses, older, reads];
             }""")
             check("turbo repeats about 10 times a second", 8 <= presses[0] <= 12 and presses[1] == 0, presses)
             if args.shots:
