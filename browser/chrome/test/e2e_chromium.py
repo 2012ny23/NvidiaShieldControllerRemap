@@ -256,7 +256,8 @@ def main():
             opts.select_option("#layerButton", "nvidia")
             opts.select_option('select[data-table="layer"][data-id="b"]', "up")
             opts.check('[data-turbo="a"]')
-            opts.wait_for_timeout(200)
+            # A slow computer needs a while for this. Until then the button is held all the time.
+            game.wait_for_function("() => !navigator.getGamepads()[0].buttons[1].pressed", polling=5, timeout=10000)
             presses = game.evaluate("""async () => {
               let presses = 0, last = false, stamp = 0, older = 0;
               const end = performance.now() + 1000;
