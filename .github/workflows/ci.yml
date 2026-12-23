@@ -140,6 +140,8 @@ jobs:
         run: |
           for i in opensuse/tumbleweed opensuse/leap:15.6; do
             docker run --rm -v "$PWD/dist:/d:ro" $i sh -ec '
+              # The download servers fail now and then while they are being updated.
+              for n in 1 2 3 4 5; do zypper --non-interactive refresh && break; zypper clean --all; sleep 45; done
               zypper --non-interactive install --allow-unsigned-rpm /d/*.rpm
               nvidiashieldcontrollerremap version
               id nvidiashieldcontrollerremap
