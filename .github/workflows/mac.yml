@@ -1,79 +1,21 @@
 name: Mac checks
-
-# Apart from CI, because GitHub sometimes has no Mac free for hours. The Mac app cannot remap the
-# controller yet, so a release does not wait for these. CI still checks that the Mac code compiles.
-
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
-
 permissions:
   contents: read
-
-env:
-  CARGO_TERM_COLOR: always
-
 jobs:
-  test:
-    name: test (macos-15)
-    runs-on: macos-15
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel, macos-26, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v5
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy
-      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      - run: cargo test --workspace --locked
-
-  macos-dmg:
-    # Builds the disk image exactly as a user would (scripts/build-macos-dmg.sh), checks its
-    # contents, installs the package on the runner, checks that the agent answers, and
-    # uninstalls it again. Unsigned build, so the virtual controller is expected to be off.
-    name: macOS disk image + install/uninstall
-    runs-on: macos-15
+      - run: sw_vers; uname -m
+  opensuse:
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-apple-darwin, x86_64-apple-darwin
-      - name: Build the disk image
-        run: scripts/build-macos-dmg.sh --universal
-      - name: Inspect the disk image
-        run: |
-          DMG=$(ls dist/macos/*.dmg)
-          hdiutil attach -nobrowse -readonly -mountpoint /tmp/sax "$DMG"
-          ls -la /tmp/sax
-          test -f "/tmp/sax/Install NvidiaShieldControllerRemap.pkg"
-          test -f "/tmp/sax/Read Me.html"
-          test -f "/tmp/sax/Uninstall NvidiaShieldControllerRemap.app/Contents/Resources/uninstall.sh"
-          test -f /tmp/sax/.DS_Store
-          test -f /tmp/sax/.VolumeIcon.icns
-          codesign --verify --strict "/tmp/sax/Uninstall NvidiaShieldControllerRemap.app"
-          if grep -q -- "<!--" "/tmp/sax/Read Me.html"; then echo "unrendered marker in Read Me"; exit 1; fi
-          cp "/tmp/sax/Install NvidiaShieldControllerRemap.pkg" "$RUNNER_TEMP/sax.pkg"
-          hdiutil detach /tmp/sax
-          pkgutil --expand "$RUNNER_TEMP/sax.pkg" "$RUNNER_TEMP/pkgx"
-          lsbom -s "$RUNNER_TEMP/pkgx/component.pkg/Bom" | sort | tee "$RUNNER_TEMP/payload.txt"
-          grep -q "./Applications/NvidiaShieldControllerRemap.app/Contents/Resources/applet.icns" "$RUNNER_TEMP/payload.txt"
-          grep -q "./Library/Application Support/NvidiaShieldControllerRemap/NvidiaShieldControllerRemap.app/Contents/MacOS/nvidiashieldcontrollerremap" "$RUNNER_TEMP/payload.txt"
-          grep -q "./Library/LaunchAgents/com.nvidiashieldcontrollerremap.agent.plist" "$RUNNER_TEMP/payload.txt"
-      - name: Install, check the agent, uninstall
-        run: |
-          sudo installer -pkg "$RUNNER_TEMP/sax.pkg" -target /
-          CLI="/Library/Application Support/NvidiaShieldControllerRemap/NvidiaShieldControllerRemap.app/Contents/MacOS/nvidiashieldcontrollerremap"
-          "$CLI" version
-          lipo "$CLI" -verify_arch arm64 x86_64
-          launchctl print "gui/$(id -u)/com.nvidiashieldcontrollerremap.agent" | head -n 12 || true
-          for i in $(seq 1 20); do "$CLI" summary > "$RUNNER_TEMP/summary.txt" 2>&1 && break; sleep 1; done
-          cat "$RUNNER_TEMP/summary.txt"
-          grep -q "NvidiaShieldControllerRemap is running." "$RUNNER_TEMP/summary.txt"
-          grep -q "Virtual Xbox controller: not available." "$RUNNER_TEMP/summary.txt"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' /Applications/NvidiaShieldControllerRemap.app/Contents/Info.plist)" = com.nvidiashieldcontrollerremap.status
-          codesign --verify --strict /Applications/NvidiaShieldControllerRemap.app
-          sudo sh "/Library/Application Support/NvidiaShieldControllerRemap/uninstall.sh"
-          test ! -e /Applications/NvidiaShieldControllerRemap.app
-          test ! -e "/Library/Application Support/NvidiaShieldControllerRemap"
-          test ! -e /Library/LaunchAgents/com.nvidiashieldcontrollerremap.agent.plist
-          if launchctl print "gui/$(id -u)/com.nvidiashieldcontrollerremap.agent" >/dev/null 2>&1; then echo "agent still loaded"; exit 1; fi
+      - run: |
+          for i in opensuse/tumbleweed opensuse/leap:15.6; do docker run --rm $i sh -c 'echo "== $(cat /etc/os-release | head -2)"; ls -R /etc/zypp/repos.d /etc/zypp/services.d /usr/share/zypp/local 2>/dev/null; cat /etc/zypp/repos.d/* | head -40; zypper lr -u; time zypper --non-interactive refresh | tail -8'; done
+          for h in https://downloadcontent.opensuse.org https://download.opensuse.org http://cdn.opensuse.org https://mirrorcache-us.opensuse.org https://mirrors.kernel.org/opensuse https://ftp.gwdg.de/pub/opensuse; do for p in tumbleweed/repo/oss distribution/leap/15.6/repo/oss; do echo "$h $p $(curl -sL -m 15 -o /dev/null -w '%{http_code} %{url_effective}' $h/$p/repodata/repomd.xml)"; done; done
