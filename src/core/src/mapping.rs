@@ -16,7 +16,8 @@
 //! | R3        | 3    | 0x80 |
 //! | Start     | 4    | 0x01 |
 //! | Back      | 17   | 0x02 |
-//! | Guide     | 17   | 0x04 |  (Home button)
+//! | Guide     | 17   | 0x04 |  (NVIDIA button; the specification calls it Home)
+//! | Guide     | 17   | 0x01 |  (Home button; added later, see docs/controller-protocol.md)
 
 use crate::config::{Config, TriggerSource};
 use crate::dpad::hat_to_buttons;
@@ -38,12 +39,12 @@ pub const MAIN_BUTTONS: [(u8, u16); 8] = [
 ];
 /// Byte 4, bit 0: Start / Menu / Play.
 pub const START_MASK: u8 = 0x01;
-/// Byte 17, bit 0: NVIDIA logo button (unmapped by default).
-pub const NVIDIA_MASK: u8 = 0x01;
+/// Byte 17, bit 0: Home → Guide.
+pub const HOME_MASK: u8 = 0x01;
 /// Byte 17, bit 1: Back / View.
 pub const BACK_MASK: u8 = 0x02;
-/// Byte 17, bit 2: Home → Guide.
-pub const HOME_MASK: u8 = 0x04;
+/// Byte 17, bit 2: NVIDIA logo button → Guide unless `nvidia_button_as_guide` is off.
+pub const NVIDIA_MASK: u8 = 0x04;
 
 /// Converts raw states into Xbox states according to a configuration.
 #[derive(Debug, Clone)]

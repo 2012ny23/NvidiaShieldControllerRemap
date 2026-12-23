@@ -2,6 +2,27 @@
 
 All versions so far are **beta**; see [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
+## 1.1.1 – 2026-12-23
+
+Every button, stick, trigger and rumble value was compared with public sources: NVIDIA's Linux driver
+and support pages, SDL, Chromium and the captures of the shieldless-controller project. Almost
+everything matched.
+
+### Changed
+- **2017 controller, Home and NVIDIA button:** they had each other's names. Home did nothing in the program
+  and in exact mapping; now both act as the Xbox button. If you changed one of them in the settings of
+  1.1.0, check it. `nvidia_button_as_guide = false` leaves only Home. An installed settings file keeps
+  the value it has.
+
+### Fixed
+- **Windows and Linux program:** a button pressed at the moment the computer wakes up is no longer lost.
+- **Chrome extension:** your button settings also work in games that rewrite their page while it loads.
+- **Chrome extension:** two open settings pages no longer overwrite each other, and a changed button can be
+  itself again in the second layout.
+- **`replay`** shows the result with your button settings.
+- The example for changing buttons in the installation guide no longer leads to a `duplicate key` error.
+- The notes on battery, triggers and the SHIELD remotes in the documents are corrected.
+
 ## 1.1.0 – 2026-12-23
 
 Your own button settings, for the Windows and Linux program and for the Chrome extension. The ideas are

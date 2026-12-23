@@ -83,7 +83,7 @@ pub const SPEC_BUTTONS: [(&str, usize, u8, u16); 11] = [
     ("R3", 3, 0x80, xi::R3),
     ("Start", 4, 0x01, xi::START),
     ("Back", 17, 0x02, xi::BACK),
-    ("Guide", 17, 0x04, xi::GUIDE),
+    ("Guide", 17, 0x04, xi::GUIDE), // the NVIDIA button; Home (0x01) is Guide too
 ];
 
 /// Neutral 18-byte report with one byte modified.

@@ -146,7 +146,7 @@ are built but have never been installed.
 
 * **USB:** plug the controller into your computer. Use a cable that can carry data, because some
   cables only charge.
-* **Bluetooth (2017 only):** hold the NVIDIA button on the controller until its light flashes, then
+* **Bluetooth (2017 only):** hold the NVIDIA button on the controller for about 3 seconds, until its light flashes, then
   choose the controller in your computer's Bluetooth settings.
 
 The Windows and Linux program starts by itself every time you turn on your computer.
@@ -163,8 +163,8 @@ The Windows and Linux program starts by itself every time you turn on your compu
 * **Steam Deck:** run `sudo /var/lib/nvidiashieldcontrollerremap/bin/nvidiashieldcontrollerremap summary`
   in Konsole. It should say the same.
 
-Check the two triggers, **Home** and the **NVIDIA** button in particular. Home should act as the Xbox
-button and the NVIDIA button should do nothing, but they might be swapped.
+Check the two triggers, **Home** and the **NVIDIA** button in particular. Home and the NVIDIA button
+should both act as the Xbox button.
 
 **Please [tell us the result](https://github.com/2012ny23/NvidiaShieldControllerRemap/issues/new/choose),
 good or bad.** Reports from people with a real controller are what this project needs most.
@@ -236,7 +236,7 @@ hardware-verified. This program has not reconfirmed that on hardware. It is impl
 | LB / RB | byte 3 0x10 / 0x20 | | Right stick X / Y | bytes 13–14 / 15–16, u16, Y inverted |
 | L3 / R3 | byte 3 0x40 / 0x80 | | LT / RT | bytes 5–6 / 7–8, **unsigned** u16 |
 | Start | byte 4 0x01 | | D-pad | byte 2 hat (0–7, 128 = neutral) |
-| Back | byte 17 0x02 | | Guide | byte 17 0x04 (Home) |
+| Back | byte 17 0x02 | | Guide | byte 17 0x01 (Home) and 0x04 (NVIDIA button) |
 
 Triggers are decoded as unsigned values, so the old "fully pressed reads as −1 and releases" bug
 cannot happen. The default trigger profile uses the full 0–65535 range. The previous parameters
@@ -288,7 +288,8 @@ Packaging scripts are in `scripts/`; CI and release workflows are in `.github/wo
 
 The facts about the 2015 controller come from [SDL](https://github.com/libsdl-org/SDL) and from
 [ShieldControllerWinDriver](https://github.com/Syniurge/ShieldControllerWinDriver) by Syniurge.
-Thank you.
+The 2017 controller was checked against SDL, NVIDIA's Linux driver, Chromium and the captures of
+[shieldless-controller](https://github.com/sirkuttin/shieldless-controller) by sirkuttin. Thank you.
 
 Turbo, the second layout and the choice of settings are ideas found in reWASD, AntiMicroX and JoyToKey.
 None of their code was used.

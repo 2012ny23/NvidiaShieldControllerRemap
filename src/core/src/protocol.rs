@@ -14,10 +14,10 @@
 //!   Motor amplitudes range 0–32 (kernel: "range from 0 to 32 inclusively"; SDL uses ≤ 31).
 //! * Battery is command `0x07`, charger is command `0x3A` (58).
 //!
-//! Battery payload **disagreement**: SDL reads report byte 5 as a 0–5 level (×20 %), while the
-//! kernel driver documents byte 5 as reserved and reads a percentage at report byte 14. Because
-//! the two disagree and neither was verified on hardware by this project, battery information
-//! is only shown as "experimental" in status output, with both interpretations.
+//! Battery: SDL reads report byte 5 as a 0–5 level (×20 %), the kernel driver reads a percentage at
+//! report byte 14. An answer captured by the shieldless-controller project holds both (5 and 88 %).
+//! Neither was verified on hardware by this project, so battery information is only shown as
+//! "experimental" in status output, with both values.
 //!
 //! The 2015 controller (v01.03) has no host commands. Its only output report is ID `0x01`, 7 bytes:
 //! left and right motor as unsigned 16-bit LE, then two zero bytes. SDL and Syniurge's

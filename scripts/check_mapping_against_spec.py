@@ -18,7 +18,9 @@ rs = open('src/core/src/mapping.rs').read()
 code = {v: (3, int(k,16)) for k,v in re.findall(r'\((0x[0-9a-fA-F]{2}), xb::([A-Z_]+)\)', rs)}
 code['START'] = (4, int(re.search(r'START_MASK: u8 = (0x\w+)', rs).group(1),16))
 code['BACK'] = (17, int(re.search(r'BACK_MASK: u8 = (0x\w+)', rs).group(1),16))
-code['GUIDE'] = (17, int(re.search(r'HOME_MASK: u8 = (0x\w+)', rs).group(1),16))
+# The specification calls this bit Home; it is the NVIDIA button, which is Guide by default.
+assert 'nvidia_button_as_guide: true' in open('src/core/src/config.rs').read()
+code['GUIDE'] = (17, int(re.search(r'NVIDIA_MASK: u8 = (0x\w+)', rs).group(1),16))
 names = {'A':'A','B':'B','X':'X','Y':'Y','LB':'LEFT_SHOULDER','RB':'RIGHT_SHOULDER','L3':'LEFT_THUMB','R3':'RIGHT_THUMB','Start':'START','Back':'BACK','Guide':'GUIDE'}
 gen = {n:(int(b),int(m,16)) for n,b,m in re.findall(r'\("(\w+)", (\d+), (0x\w+)\)', open('scripts/make_synthetic_capture.py').read())}
 tst = {n:(int(b),int(m,16)) for n,b,m in re.findall(r'\("(\w+)", (\d+), (0x\w+), xi::', open('tests/lib.rs').read())}

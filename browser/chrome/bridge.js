@@ -3,7 +3,7 @@
 (function () {
   function send(settings) {
     // As text: objects do not pass between the two worlds.
-    document.dispatchEvent(new CustomEvent('nvidiaShieldControllerRemapSettings', { detail: JSON.stringify(settings || {}) }));
+    performance.dispatchEvent(new CustomEvent('nvidiaShieldControllerRemapSettings', { detail: JSON.stringify(settings || {}) }));
   }
   // Without storage, such as after the extension was reloaded, the page keeps the settings it has.
   const storage = globalThis.chrome && chrome.storage;

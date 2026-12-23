@@ -28,4 +28,4 @@ The code layout is described in [docs/architecture.md](docs/architecture.md).
 Raise the version in `Cargo.toml` (and the other files that name it) and push to `main`. When CI has
 passed there, the *Release* workflow publishes a pre-release with every package, updates the download
 links in the README, and starts the test of the published files. So do not change those links by hand.
-The workflow can also be started with its button or with a tag such as `v1.1.0`.
+The workflow can also be started with its button or with a tag such as `v1.1.1`.

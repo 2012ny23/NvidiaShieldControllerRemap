@@ -45,6 +45,7 @@ fn inputs() -> Vec<(Action, XboxState)> {
         (Button::Start, xi::START),
         (Button::Back, xi::BACK),
         (Button::Home, xi::GUIDE),
+        (Button::Nvidia, xi::GUIDE),
     ] {
         v.push((Action::Press(button), XboxState { buttons: bit, ..n }));
     }
@@ -117,7 +118,7 @@ fn reports_match_the_documented_layout() {
     ])
     .unwrap();
     let r = c.take_reports().remove(0);
-    let want = [1, 1, 128, 0x80, 1, 2, 1, 0xFF, 0xFF, 0x34, 0x12, 0x78, 0x56, 0xBC, 0x9A, 0xF0, 0xDE, 1, 0, 2, 1];
+    let want = [1, 1, 128, 0x80, 1, 2, 1, 0xFF, 0xFF, 0x34, 0x12, 0x78, 0x56, 0xBC, 0x9A, 0xF0, 0xDE, 4, 0, 2, 1];
     assert_eq!(r[..21], want);
     assert_eq!((r.len(), &r[21..23]), (33, &[0xFF, 0xFF][..]));
     let mut c = Controller::new(Model::Shield2017).with_short_reports(true);

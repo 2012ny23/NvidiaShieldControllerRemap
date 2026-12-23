@@ -43,7 +43,8 @@
   // gets from its own getGamepads() anyway.
   let settings = null; // null: nothing changed
   const held = new Map(); // gamepad index -> what core.customize remembers
-  document.addEventListener('nvidiaShieldControllerRemapSettings', (e) => {
+  // On `performance`, because document.open() removes the listeners of the document and the window.
+  performance.addEventListener('nvidiaShieldControllerRemapSettings', (e) => {
     try {
       const s = core.cleanSettings(JSON.parse(e.detail));
       settings = JSON.stringify(s) === JSON.stringify(core.cleanSettings({})) ? null : s;

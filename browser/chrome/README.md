@@ -51,10 +51,10 @@ same page, then delete the folder.
 |---|---|---|
 | Source | the controller's own report 0x01, decoded exactly like the NvidiaShieldControllerRemap program (v4 byte layout, 1800-unit stick deadzone, linear triggers) | Chrome's own button and axis numbers, translated to the same meanings |
 | Setup | one click and a pick from Chrome's list, once per site | none |
-| Certainty | same decoder as the program, tested against the shared fixture | numbering derived from Chromium's source and the Linux driver, not yet seen on a real Mac |
+| Certainty | same decoder as the program, tested against the shared fixture | numbering derived from Chromium's source, the Linux driver and SDL's mapping, not yet seen on a real Mac |
 
 Button meanings follow the v4 mapping: A, B, X, Y, LB, RB, LT, RT, Back, Start, L3, R3, D-pad,
-and **Home → Guide**. The NVIDIA button is passed as an extra 18th button. Going by Chrome's
+and **Home → Guide**. The NVIDIA button is Guide too, and also an extra 18th button. Going by Chrome's
 numbering rules, Chrome's own Windows/Linux layout for this controller puts Home on Start and
 Start on an extra button; this extension keeps the v4 meanings.
 

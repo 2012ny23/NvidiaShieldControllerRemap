@@ -126,7 +126,7 @@ def main():
               return out;
             }""")
             want = {"A": [0], "B": [1], "X": [2], "Y": [3], "LB": [4], "RB": [5], "Back": [8], "Start": [9],
-                    "L3": [10], "R3": [11], "Home": [16], "NVIDIA": [17]}
+                    "L3": [10], "R3": [11], "Home": [16], "NVIDIA": [16, 17]}
             for k, v in want.items():
                 check(f"Chrome layout: {k} -> standard button {v[0]}", r[k] == v, r[k])
             check("Chrome layout: sticks, trigger and D-pad", r["axes"] == [1, -1, 0, 0] and r["lt"] == 1 and r["up"], r)
@@ -159,7 +159,7 @@ def main():
             r = page.evaluate("""() => {
               const b = Array.from({length: 15}, (_, i) => ({pressed: i === 1, touched: i === 1, value: i === 1 ? 1 : 0}));
               __fake.press({buttons: b});            // Chrome says raw button 1 (B)...
-              const rep = [1, 0, 128, 0x01, 0, 0xff, 0xff, 0, 0, 0, 128, 0, 0, 0, 128, 0, 128, 0x04];
+              const rep = [1, 0, 128, 0x01, 0, 0xff, 0xff, 0, 0, 0, 128, 0, 0, 0, 128, 0, 128, 0x01];
               __fake.report(rep);                     // ...the controller says A + LT full + LY up + Home
               const g = navigator.getGamepads()[0];
               return {mode: g.nvidiaShieldControllerRemap, pressed: g.buttons.map((x, i) => x.pressed ? i : -1).filter(i => i >= 0),

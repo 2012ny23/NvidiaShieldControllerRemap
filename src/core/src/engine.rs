@@ -422,6 +422,13 @@ pub fn run_worker<P: Platform>(
             Ok(ReadOutcome::Report(n)) => {
                 io_errors = 0;
                 let n = n.min(buf.len());
+                // Before the report: a controller may send it only once.
+                if ctl.take_resync() {
+                    if let Err(e) = guard.pad.as_mut().unwrap().update(&XboxState::NEUTRAL) {
+                        break ExitReason::VirtualFailed(e);
+                    }
+                    session.invalidate_output();
+                }
                 if let Some(state) = session.on_report(&buf[..n]) {
                     if let Err(e) = guard.pad.as_mut().unwrap().update(&state) {
                         break ExitReason::VirtualFailed(e);

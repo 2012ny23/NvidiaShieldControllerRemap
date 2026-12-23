@@ -87,9 +87,9 @@ impl Button {
             (Button::Back, Model::Shield2015) => (2, 0x40),
             (Button::Home, Model::Shield2015) => (2, 0x80),
             (Button::Start, Model::Shield2017) => (4, 0x01),
-            (Button::Nvidia, Model::Shield2017) => (17, 0x01),
+            (Button::Home, Model::Shield2017) => (17, 0x01),
             (Button::Back, Model::Shield2017) => (17, 0x02),
-            (Button::Home, Model::Shield2017) => (17, 0x04),
+            (Button::Nvidia, Model::Shield2017) => (17, 0x04),
             (Button::VolumeUp | Button::VolumeDown, Model::Shield2017) => return None,
         })
     }

@@ -11,6 +11,7 @@ const TARGETS = core.BUTTON_IDS.filter((id) => id !== 'nvidia');
 const label = (id) => (id === 'home' ? 'Xbox button (Home)' : LABELS[id]);
 
 let settings = core.cleanSettings({});
+let saving = 0; // own changes that are not stored yet
 
 function options(select, first, ids, name) {
   for (const [value, text] of [...first, ...ids.map((id) => [id, name(id)])]) select.add(new Option(text, value));
@@ -18,7 +19,9 @@ function options(select, first, ids, name) {
 
 function save() {
   settings = core.cleanSettings(settings);
+  saving++;
   chrome.storage.local.set({ settings }, () => {
+    saving--;
     $('saved').textContent = chrome.runtime.lastError ? 'Could not save.' : 'Saved.';
   });
   show();
@@ -26,7 +29,7 @@ function save() {
 
 function tableSelect(id, table, sameText) {
   const select = document.createElement('select');
-  options(select, [['', sameText], ['none', 'Nothing']], TARGETS.filter((t) => t !== id), label);
+  options(select, [['', sameText], ['none', 'Nothing']], TARGETS.filter((t) => t !== id || table === 'layer'), label);
   select.dataset.table = table;
   select.dataset.id = id;
   select.setAttribute('aria-label', `${LABELS[id]}: ${table === 'remap' ? 'works as' : 'in the second layout'}`);
@@ -40,7 +43,7 @@ function tableSelect(id, table, sameText) {
 for (const id of core.BUTTON_IDS) {
   const row = $('rows').insertRow();
   row.insertCell().textContent = LABELS[id];
-  row.insertCell().append(tableSelect(id, 'remap', id === 'nvidia' ? 'Extra button' : 'Itself'));
+  row.insertCell().append(tableSelect(id, 'remap', id === 'nvidia' ? 'Xbox button (Home)' : 'Itself'));
   const turbo = document.createElement('input');
   turbo.type = 'checkbox';
   turbo.dataset.turbo = id;
@@ -78,5 +81,11 @@ function show() {
   $('swapSticks').checked = settings.swapSticks;
 }
 
+// Another settings page may be open.
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'local' || !changes.settings || saving) return;
+  settings = core.cleanSettings(changes.settings.newValue);
+  show();
+});
 chrome.storage.local.get('settings', (r) => { settings = core.cleanSettings(r && r.settings); show(); });
 show();

@@ -74,12 +74,12 @@ test('standard mapping: every button lands on its W3C index', () => {
   const cases = [
     [[0x01, 0, 0], 0], [[0x02, 0, 0], 1], [[0x04, 0, 0], 2], [[0x08, 0, 0], 3],
     [[0x10, 0, 0], 4], [[0x20, 0, 0], 5], [[0, 0, 0x02], 8], [[0, 0x01, 0], 9],
-    [[0x40, 0, 0], 10], [[0x80, 0, 0], 11], [[0, 0, 0x04], 16], [[0, 0, 0x01], 17],
+    [[0x40, 0, 0], 10], [[0x80, 0, 0], 11], [[0, 0, 0x01], 16], [[0, 0, 0x04], 16, 17],
   ];
-  for (const [[b3, b4, b17], idx] of cases) {
+  for (const [[b3, b4, b17], ...idx] of cases) {
     const s = core.standardFromReport(report(b3, b4, b17));
     const pressed = s.buttons.map((b, i) => (b.pressed ? i : -1)).filter((i) => i >= 0);
-    assert.deepEqual(pressed, [idx], `bytes ${b3},${b4},${b17}`);
+    assert.deepEqual(pressed, idx, `bytes ${b3},${b4},${b17}`);
   }
   const dpad = { 0: [12], 1: [12, 15], 2: [15], 3: [13, 15], 4: [13], 5: [13, 14], 6: [14], 7: [12, 14], 8: [], 128: [] };
   for (const [hat, want] of Object.entries(dpad)) {
@@ -118,10 +118,10 @@ function chromePad({ buttons = [], axes = {} } = {}) {
 test('Chrome layout fallback: v4 meanings for Chrome macOS indices', () => {
   const C = core.CHROME;
   const cases = [[C.A, 0], [C.B, 1], [C.X, 2], [C.Y, 3], [C.LB, 4], [C.RB, 5], [C.BACK, 8], [C.START, 9],
-    [C.L3, 10], [C.R3, 11], [C.HOME, 16], [C.NVIDIA, 17]];
-  for (const [raw, idx] of cases) {
+    [C.L3, 10], [C.R3, 11], [C.HOME, 16], [C.NVIDIA, 16, 17]];
+  for (const [raw, ...idx] of cases) {
     const s = core.standardFromChrome(chromePad({ buttons: [raw] }));
-    assert.deepEqual(s.buttons.map((b, i) => (b.pressed ? i : -1)).filter((i) => i >= 0), [idx], `chrome button ${raw}`);
+    assert.deepEqual(s.buttons.map((b, i) => (b.pressed ? i : -1)).filter((i) => i >= 0), idx, `chrome button ${raw}`);
   }
   const hat = (h) => core.standardFromChrome(chromePad({ axes: { 9: (2 * h) / 7 - 1 } }));
   const dirs = { 0: [12], 1: [12, 15], 2: [15], 3: [13, 15], 4: [13], 5: [13, 14], 6: [14], 7: [12, 14] };
@@ -155,17 +155,19 @@ test('recognises the 2017 SHIELD controller only', () => {
 
 const pad = (over = {}, axes = [0, 0, 0, 0]) => ({
   buttons: core.BUTTON_IDS.map((id) => {
-    const value = over[id] || 0;
+    const value = over[id] || (id === 'home' && over.nvidia) || 0; // the NVIDIA button is Guide too
     return { pressed: value > core.PRESSED_THRESHOLD, touched: value > 0, value };
   }),
   axes,
+  home: !!over.home,
 });
 const names = (d) => core.BUTTON_IDS.filter((_, i) => d.buttons[i].pressed).join(' ');
 const custom = (settings, over, axes, now = 0, held = {}) => core.customize(pad(over, axes), core.cleanSettings(settings), now, held);
 
 test('settings: defaults change nothing', () => {
-  for (const id of core.BUTTON_IDS) assert.deepEqual(custom({}, { [id]: 1 }, [0.5, -0.2, 0, 1]), pad({ [id]: 1 }, [0.5, -0.2, 0, 1]));
-  assert.deepEqual(custom({}, { lt: 0.05, rt: 0.6 }), pad({ lt: 0.05, rt: 0.6 }));
+  const same = (a, b) => assert.deepEqual([a.buttons, a.axes], [b.buttons, b.axes]);
+  for (const id of core.BUTTON_IDS) same(custom({}, { [id]: 1 }, [0.5, -0.2, 0, 1]), pad({ [id]: 1 }, [0.5, -0.2, 0, 1]));
+  same(custom({}, { lt: 0.05, rt: 0.6 }), pad({ lt: 0.05, rt: 0.6 }));
 });
 
 test('settings: remap, triggers and layer follow the program', () => {
@@ -178,6 +180,13 @@ test('settings: remap, triggers and layer follow the program', () => {
   assert.equal(names(custom(s, { lt: 0.2 })), 'y');
   assert.equal(custom(s, { rt: 0.05 }).buttons[6].value, 0.05);
   assert.equal(names(custom(s, { nvidia: 1 })), 'start');
+  // Home and the NVIDIA button stay apart, although both are Guide.
+  assert.equal(names(custom({ remap: { home: 'none' } }, { home: 1 })), '');
+  assert.equal(names(custom({ remap: { home: 'none' } }, { nvidia: 1 })), 'home nvidia');
+  assert.equal(names(custom({ remap: { nvidia: 'none' } }, { nvidia: 1 })), '');
+  assert.equal(names(custom({ remap: { nvidia: 'none' } }, { home: 1 })), 'home');
+  // A trigger is pressed above 30 of 255 in whole steps.
+  assert.equal(names(custom(s, { lt: 30.4 / 255 })), '');
   const l = { layerButton: 'lb', layer: { a: 'up' }, remap: { b: 'x' } };
   assert.equal(names(custom(l, { a: 1 })), 'a');
   assert.equal(names(custom(l, { lb: 1 })), '');

@@ -59,11 +59,11 @@ fn release_clears_buttons() {
 
 #[test]
 fn undocumented_bits_do_not_produce_input() {
-    // Byte 4 bits 1-7 and byte 17 bits 0 (NVIDIA, unmapped by default) and 3-7.
+    // Byte 4 bits 1-7 and byte 17 bits 3-7.
     for bit in 1..8 {
         assert_eq!(R { b4: 1 << bit, ..R::default() }.map().buttons, 0, "byte4 bit {bit}");
     }
-    for bit in [0u8, 3, 4, 5, 6, 7] {
+    for bit in 3..8 {
         assert_eq!(R { b17: 1 << bit, ..R::default() }.map().buttons, 0, "byte17 bit {bit}");
     }
 }
@@ -78,12 +78,14 @@ fn counter_byte_never_affects_output() {
 }
 
 #[test]
-fn nvidia_button_guide_is_opt_in() {
+fn home_and_nvidia_button_are_guide() {
     use nvidiashieldcontrollerremap_core::{config::Config, parse_report, Mapper, ParsedReport};
-    let bytes = R { b17: 0x01, ..R::default() }.bytes();
-    let ParsedReport::State(raw) = parse_report(&bytes).unwrap() else { panic!() };
-    assert_eq!(Mapper::default().map(&raw).buttons, 0);
-    let mut cfg = Config::default();
-    cfg.buttons.nvidia_button_as_guide = true;
-    assert_eq!(Mapper::from_config(&cfg).map(&raw).buttons, xi::GUIDE);
+    let mut only_home = Config::default();
+    only_home.buttons.nvidia_button_as_guide = false;
+    for (b17, without_nvidia) in [(0x01, xi::GUIDE), (0x04, 0)] {
+        let bytes = R { b17, ..R::default() }.bytes();
+        let ParsedReport::State(raw) = parse_report(&bytes).unwrap() else { panic!() };
+        assert_eq!(Mapper::default().map(&raw).buttons, xi::GUIDE);
+        assert_eq!(Mapper::from_config(&only_home).map(&raw).buttons, without_nvidia);
+    }
 }

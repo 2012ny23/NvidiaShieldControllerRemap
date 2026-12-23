@@ -137,8 +137,8 @@ These run on every change (`.github/workflows/ci.yml`). No controller is attache
   hidraw has no grab). An application that opened the controller's hidraw node before the service
   started keeps that handle until it is restarted.
 * **Rumble and battery** are opt-in and experimental. The rumble framing is confirmed by two
-  independent drivers, but neither feature has been checked on hardware. The battery payload
-  differs between those drivers; both readings are shown in `status` only.
+  independent drivers, but neither feature has been checked on hardware. The drivers read
+  the battery from different bytes; both readings are shown in `status` only.
 * **USB vs Bluetooth report layouts** have not been compared on hardware. `diagnose` prints the
   report-length histogram, and an alternate trigger source exists (`bytes-19-22`) in case they
   differ.

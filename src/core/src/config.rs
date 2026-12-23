@@ -83,8 +83,8 @@ pub struct Triggers {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Buttons {
-    /// Also map the NVIDIA logo button (byte 17, bit 0) to Guide. The verified mapping uses
-    /// the Home button (bit 2) for Guide; this is an additional, opt-in source.
+    /// Map the NVIDIA logo button (byte 17, bit 2) to Guide as well as Home (bit 0). On by default:
+    /// bit 2 is the Guide button of the original specification.
     pub nvidia_button_as_guide: bool,
     /// Buttons that press and release themselves while held; see [`remap`].
     pub turbo: Vec<Button>,
@@ -168,7 +168,7 @@ impl Default for Triggers {
 impl Default for Buttons {
     fn default() -> Self {
         Buttons {
-            nvidia_button_as_guide: false,
+            nvidia_button_as_guide: true,
             turbo: Vec::new(),
             turbo_rate: 10.0,
             layer_button: None,
@@ -275,7 +275,7 @@ pub const DEFAULT_CONFIG_TOML: &str = r#"# NvidiaShieldControllerRemap configura
 log_level = "info"          # error | warn | info | debug | trace
 diagnostic = false          # log decoded reports (rate limited) for troubleshooting
 hide_physical = true        # hide/grab the physical SHIELD controller while remapping
-extra_product_ids = []      # unvalidated NVIDIA PIDs to try, e.g. [0x7213]; see docs
+extra_product_ids = []      # product IDs of other NVIDIA controllers to try; see docs
 start_paused = false
 
 [sticks]
@@ -297,7 +297,7 @@ curve = 1.0                 # custom profile only: 1.0 linear, <1 more sensitive
 source = "bytes-5-8"        # bytes-5-8 (verified) | bytes-19-22 (SDL layout, testing only)
 
 [buttons]
-nvidia_button_as_guide = false   # Home is Guide; optionally also use the NVIDIA logo button
+nvidia_button_as_guide = true    # Home and the NVIDIA button are both Guide; false: only Home
 turbo = []                       # buttons that repeat while held, e.g. ["a", "rt"]
 turbo_rate = 10.0                # presses per second (1-20)
 # layer_button = "nvidia"        # hold this button to use the table [buttons.layer]

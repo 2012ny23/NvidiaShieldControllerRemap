@@ -135,7 +135,7 @@ Not known, so chosen:
 - **When the motors stop by themselves.** After 1 second on the 2017 controller, never on the 2015
   one. SDL refreshes rumble every 500 ms, so the real time is probably a little longer than that.
 - **The 2017 battery answer.** It contains both the percentage the kernel reads and the 0–5 level
-  SDL reads, because the two disagree about it.
+  SDL reads, like the answer captured by the shieldless-controller project.
 - **Trigger bytes 5–8 and 19–22** of the 2017 report always carry the same values.
 - **Wrong output reports** are listed as problems and otherwise ignored.
 - **The HID descriptor** has the right report IDs and sizes, but is not a copy of the real one.

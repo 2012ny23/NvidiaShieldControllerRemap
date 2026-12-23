@@ -4,21 +4,21 @@
  * Exact mode (WebHID): decodes the controller's own report 0x01 with the same rules as the
  * NvidiaShieldControllerRemap program (src/core/src/{report,mapping,stick,trigger,dpad}.rs): the verified v4
  * byte layout, default 1800-unit axial stick deadzone with rescaling, linear trigger profile
- * (deadzone 250, full scale 65535), Home = Guide, NVIDIA button not mapped.
+ * (deadzone 250, full scale 65535), Home = Guide, NVIDIA button = Guide and an extra button.
  * Tested against tests/fixtures/synthetic_capture.txt (browser/chrome/test/core.test.js).
  *
  * Chrome layout (fallback): Chrome on macOS exposes this controller as a "non-standard"
  * gamepad. Its button/axis numbers follow Chrome's macOS HID rules
  * (device/gamepad/gamepad_device_mac.mm): Button-page usage N -> button N-1; Consumer
  * Search (NVIDIA), Home, Back -> the first free button slots in that order (2, 5, 8);
- * X, Y, Z, Rz -> axes 0, 1, 2, 5; hat -> axis 9; the Brake (LT) and Accelerator (RT)
- * triggers -> free axes 3 and 4 in descriptor order. Usages per the Linux driver
- * (drivers/hid/hid-nvidia-shield.c) and Chromium's Windows/Linux MapperNvShield2017.
+ * X, Y, Z, Rx (LT), Ry (RT), Rz -> axes 0 to 5; hat -> axis 9. The triggers appear again as Brake
+ * and Accelerator on axes 6 and 7. Usages per the Linux driver (drivers/hid/hid-nvidia-shield.c),
+ * SDL's mapping for this controller on macOS and Chromium's MapperNvShield2017.
  */
 (function (root) {
   'use strict';
 
-  const VERSION = '1.1.0';
+  const VERSION = '1.1.1';
   const VENDOR_ID = 0x0955;
   const PRODUCT_ID = 0x7214;
   const REPORT_ID_STATE = 0x01;
@@ -43,8 +43,8 @@
   ];
   const START_MASK = 0x01; // byte 4
   const BACK_MASK = 0x02; // byte 17
-  const HOME_MASK = 0x04; // byte 17
-  const NVIDIA_MASK = 0x01; // byte 17 (not mapped by default)
+  const HOME_MASK = 0x01; // byte 17
+  const NVIDIA_MASK = 0x04; // byte 17
 
   // W3C "standard" gamepad button order.
   const STANDARD_NAMES = Object.freeze([
@@ -115,7 +115,7 @@
     for (const [mask, bit] of MAIN_BUTTONS) if (raw.buttonsMain & mask) buttons |= bit;
     if (raw.buttonsStart & START_MASK) buttons |= XB.START;
     if (raw.buttonsSystem & BACK_MASK) buttons |= XB.BACK;
-    if (raw.buttonsSystem & HOME_MASK) buttons |= XB.GUIDE;
+    if (raw.buttonsSystem & (HOME_MASK | NVIDIA_MASK)) buttons |= XB.GUIDE;
     buttons |= hatToBits(raw.hat);
     const [lx, ly] = processStick(raw.lx, raw.ly);
     const [rx, ry] = processStick(raw.rx, raw.ry);
@@ -124,7 +124,7 @@
     return {
       buttons, lx, ly, rx, ry, ltValue, rtValue,
       leftTrigger: Math.round(ltValue * 255), rightTrigger: Math.round(rtValue * 255),
-      nvidia: (raw.buttonsSystem & NVIDIA_MASK) !== 0,
+      home: (raw.buttonsSystem & HOME_MASK) !== 0, nvidia: (raw.buttonsSystem & NVIDIA_MASK) !== 0,
     };
   }
 
@@ -132,7 +132,10 @@
   const button = (value) => ({ pressed: value > PRESSED_THRESHOLD, touched: value > 0, value });
   const digital = (on) => ({ pressed: on, touched: on, value: on ? 1 : 0 });
 
-  /** XInput-style state -> standard-mapping data: 17 buttons (+ NVIDIA as 18th) and 4 axes. */
+  /**
+   * XInput-style state -> standard-mapping data: 17 buttons (+ NVIDIA as 18th) and 4 axes. `home` is
+   * the Home button alone, because the NVIDIA button is Guide as well.
+   */
   function standardFromXInput(s) {
     const buttons = STANDARD_BITS.map((bit, i) => {
       if (i === 6) return button(s.ltValue);
@@ -141,7 +144,7 @@
     });
     buttons.push(digital(!!s.nvidia));
     const axes = [axisFromI16(s.lx), -axisFromI16(s.ly) || 0, axisFromI16(s.rx), -axisFromI16(s.ry) || 0];
-    return { buttons, axes };
+    return { buttons, axes, home: !!s.home };
   }
 
   /** Exact mode: report bytes (with report ID) -> standard data, or null. */
@@ -200,14 +203,14 @@
       button(triggerFromChromeAxis(a(ltAxis))), button(triggerFromChromeAxis(a(rtAxis))),
       digital(b(CHROME.BACK)), digital(b(CHROME.START)), digital(b(CHROME.L3)), digital(b(CHROME.R3)),
       digital(pad.up), digital(pad.down), digital(pad.left), digital(pad.right),
-      digital(b(CHROME.HOME)), // Guide = Home (v4)
+      digital(b(CHROME.HOME) || b(CHROME.NVIDIA)), // Guide
       digital(b(CHROME.NVIDIA)),
     ];
     const axes = [
       stickAxisFromChrome(a(CHROME.AXIS_LX)), stickAxisFromChrome(a(CHROME.AXIS_LY)),
       stickAxisFromChrome(a(CHROME.AXIS_RX)), stickAxisFromChrome(a(CHROME.AXIS_RY)),
     ];
-    return { buttons, axes };
+    return { buttons, axes, home: b(CHROME.HOME) };
   }
 
   // ---- Your own settings (src/core/src/remap.rs, stick curve in stick.rs) ---------------------
@@ -217,6 +220,7 @@
     'a', 'b', 'x', 'y', 'lb', 'rb', 'lt', 'rt', 'back', 'start', 'l3', 'r3',
     'up', 'down', 'left', 'right', 'home', 'nvidia',
   ]);
+  const HOME = 16;
   const NVIDIA = 17;
   const DEFAULT_SETTINGS = Object.freeze({
     remap: Object.freeze({}), layerButton: '', layer: Object.freeze({}),
@@ -248,7 +252,9 @@
    * keeps for each controller: it remembers since when turbo buttons are held.
    */
   function customize(data, settings, now, held) {
-    const input = data.buttons;
+    // A trigger counts as pressed above 30 of 255 in whole steps, as in remap.rs.
+    const input = data.buttons.map((b, i) => (i === 6 || i === 7 ? { ...b, pressed: Math.round(b.value * 255) > 30 } : b));
+    input[HOME] = digital(data.home);
     const layerButton = BUTTON_IDS.indexOf(settings.layerButton);
     const layerOn = layerButton >= 0 && input[layerButton].pressed;
     const value = new Array(NVIDIA + 1).fill(0);
@@ -261,6 +267,7 @@
       }
       if (i === layerButton) return;
       const target = (layerOn && settings.layer[id]) || settings.remap[id] || id;
+      if (target === 'nvidia' && b.pressed) value[HOME] = 1; // not changed: Guide and the extra button
       const to = BUTTON_IDS.indexOf(target); // -1: none
       if (to < 0) return;
       const analog = (i === 6 || i === 7) && (to === 6 || to === 7);

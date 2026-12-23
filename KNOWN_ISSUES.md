@@ -22,16 +22,17 @@ It supports Chrome, Edge, Brave and Arc only.
 ### 4. Input from a real controller is unconfirmed on every system
 The mapping comes from a written specification and is tested against synthetic reports. A real
 controller has been detected over Bluetooth on one Mac, but its button data was never captured.
-USB and Bluetooth reports may differ. **Home** and the **NVIDIA** button of the 2017 controller might be
-swapped: another project describes them the other way round.
+**Home** and the **NVIDIA** button had each other's names up to 1.1.0. Two other projects agree on the
+correction in 1.1.1, and both buttons now act as the Xbox button, but it still needs a real controller.
 
 ### 5. Windows has never been tried with a controller
 Setup, ViGEmBus, HidHide and the service install, start and uninstall in an automatic test. Hiding
 the controller, sending buttons to games and the restart after Setup are untested. Create a restore
 point first. If the controller stays hidden, see [troubleshooting](docs/troubleshooting.md).
 
-### 6. Chrome extension: LT and RT may be swapped in automatic mode
-The trigger order was inferred from Chromium's source. Check it in the extension's tester page.
+### 6. Chrome extension: LT and RT are unconfirmed in automatic mode
+Chromium's source and SDL's mapping for this controller on a Mac agree with the order used here, so
+they should be right. Nobody has seen it in Chrome on a Mac. Check it in the extension's tester page.
 Exact mode (WebHID) reads the controller directly, but has not been tried on a real Mac either.
 
 ### 7. The macOS disk image is only tested automatically

@@ -82,7 +82,9 @@ fn auto_center_does_not_mistake_a_slow_push_for_rest() {
 #[test]
 fn new_settings_apply_to_what_is_already_held() {
     for model in MODELS {
-        let host = Host::start(with_rumble());
+        let mut cfg = with_rumble();
+        cfg.buttons.nvidia_button_as_guide = false;
+        let host = Host::start(cfg);
         let mut pad = host.connect(model).unwrap();
         pad.press(Button::Nvidia).unwrap();
         pad.stick(Side::Left, 0.2, 0.0).unwrap();
@@ -238,4 +240,24 @@ fn turbo_repeats_without_new_input_and_stops() {
         pad.wait(Duration::from_millis(100)).unwrap();
         assert_eq!(host.xbox(&pad).unwrap().buttons, 0, "{model}");
     }
+}
+
+/// A controller that does not repeat its state: what is pressed right after waking up must arrive and stay.
+#[test]
+fn press_right_after_resume() {
+    let h = Host::start(Config::default());
+    let mut p = h.connect(Model::Shield2017).unwrap();
+    let mut lost = 0;
+    for i in 0..20 {
+        h.send(Event::Suspending);
+        p.wait(ms(150)).unwrap();
+        h.send(Event::Resumed);
+        p.wait(ms(2 + i % 10)).unwrap();
+        p.press(Button::A).unwrap();
+        p.wait(ms(150)).unwrap();
+        lost += (h.xbox(&p).unwrap().buttons != xi::A) as u32;
+        p.neutral().unwrap();
+        p.wait(ms(20)).unwrap();
+    }
+    assert_eq!(lost, 0, "of 20 held buttons were released again");
 }

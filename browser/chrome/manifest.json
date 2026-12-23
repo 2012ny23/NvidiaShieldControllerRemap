@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "NvidiaShieldControllerRemap for Chrome",
   "short_name": "NvidiaShieldControllerRemap",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Makes the NVIDIA SHIELD controller (2017) work as a standard Xbox-style controller in web games on macOS.",
   "minimum_chrome_version": "111",
   "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },

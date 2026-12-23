@@ -227,8 +227,10 @@ a = "up"
 
 The names are `a b x y lb rb lt rt back start l3 r3 up down left right home nvidia`, where `l3` and `r3` are
 the clicks of the sticks. In `[sticks]`, `swap = true` swaps the sticks, and `curve` above 1 gives finer aim
-near the centre. If the file already has a `[buttons]` or `[sticks]` part, change that one: a second one is an
-error. On Windows, open the file with Notepad as administrator.
+near the centre. The file that comes with the program already has the parts `[buttons]`, `[buttons.remap]`,
+`[buttons.layer]` and `[sticks]`. Write your lines into those: a second part of the same name is an error
+(`duplicate key`). A file from before 1.1.0 lacks the two in the middle; add them at the end.
+On Windows, open the file with Notepad as administrator.
 
 If you make a mistake, `reload` says what is wrong and changes nothing.
 

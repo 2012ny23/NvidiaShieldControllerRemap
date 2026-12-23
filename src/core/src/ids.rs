@@ -8,9 +8,9 @@
 //!   two independent sources that agree: SDL's driver and the HID report descriptor documented by
 //!   Syniurge's ShieldControllerWinDriver. It has not been tried with a real controller.
 //!
-//! `0x7212` / `0x7213` were fallback IDs in the earlier Python implementation but have never been
-//! validated. Users can opt in to them through `general.extra_product_ids`; the engine then treats
-//! them as 2017 controllers, validates the incoming report layout at runtime and releases a
+//! `0x7212` / `0x7213` were fallback IDs in the earlier Python implementation, but they are the
+//! SHIELD remotes (2015 and 2017), not game controllers. Users can opt in to other IDs through
+//! `general.extra_product_ids`; the engine then treats them as 2017 controllers, validates the incoming report layout at runtime and releases a
 //! device whose reports do not match (see [`crate::session::Health`]).
 
 use std::fmt;
@@ -21,8 +21,8 @@ pub const NVIDIA_VENDOR_ID: u16 = 0x0955;
 pub const SHIELD_2017_PRODUCT_ID: u16 = 0x7214;
 /// SHIELD controller, first generation (2015), "v01.03". Different report layout (see [`Model`]).
 pub const SHIELD_2015_PRODUCT_ID: u16 = 0x7210;
-/// Product IDs that the earlier implementation probed but that have not been validated.
-pub const UNVALIDATED_PRODUCT_IDS: [u16; 2] = [0x7212, 0x7213];
+/// The SHIELD remotes (2015 and 2017), which are never claimed by default.
+pub const REMOTE_PRODUCT_IDS: [u16; 2] = [0x7212, 0x7213];
 
 /// Controller generation, which decides the input report layout and the rumble format.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -167,7 +167,7 @@ mod tests {
         assert_eq!(Model::from_product_id(0x7214), Model::Shield2017);
         assert_eq!(Model::from_product_id(0x7213), Model::Shield2017);
         assert!(is_supported(0x0955, 0x7214, &[]));
-        for pid in UNVALIDATED_PRODUCT_IDS {
+        for pid in REMOTE_PRODUCT_IDS {
             assert!(!is_supported(0x0955, pid, &[]), "pid {pid:#06x} must be opt-in");
         }
         assert!(!is_supported(0x045e, 0x7214, &[]));

@@ -1,8 +1,7 @@
 # Controller protocol
 
 The NVIDIA SHIELD controller, second generation (2017, model P2920, FCC ID VOB-P2920). It
-reports itself to Windows as "NVIDIA Controller v01.04" and to the Linux kernel as
-"Thunderstrike". Vendor ID `0x0955`, product ID `0x7214`, over USB (micro-USB) and Bluetooth.
+reports itself as "NVIDIA Controller v01.04"; the Linux kernel driver calls it "Thunderstrike". Vendor ID `0x0955`, product ID `0x7214`, over USB (micro-USB) and Bluetooth.
 The first generation is described under [The 2015 controller](#the-2015-controller).
 
 ## Sources and confidence
@@ -12,8 +11,10 @@ The first generation is described under [The 2015 controller](#the-2015-controll
 | The user's specification ("range-fixed v4" mapping, hardware-verified on Windows) | Input report layout and mapping | **Authoritative.** Implemented unchanged |
 | SDL `SDL_hidapi_shield.c` (zlib) | Independent input parser for v01.04, command protocol | Cross-check |
 | Linux `drivers/hid/hid-nvidia-shield.c` (GPL-2.0, written by an NVIDIA engineer) | Command protocol structures | Cross-check |
+| [shieldless-controller](https://github.com/sirkuttin/shieldless-controller) by sirkuttin | Notes from reports captured from a real 2017 controller | Cross-check |
+| [Chromium](https://chromium.googlesource.com/chromium/src/+/main/device/gamepad/) (BSD) | Button and axis numbers in browsers | Cross-check |
 
-No code was copied from SDL or Linux; they were read to verify facts.
+No code was copied from these projects; they were read to verify facts.
 
 ## Input report 0x01 (controller state)
 
@@ -33,7 +34,8 @@ USB reports may be longer.
 | 11–12 | Left stick Y | unsigned 16-bit LE, inverted for Xbox |
 | 13–14 | Right stick X | unsigned 16-bit LE |
 | 15–16 | Right stick Y | unsigned 16-bit LE, inverted for Xbox |
-| 17 | NVIDIA logo button 0x01 (unmapped by default), Back 0x02, Home 0x04 → Guide | bits |
+| 17 | Home 0x01 → Guide, Back 0x02, NVIDIA logo button 0x04 → Guide | bits |
+| 18 | Volume up 0x01, volume down 0x02 | not mapped |
 | 19–22 | Second trigger pair (only in reports ≥ 23 bytes) | diagnostic only, see below |
 
 ### The trigger bug and its fix
@@ -46,23 +48,26 @@ as `LXraw=32768 … LTraw=0 RTraw=-1`.
 
 ### Findings from the cross-check
 
-The cross-check turned up three differences between your hardware-verified mapping and SDL's
-open-source driver. **The defaults keep your mapping.** Each difference is exposed only as an
-opt-in setting so it can be checked on real hardware:
+The cross-check turned up three differences between the original specification and other projects.
+**Everything the specification maps still works the same way.**
 
 1. **Trigger bytes.** SDL reads the analogue triggers from bytes **19–22** and requires reports of
-   at least 23 bytes. Your mapping uses bytes **5–8**. The controller most likely reports the
-   triggers in both places. `nvidiashieldcontrollerremap diagnose` prints both pairs (`alt19_22=(…)`), and
+   at least 23 bytes. The specification uses bytes **5–8**. The shieldless-controller captures show
+   the triggers in both places. `nvidiashieldcontrollerremap diagnose` prints both pairs (`alt19_22=(…)`), and
    `triggers.source = "bytes-19-22"` switches to SDL's location (falling back to 5–8 on short
    reports).
-2. **Guide button.** SDL maps the **NVIDIA logo** button (byte 17, bit 0) to Guide; your mapping
-   uses **Home** (bit 2). Set `buttons.nvidia_button_as_guide = true` to make the logo button act
-   as Guide as well.
-3. **Product IDs 0x7212 and 0x7213** are never claimed by default. If you add one through
+2. **Guide button.** The specification calls byte 17 bit 2 (`0x04`) "Home/Guide". SDL and the
+   shieldless-controller captures agree that bit 2 is the **NVIDIA logo** button and that **Home** is
+   bit 0 (`0x01`). Up to 1.1.0 this project had the two names the wrong way round. Since 1.1.1 both
+   buttons are Guide, so Guide works whichever is right. `buttons.nvidia_button_as_guide = false`
+   leaves only Home.
+3. **Product IDs 0x7212 and 0x7213** are the SHIELD remotes of 2015 and 2017, not game controllers,
+   and are never claimed by default. If you add another ID through
    `general.extra_product_ids`, the engine treats it as a 2017 controller, checks the report layout
    and releases the device (unhidden) when its state reports are shorter than 18 bytes.
 
-USB and Bluetooth layouts could not be compared on hardware here. `nvidiashieldcontrollerremap diagnose`
+The shieldless-controller captures show the same reports over USB and Bluetooth. That could not be
+compared on hardware here. `nvidiashieldcontrollerremap diagnose`
 prints a histogram of (report ID, length) so each transport can be verified quickly.
 
 ## The 2015 controller
@@ -136,10 +141,10 @@ Both SDL and the kernel driver agree on this framing: a 33-byte output report
 Byte 2: SDL puts a sequence number here, the kernel driver puts 0. NvidiaShieldControllerRemap sends 0, as the
 NVIDIA-authored driver does.
 
-**Battery: the two sources disagree.** SDL reads report byte 5 as a level from 0 to 5 (×20 %).
-The kernel driver calls byte 5 reserved and reads a percentage at report byte 14. Neither could be
-verified here, so `nvidiashieldcontrollerremap status` shows both interpretations, labelled experimental. Nothing
-is reported to games.
+**Battery.** SDL reads report byte 5 as a level from 0 to 5 (×20 %). The kernel driver calls byte 5
+reserved and reads a percentage at report byte 14. An answer captured by shieldless-controller holds
+both: 88 % at byte 14 and level 5 at byte 5. This project has not seen it on a real controller, so
+`nvidiashieldcontrollerremap status` shows both, labelled experimental. Nothing is reported to games.
 
 **macOS:** SDL notes that output reports to this controller hang for several seconds on macOS, so
 the macOS backend never sends commands. That means no rumble on macOS.

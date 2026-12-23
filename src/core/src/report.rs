@@ -18,7 +18,7 @@
 //! | 11–12  | Left stick Y                              | unsigned 16-bit LE           |
 //! | 13–14  | Right stick X                             | unsigned 16-bit LE           |
 //! | 15–16  | Right stick Y                             | unsigned 16-bit LE           |
-//! | 17     | NVIDIA (bit 0), Back (bit 1), Home (bit 2)| bitfield                     |
+//! | 17     | Home (bit 0), Back (bit 1), NVIDIA (bit 2)| bitfield                     |
 //! | 19–22  | Second trigger pair read by SDL (optional, diagnostic only) | unsigned 16-bit LE |
 //!
 //! The triggers are decoded as unsigned values directly from the bytes, so the historical
@@ -79,7 +79,7 @@ pub struct RawState {
     pub rx: u16,
     /// Bytes 15–16.
     pub ry: u16,
-    /// Byte 17: NVIDIA (bit 0), Back (bit 1), Home (bit 2).
+    /// Byte 17: Home (bit 0), Back (bit 1), NVIDIA (bit 2).
     pub buttons_system: u8,
     /// Bytes 19–20 when the report is at least 23 bytes long (SDL reads triggers here).
     pub alt_lt: Option<u16>,

@@ -36,16 +36,16 @@ fn every_button_bit() {
     for (bit, want) in byte1.into_iter().enumerate() {
         assert_eq!(map(|r| r[1] = 1 << bit).buttons, want, "byte 1 bit {bit}");
     }
-    // Bit 0 unused, Start, unused, Volume+, Volume-, NVIDIA (unmapped by default), Back, Home.
-    let byte2 = [0, xi::START, 0, 0, 0, 0, xi::BACK, xi::GUIDE];
+    // Bit 0 unused, Start, unused, Volume+, Volume-, NVIDIA, Back, Home.
+    let byte2 = [0, xi::START, 0, 0, 0, xi::GUIDE, xi::BACK, xi::GUIDE];
     for (bit, want) in byte2.into_iter().enumerate() {
         assert_eq!(map(|r| r[2] = 1 << bit).buttons, want, "byte 2 bit {bit}");
     }
     let mut cfg = Config::default();
-    cfg.buttons.nvidia_button_as_guide = true;
+    cfg.buttons.nvidia_button_as_guide = false;
     let mut r = NEUTRAL;
     r[2] = 0x20;
-    assert_eq!(Session::for_model(&cfg, Model::Shield2015).on_report(&r).unwrap().buttons, xi::GUIDE);
+    assert_eq!(Session::for_model(&cfg, Model::Shield2015).on_report(&r).unwrap().buttons, 0);
 }
 
 #[test]

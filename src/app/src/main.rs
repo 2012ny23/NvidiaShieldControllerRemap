@@ -175,8 +175,9 @@ fn replay(path: &str) -> i32 {
         match parse_report_for(model, &bytes) {
             Ok(ParsedReport::State(raw)) => {
                 session.on_report(&bytes);
-                let out = session.mapper().map(&raw);
-                println!("{no:>6}: {}", diagnostic_line(&raw, &out));
+                if let Some(out) = session.last_output() {
+                    println!("{no:>6}: {}", diagnostic_line(&raw, out));
+                }
             }
             Ok(ParsedReport::CommandResponse(r)) => {
                 println!("{no:>6}: command response cmd={:#04x} (ignored for input)", r.command)
